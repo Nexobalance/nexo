@@ -41,18 +41,18 @@ tr:nth-child(even) td{background:#fdf0e6}
 </div></header>
 <main>
 <nav>
- <a href="#idea">La idea</a><a href="#p1">1 Probar</a><a href="#p2">2 Supabase</a><a href="#p3">3 Base de datos</a><a href="#p4">4 Claves</a><a href="#p5">5 Publicar</a><a href="#p6">6 Dirección</a><a href="#p7">7 Emails</a><a href="#lanzar">Antes de lanzar</a><a href="#problemas">Problemas</a>
+ <a href="#idea">La idea</a><a href="#p1">1 Probar</a><a href="#p2">2 Supabase</a><a href="#p3">3 Base de datos</a><a href="#p4">4 Claves</a><a href="#p5">5 Tu web</a><a href="#p6">6 Dirección</a><a href="#p7">7 Emails</a><a href="#lanzar">Antes de lanzar</a><a href="#problemas">Problemas</a>
 </nav>
 
 <h2 id="idea">La idea, para tontos</h2>
 <p>Nexo tiene dos partes, como un restaurante:</p>
 <table>
 <tr><th>Parte</th><th>Qué es</th><th>Dónde vive</th><th>Precio</th></tr>
-<tr><td><b>La sala</b> (la web)</td><td>Lo que ve la gente: pantallas, botones, tarjetas</td><td><b>Netlify</b></td><td>Gratis</td></tr>
+<tr><td><b>La sala</b> (la web)</td><td>Lo que ve la gente: pantallas, botones, tarjetas</td><td><b>GitHub Pages</b></td><td>Gratis</td></tr>
 <tr><td><b>La cocina</b> (el servidor)</td><td>Donde se guardan usuarios, fotos, nexos y mensajes</td><td><b>Supabase</b></td><td>Gratis hasta miles de usuarios</td></tr>
 </table>
-<p>Tú solo tienes que <b>abrir la cocina</b> (Supabase), <b>abrir la sala</b> (Netlify) y <b>conectarlas</b> pegando dos claves.</p>
-<div class="tip">🧠 <b>Truco para recordar el orden:</b> «<b>C</b>asa <b>P</b>ara <b>C</b>uatro <b>A</b>migas <b>A</b>tletas» = <b>C</b>rea Supabase · <b>P</b>ega el SQL · <b>C</b>opia las claves · <b>A</b>rrastra a Netlify · <b>A</b>visa a Supabase de tu dirección.</div>
+<p>Tú solo tienes que <b>abrir la cocina</b> (Supabase), <b>abrir la sala</b> (GitHub Pages, ya hecho) y <b>conectarlas</b> pegando dos claves.</p>
+<div class="tip">🧠 <b>Truco para recordar el orden:</b> «<b>C</b>asa <b>P</b>ara <b>C</b>uatro <b>A</b>migas <b>A</b>tletas» = <b>C</b>rea Supabase · <b>P</b>ega el SQL · <b>C</b>opia las claves · <b>A</b>ctiva GitHub Pages · <b>A</b>visa a Supabase de tu dirección.</div>
 
 <h3>Qué hay en la carpeta</h3>
 <table>
@@ -106,21 +106,19 @@ tr:nth-child(even) td{background:#fdf0e6}
 <div class="tip">⚠️ Usa <b>solo</b> la clave «anon/publishable». <b>Nunca</b> pegues la que dice <b>service_role</b> o <b>secret</b>: esa da acceso total a todo.</div>
 <div class="ok">✅ Guarda el archivo. Si abres <code>index.html</code>, el recuadro de «Modo demo» ya no aparece.</div>
 
-<h2 id="p5"><i>5</i>Publica la web en Netlify (arrastrar y soltar)</h2>
-<ol>
-<li>Entra en <a href="https://app.netlify.com/drop">app.netlify.com/drop</a> y crea una cuenta gratis (si no, la web se borra a la hora).</li>
-<li><b>Arrastra la carpeta <code>nexo-app</code></b> entera al recuadro.</li>
-<li>En unos segundos te da una dirección tipo <code>https://precious-tarsier-123.netlify.app</code>.</li>
-<li><b>Si ves la etiqueta «private»</b> junto a la dirección, la web solo la ves tú. Para que la vea todo el mundo, pulsa <b>Publish</b> (arriba a la derecha).</li>
-<li><b>Cambiar el nombre es opcional.</b> Netlify cambia a menudo dónde está esa opción: búscala en los ajustes del proyecto. Si la cambias más adelante, actualiza también la dirección en el paso 6.</li>
-</ol>
-<div class="ok">✅ Abres esa dirección en el móvil y ves Nexo.</div>
+<h2 id="p5"><i>5</i>La web ya está publicada (GitHub Pages)</h2>
+<p>Nexo vive en <b><a href="https://martagt.github.io/nexo/">https://martagt.github.io/nexo/</a></b>, publicada desde tu repositorio <a href="https://github.com/martagt/nexo">martagt/nexo</a>.</p>
+<ul>
+<li><b>Para cambiar un archivo</b> (por ejemplo <code>config.js</code> o <code>legal.html</code>): ábrelo en GitHub → icono del lápiz ✏️ → pega los cambios → <b>Commit changes</b>. En 1–2 minutos la web se actualiza sola.</li>
+<li>La publicación se activa en <b>Settings → Pages</b> (rama <code>main</code>, carpeta <code>/ (root)</code>). Ya está hecho.</li>
+</ul>
+<div class="ok">✅ Abres <code>https://martagt.github.io/nexo/</code> en el móvil y ves Nexo.</div>
 
 <h2 id="p6"><i>6</i>Dile a Supabase cuál es tu dirección</h2>
 <p>Sirve para que los enlaces de los emails (confirmar cuenta, cambiar contraseña) lleven a tu web.</p>
 <ol>
 <li>Supabase → <b>Authentication → URL Configuration</b>.</li>
-<li><b>Site URL:</b> pega tu dirección de Netlify (ej. <code>https://nexo-tuapellido.netlify.app</code>).</li>
+<li><b>Site URL:</b> pega <code>https://martagt.github.io/nexo/</code>.</li>
 <li><b>Redirect URLs → Add URL:</b> pega la misma dirección y guarda.</li>
 </ol>
 <div class="ok">✅ Crea una cuenta real en tu web: te llega un email, pulsas el enlace y vuelves a Nexo ya confirmada.</div>
@@ -142,28 +140,28 @@ tr:nth-child(even) td{background:#fdf0e6}
 <h2 id="lanzar">Antes de lanzarla a desconocidos</h2>
 <table>
 <tr><th>Tarea</th><th>Por qué</th><th>Dónde</th></tr>
-<tr><td>Rellenar lo amarillo de <code>legal.html</code></td><td>Es obligatorio por ley (RGPD) decir quién eres y cómo contactarte</td><td>Bloc de notas → vuelve a arrastrar la carpeta a Netlify</td></tr>
+<tr><td>Rellenar lo amarillo de <code>legal.html</code></td><td>Es obligatorio por ley (RGPD) decir quién eres y cómo contactarte</td><td>Edítalo en GitHub con el lápiz ✏️</td></tr>
 <tr><td>Email propio (SMTP)</td><td>Si no, la gente no recibe el email de confirmación</td><td>Paso 7</td></tr>
 <tr><td>Probar con 2 cuentas</td><td>Ver un nexo real: una cuenta en el ordenador y otra en el móvil, daos like mutuamente y chatead</td><td>Tu web</td></tr>
 <tr><td>Revisar denuncias</td><td>Eres responsable de la comunidad</td><td>Supabase → <b>Table Editor → reports</b></td></tr>
 <tr><td>Expulsar a alguien</td><td>Si incumple las normas</td><td>Supabase → <b>Authentication → Users</b> → ⋯ → <b>Delete user</b> (borra todo lo suyo)</td></tr>
-<tr><td>Dominio propio (opcional)</td><td><code>nexo.es</code> queda más profesional</td><td>Netlify → <b>Domain management</b> (~10–15 €/año)</td></tr>
+<tr><td>Dominio propio (opcional)</td><td><code>nexo.es</code> queda más profesional</td><td>GitHub → <b>Settings → Pages → Custom domain</b> (el dominio cuesta ~10–15 €/año)</td></tr>
 </table>
 
 <h3>Cuánto cuesta</h3>
 <table>
 <tr><th>Servicio</th><th>Plan gratis</th><th>Cuándo pagar</th></tr>
 <tr><td>Supabase</td><td>Hasta 50.000 usuarios activos al mes, 500 MB de datos y 1 GB de fotos (unas 5.000 fotos)</td><td>Plan Pro (~25 $/mes) cuando te acerques a esos límites. Además, el plan gratis <b>se pausa si pasa una semana sin que nadie la use</b>: se reactiva desde el panel.</td></tr>
-<tr><td>Netlify</td><td>Sobra para empezar</td><td>Solo con muchísimo tráfico</td></tr>
+<tr><td>GitHub Pages</td><td>Gratis con repositorio público</td><td>No hace falta</td></tr>
 </table>
 
 <h3>Para cambiar algo de la web</h3>
-<p>Editas los archivos → Netlify → tu sitio → <b>Deploys</b> → arrastras la carpeta otra vez. Tarda segundos. Los usuarios y mensajes <b>no se pierden</b>, porque viven en Supabase.</p>
+<p>Editas el archivo en GitHub (lápiz ✏️ → <b>Commit changes</b>). Tarda 1–2 minutos. Los usuarios y mensajes <b>no se pierden</b>, porque viven en Supabase.</p>
 
 <h2 id="problemas">Si algo falla</h2>
 <table>
 <tr><th>Lo que ves</th><th>Qué pasa</th><th>Solución</th></tr>
-<tr><td>Sigue saliendo «Modo demo» en la web publicada</td><td><code>config.js</code> vacío o sin guardar</td><td>Repasa el paso 4 y vuelve a arrastrar la carpeta</td></tr>
+<tr><td>Sigue saliendo «Modo demo» en la web publicada</td><td><code>config.js</code> vacío o sin guardar</td><td>Repasa el paso 4: <code>config.js</code> en GitHub debe tener tus claves</td></tr>
 <tr><td>«Aún no has confirmado tu email»</td><td>No pulsaste el enlace del email</td><td>Mira en spam. Si no llega, es el límite de emails (paso 7)</td></tr>
 <tr><td>El enlace del email lleva a «localhost»</td><td>Falta el paso 6</td><td>Pon tu dirección en Site URL</td></tr>
 <tr><td>Error al guardar perfil o subir foto</td><td>El SQL no se ejecutó entero</td><td>Repite el paso 3 (se puede repetir sin problema)</td></tr>
