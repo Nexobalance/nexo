@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219t">
+<link rel="stylesheet" href="styles.css?v=20261219v">
 </head>
 <body>
 <div class="wrap">
@@ -148,9 +148,9 @@
   <!-- MIS NEXOS -->
   <section class="screen tabs" id="sList" hidden>
    <div class="logo">NEXO</div>
-   <h3>Tus nexos</h3>
    <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
-   <div class="scroll-y"><div class="list" id="list"></div></div>
+   <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
+   <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
   </section>
 
   <!-- CHAT -->
@@ -191,11 +191,11 @@
 
   <!-- QUEDADAS -->
   <section class="screen tabs" id="sQd" hidden>
-   <div class="top"><span></span><div class="logo">NEXO</div><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-   <h3>Quedadas</h3>
+   <div class="top"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><div class="logo">NEXO</div><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
    <p class="sub">Planes abiertos: apúntate o crea el tuyo</p>
    <div class="chips qfil" id="qdFil"></div>
-   <div class="scroll-y"><div class="list" id="qdList"></div></div>
+   <div class="scroll-y" id="qdScroll"><div class="list" id="qdList"></div></div>
+   <div class="qmap" id="qdMap" hidden></div>
   </section>
 
   <!-- UNA QUEDADA -->
@@ -223,7 +223,7 @@
   <section class="screen tabs" id="sLiga" hidden>
    <div class="logo">NEXO</div>
    <div class="scroll-y">
-    <h3>LIGA NEXO</h3>
+    <h3>LA LIGA</h3>
     <p class="sub" id="lgSub"></p>
     <div class="lgme" id="lgMe"></div>
     <div class="lgbadges" id="lgBadges"></div>
@@ -257,9 +257,13 @@
     </div>
     <div class="menu">
      <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
+     <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
      <div class="achv" id="meAch"></div>
      <button class="btn" id="meEdit">Editar perfil</button>
      <button class="btn ghost" id="meSports">Cambiar deportes</button>
+     <button class="btn ghost" id="meVerify">Verificar mi perfil</button>
+     <button class="btn ghost" id="meAdmin" hidden>🛡️ Panel de verificación</button>
+     <div class="thm"><span>Apariencia</span><div class="seg3" id="meTheme" role="group" aria-label="Apariencia"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">☀️ Claro</button><button type="button" data-v="dark">🌙 Oscuro</button></div></div>
      <button class="btn ghost" id="mePush" hidden>🔔 Activar avisos</button>
      <button class="btn ghost" id="meInstall" hidden>📲 Instalar Nexo en el móvil</button>
      <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
@@ -375,6 +379,10 @@
    <div class="row2" style="margin-top:10px"><input type="date" id="qnDate" class="pin" aria-label="Día"><input type="time" id="qnTime" class="pin" value="19:00" aria-label="Hora"></div>
    <label class="l" for="qnPlace">Dónde</label>
    <input id="qnPlace" class="pin" maxlength="80" placeholder="Ej.: Parque del Retiro, puerta de Alcalá" autocomplete="off">
+   <button type="button" class="locbtn" id="qnPin">📍 Marcar el punto exacto en el mapa (opcional)</button>
+   <div class="qnmap" id="qnMap" hidden></div>
+   <p class="lochint" id="qnPinTxt" hidden></p>
+   <label class="sw">🔁 Repetir cada semana <input type="checkbox" id="qnWeekly"></label>
    <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
    <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
    <label class="l" for="qnNote">Detalles (opcional)</label>
@@ -390,6 +398,29 @@
    <button class="btn" id="qdoneOk">Confirmar</button>
   </div>
 
+  <div class="sheet" id="shVerify" role="dialog" aria-label="Verificar perfil">
+   <h4>Verifica tu perfil ✅</h4>
+   <p>Hazte un selfie haciendo este gesto. Lo revisamos a mano y, si coincide con tus fotos, tendrás la marca de verificado. <b>El selfie no se publica</b> y se borra tras revisarlo.</p>
+   <div class="gesture" id="vfGesture"></div>
+   <input type="file" id="vfFile" accept="image/*" capture="user" hidden>
+   <img id="vfPrev" class="imgprev" alt="Tu selfie" hidden>
+   <div class="err" id="vfErr" role="alert" hidden></div>
+   <div class="two"><button class="btn ghost" id="vfShot">📷 Hacer selfie</button><button class="btn" id="vfSend" disabled>Enviar</button></div>
+  </div>
+
+  <div class="sheet" id="shAdmin" role="dialog" aria-label="Panel de verificación">
+   <h4>Panel de verificación</h4>
+   <p>Compara el selfie con la foto de perfil y comprueba que hace el gesto pedido.</p>
+   <div id="admList"></div>
+  </div>
+
+  <div class="sheet" id="shKudos" role="dialog" aria-label="Valorar">
+   <h4 id="kdTitle">¿Qué tal fue?</h4>
+   <p>Elige hasta 3 cosas buenas de cada persona. Solo hay etiquetas positivas.</p>
+   <div id="kdList"></div>
+   <button class="btn" id="kdSend">Enviar valoración</button>
+  </div>
+
   <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">
    <h4 id="cfT"></h4><p id="cfP"></p>
    <button class="btn danger" id="cfYes"></button>
@@ -397,14 +428,15 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
+  <div class="yr" id="yr" hidden role="dialog" aria-label="Tu año en Nexo"><div class="yrbars" id="yrBars"></div><button type="button" class="ic yrx" id="yrX" aria-label="Cerrar">✕</button><div class="yrs" id="yrSlide"></div></div>
   <button type="button" class="notif" id="notif" hidden><span class="av" id="ntAv"></span><span class="ntx"><b id="ntT"></b><small id="ntB"></small></span></button>
  </main>
 </div>
 
-<script src="config.js?v=20261219t"></script>
+<script src="config.js?v=20261219v"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261219t"></script>
-<script src="app.js?v=20261219t"></script>
+<script src="api.js?v=20261219v"></script>
+<script src="app.js?v=20261219v"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

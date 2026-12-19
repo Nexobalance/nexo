@@ -486,6 +486,21 @@ create table if not exists public.quedada_messages (
   created_at timestamptz not null default now()
 );
 create index if not exists qmsg_idx on public.quedada_messages(quedada_id, created_at);
+-- ubicación en el mapa (opcional) y quedadas semanales
+alter table public.profiles add column if not exists verified boolean not null default false;   -- marca azul (solo la pone administración)
+alter table public.quedadas add column if not exists lat double precision check (lat between -90 and 90);
+alter table public.quedadas add column if not exists lon double precision check (lon between -180 and 180);
+alter table public.quedadas add column if not exists series_id uuid;
+create index if not exists quedadas_series_idx on public.quedadas(series_id);
+create table if not exists public.series_members (
+  series_id uuid not null,
+  user_id   uuid not null references public.profiles(id) on delete cascade,
+  primary key (series_id, user_id)
+);
+alter table public.series_members enable row level security;
+grant select on public.series_members to authenticated;
+drop policy if exists "mis series" on public.series_members;
+create policy "mis series" on public.series_members for select to authenticated using (user_id = auth.uid());
 alter table public.quedadas enable row level security;
 alter table public.quedada_members enable row level security;
 alter table public.quedada_messages enable row level security;
@@ -649,21 +664,38 @@ begin
 end $$;
 
 -- ---------- quedadas de grupo ----------
-create or replace function public.create_quedada(p_sport text, p_at timestamptz, p_when text, p_place text, p_city text, p_slots int, p_level int, p_note text)
+-- fecha legible en español (hora de España) para avisos de quedadas semanales
+create or replace function public.es_label(t timestamptz)
+returns text
+language sql immutable set search_path = public as $$
+  select (array['dom','lun','mar','mié','jue','vie','sáb'])[extract(dow from t at time zone 'Europe/Madrid')::int + 1] || ' ' ||
+         extract(day from t at time zone 'Europe/Madrid')::int || ' ' ||
+         (array['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'])[extract(month from t at time zone 'Europe/Madrid')::int] || ' · ' ||
+         to_char(t at time zone 'Europe/Madrid', 'HH24:MI');
+$$;
+drop function if exists public.create_quedada(text, timestamptz, text, text, text, int, int, text);
+create or replace function public.create_quedada(p_sport text, p_at timestamptz, p_when text, p_place text, p_city text, p_slots int, p_level int, p_note text,
+                                                 p_lat double precision default null, p_lon double precision default null, p_weekly boolean default false)
 returns uuid
 language plpgsql security definer set search_path = public as $$
-declare qid uuid;
+declare qid uuid; first uuid; sid uuid; i int;
 begin
   if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Completa tu perfil primero'; end if;
   if p_at < now() + interval '15 minutes' or p_at > now() + interval '60 days' then raise exception 'Elige una fecha entre los próximos 15 minutos y 60 días'; end if;
-  if (select count(*) from quedadas where host = auth.uid() and status = 'open' and at_utc > now()) >= 5 then
+  if (select count(distinct coalesce(series_id, id)) from quedadas where host = auth.uid() and status = 'open' and at_utc > now()) >= 5 then
     raise exception 'Puedes tener como mucho 5 quedadas abiertas a la vez';
   end if;
-  insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note)
-  values (auth.uid(), trim(p_sport), p_at, p_when, trim(p_place), trim(p_city), p_slots, p_level, coalesce(trim(p_note), ''))
-  returning id into qid;
-  insert into quedada_members(quedada_id, user_id) values (qid, auth.uid());
-  return qid;
+  if (p_lat is null) <> (p_lon is null) then raise exception 'Ubicación no válida'; end if;
+  if p_weekly then sid := gen_random_uuid(); insert into series_members(series_id, user_id) values (sid, auth.uid()); end if;
+  for i in 0 .. case when p_weekly then 3 else 0 end loop
+    insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id)
+    values (auth.uid(), trim(p_sport), p_at + i * interval '7 days', case when i = 0 then p_when else es_label(p_at + i * interval '7 days') end,
+            trim(p_place), trim(p_city), p_slots, p_level, coalesce(trim(p_note), ''), round(p_lat::numeric, 4), round(p_lon::numeric, 4), sid)
+    returning id into qid;
+    insert into quedada_members(quedada_id, user_id) values (qid, auth.uid());
+    if i = 0 then first := qid; end if;
+  end loop;
+  return first;
 end $$;
 
 create or replace function public.join_quedada(p_id uuid)
@@ -733,14 +765,18 @@ begin
 end $$;
 
 -- Lista de quedadas próximas (sin las de gente bloqueada)
+drop function if exists public.list_quedadas();
 create or replace function public.list_quedadas()
 returns table (id uuid, host uuid, host_name text, host_photo text, sport text, at_utc timestamptz, when_label text, place text, city text,
-               slots int, level int, note text, status text, members int, mine boolean, hosting boolean)
+               slots int, level int, note text, status text, members int, mine boolean, hosting boolean,
+               lat double precision, lon double precision, series_id uuid, fixed boolean, host_verified boolean)
 language sql stable security definer set search_path = public as $$
   select q.id, q.host, p.name, p.photo_path, q.sport, q.at_utc, q.when_label, q.place, q.city, q.slots, q.level, q.note, q.status,
          (select count(*)::int from quedada_members x where x.quedada_id = q.id),
          exists (select 1 from quedada_members x where x.quedada_id = q.id and x.user_id = auth.uid()),
-         q.host = auth.uid()
+         q.host = auth.uid(), q.lat, q.lon, q.series_id,
+         q.series_id is not null and exists (select 1 from series_members sm where sm.series_id = q.series_id and sm.user_id = auth.uid()),
+         coalesce(p.verified, false)
   from quedadas q join profiles p on p.id = q.host
   where not is_blocked(q.host, auth.uid())
     and ((q.status = 'open' and q.at_utc > now() - interval '3 hours')
@@ -828,17 +864,18 @@ begin
   for x in select id from quedadas where status = 'open' and at_utc < now() - interval '48 hours' loop
     perform finish_quedada(x.id, '{}', true);
   end loop;
+  perform extend_series();
 end $$;
 
 revoke all on function public.award_done(uuid, uuid, uuid, timestamptz), public.penalize(uuid, int, text, uuid, uuid),
   public.settle_plan(uuid, boolean), public.award_badges(date), public.settle_due(),
   public.finish_quedada(uuid, uuid[], boolean) from public, anon, authenticated;
 revoke all on function public.check_plan(uuid, text), public.cancel_plan(uuid), public.is_qmember(uuid),
-  public.create_quedada(text, timestamptz, text, text, text, int, int, text), public.join_quedada(uuid), public.leave_quedada(uuid),
+  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean), public.join_quedada(uuid), public.leave_quedada(uuid),
   public.cancel_quedada(uuid), public.list_quedadas(), public.league_table(text, date), public.my_league(),
   public.league_stats(uuid[]) from public, anon;
 grant execute on function public.check_plan(uuid, text), public.cancel_plan(uuid), public.is_qmember(uuid),
-  public.create_quedada(text, timestamptz, text, text, text, int, int, text), public.join_quedada(uuid), public.leave_quedada(uuid),
+  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean), public.join_quedada(uuid), public.leave_quedada(uuid),
   public.cancel_quedada(uuid), public.list_quedadas(), public.league_table(text, date), public.my_league(),
   public.league_stats(uuid[]) to authenticated;
 -- quien organiza confirma con esta versión (sin el parámetro interno de "forzar")
@@ -860,6 +897,7 @@ create or replace function public.notify_push_member()
 returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if current_setting('nexo.silent', true) = '1' then return NEW; end if;   -- altas automáticas de quedadas semanales: sin aviso
   perform net.http_post(
     url := 'https://lxoxdzkyvtfygrxquben.supabase.co/functions/v1/nexo-push',
     body := jsonb_build_object('table', 'quedada_members', 'id', NEW.quedada_id, 'user', NEW.user_id),
@@ -905,6 +943,246 @@ language sql stable security definer set search_path = public as $$
   order by (p.available_until > now()) desc nulls last, p.updated_at desc
   limit 100;
 $$;
+
+-- =============================================================
+--  PERFIL VERIFICADO (selfie revisado por administración)
+--  Para hacerte administradora, ejecuta UNA vez (con tu email):
+--    insert into public.admins select id from auth.users where email = 'TU_EMAIL';
+-- =============================================================
+create table if not exists public.admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.admins enable row level security;            -- sin políticas: nadie la lee desde la app
+revoke all on public.admins from anon, authenticated;
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+-- nadie puede ponerse la marca azul a sí mismo: solo las funciones de administración
+create or replace function public.protect_verified()
+returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    if tg_op = 'INSERT' then NEW.verified := false; else NEW.verified := OLD.verified; end if;
+  end if;
+  return NEW;
+end $$;
+drop trigger if exists proteger_verificado on public.profiles;
+create trigger proteger_verificado before insert or update on public.profiles for each row execute function public.protect_verified();
+
+create table if not exists public.verifications (
+  user_id     uuid primary key references public.profiles(id) on delete cascade,
+  path        text not null,
+  gesture     text not null check (char_length(gesture) <= 80),
+  status      text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at  timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+alter table public.verifications enable row level security;
+grant select on public.verifications to authenticated;
+drop policy if exists "mi verificacion" on public.verifications;
+create policy "mi verificacion" on public.verifications for select to authenticated using (user_id = auth.uid());
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('verify', 'verify', false, 4194304, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 4194304, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+drop policy if exists "selfie subir" on storage.objects;
+create policy "selfie subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'verify' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "selfie ver" on storage.objects;
+create policy "selfie ver" on storage.objects for select to authenticated
+  using (bucket_id = 'verify' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+drop policy if exists "selfie borrar" on storage.objects;
+create policy "selfie borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'verify' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+create or replace function public.request_verification(p_path text, p_gesture text)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Completa tu perfil primero'; end if;
+  if (select verified from profiles where id = auth.uid()) then raise exception 'Tu perfil ya está verificado'; end if;
+  if split_part(p_path, '/', 1) <> auth.uid()::text then raise exception 'no permitido'; end if;
+  insert into verifications(user_id, path, gesture, status, created_at, reviewed_at)
+  values (auth.uid(), p_path, p_gesture, 'pending', now(), null)
+  on conflict (user_id) do update set path = excluded.path, gesture = excluded.gesture, status = 'pending', created_at = now(), reviewed_at = null;
+end $$;
+create or replace function public.admin_pending()
+returns table (user_id uuid, name text, age int, city text, photo_path text, path text, gesture text, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'no permitido'; end if;
+  return query select v.user_id, p.name, p.age, p.city, p.photo_path, v.path, v.gesture, v.created_at
+               from verifications v join profiles p on p.id = v.user_id where v.status = 'pending' order by v.created_at;
+end $$;
+create or replace function public.admin_review(p_user uuid, p_ok boolean)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare pth text;
+begin
+  if not is_admin() then raise exception 'no permitido'; end if;
+  update verifications set status = case when p_ok then 'approved' else 'rejected' end, reviewed_at = now()
+  where user_id = p_user returning path into pth;
+  update profiles set verified = p_ok where id = p_user;
+  return pth;   -- la app borra el selfie después de revisarlo
+end $$;
+
+-- =============================================================
+--  VALORACIONES (solo etiquetas positivas, tras quedar de verdad)
+-- =============================================================
+create table if not exists public.kudos (
+  from_user  uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  to_user    uuid not null references public.profiles(id) on delete cascade,
+  ref        uuid not null,
+  tag        text not null check (tag in ('puntual', 'nivel', 'rollo', 'motiva', 'repetiria', 'explica')),
+  created_at timestamptz not null default now(),
+  primary key (from_user, to_user, ref, tag),
+  check (from_user <> to_user)
+);
+alter table public.kudos enable row level security;
+grant select on public.kudos to authenticated;
+drop policy if exists "mis valoraciones dadas" on public.kudos;
+create policy "mis valoraciones dadas" on public.kudos for select to authenticated using (from_user = auth.uid());
+create or replace function public.give_kudos(p_to uuid, p_ref uuid, p_tags text[])
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_to = auth.uid() or coalesce(array_length(p_tags, 1), 0) not between 1 and 3 then raise exception 'Elige entre 1 y 3 etiquetas'; end if;
+  if not (exists (select 1 from messages msg join matches m on m.id = msg.match_id
+                  where msg.id = p_ref and msg.plan->>'league' = 'hecho' and auth.uid() in (m.user_a, m.user_b) and p_to in (m.user_a, m.user_b))
+       or exists (select 1 from quedadas q where q.id = p_ref and q.status = 'done'
+                  and exists (select 1 from quedada_members a where a.quedada_id = q.id and a.user_id = auth.uid() and not a.absent)
+                  and exists (select 1 from quedada_members b where b.quedada_id = q.id and b.user_id = p_to and not b.absent))) then
+    raise exception 'Solo puedes valorar a gente con la que has quedado';
+  end if;
+  if exists (select 1 from kudos where from_user = auth.uid() and to_user = p_to and ref = p_ref) then raise exception 'Ya has valorado a esta persona por esta quedada'; end if;
+  insert into kudos(from_user, to_user, ref, tag)
+  select auth.uid(), p_to, p_ref, t from unnest(p_tags) t
+  where t in ('puntual', 'nivel', 'rollo', 'motiva', 'repetiria', 'explica') on conflict do nothing;
+end $$;
+create or replace function public.kudos_stats(p_ids uuid[])
+returns table (id uuid, tags jsonb)
+language sql stable security definer set search_path = public as $$
+  select u, coalesce((select jsonb_object_agg(tag, n) from (select tag, count(*)::int n from kudos where to_user = u group by tag) t), '{}'::jsonb)
+  from unnest(p_ids[1:300]) u;
+$$;
+
+-- =============================================================
+--  QUEDADAS SEMANALES (apuntarse fijo)
+-- =============================================================
+create or replace function public.join_series(p_series uuid)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare q record; h uuid; n int := 0;
+begin
+  select host into h from quedadas where series_id = p_series limit 1;
+  if h is null then raise exception 'no permitido'; end if;
+  if is_blocked(h, auth.uid()) then raise exception 'No puedes apuntarte a esta quedada'; end if;
+  if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Completa tu perfil primero'; end if;
+  insert into series_members(series_id, user_id) values (p_series, auth.uid()) on conflict do nothing;
+  for q in select id, slots from quedadas where series_id = p_series and status = 'open' and at_utc > now() order by at_utc loop
+    if not exists (select 1 from quedada_members where quedada_id = q.id and user_id = auth.uid())
+       and (select count(*) from quedada_members where quedada_id = q.id) < q.slots then
+      if n > 0 then perform set_config('nexo.silent', '1', true); end if;   -- solo un aviso a quien organiza
+      insert into quedada_members(quedada_id, user_id) values (q.id, auth.uid()); n := n + 1;
+    end if;
+  end loop;
+  perform set_config('nexo.silent', '', true);
+  return n;
+end $$;
+create or replace function public.leave_series(p_series uuid)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if exists (select 1 from quedadas where series_id = p_series and host = auth.uid()) then raise exception 'Eres quien organiza: cancela la serie si ya no se hace'; end if;
+  delete from series_members where series_id = p_series and user_id = auth.uid();
+  -- te quita de las próximas sin penalizar (las de menos de 24 h siguen: desapúntate de esa si no vas)
+  delete from quedada_members qm using quedadas q
+  where qm.quedada_id = q.id and q.series_id = p_series and qm.user_id = auth.uid() and q.status = 'open' and q.at_utc > now() + interval '24 hours';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+create or replace function public.cancel_series(p_series uuid)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare q record; n int := 0;
+begin
+  if not exists (select 1 from quedadas where series_id = p_series and host = auth.uid()) then raise exception 'no permitido'; end if;
+  for q in select id from quedadas where series_id = p_series and status = 'open' and at_utc > now() loop
+    perform cancel_quedada(q.id); n := n + 1;
+  end loop;
+  delete from series_members where series_id = p_series;
+  return n;
+end $$;
+-- mantiene siempre 4 semanas por delante (lo llama el reloj cada hora)
+create or replace function public.extend_series()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare s record; lq quedadas; n int; qid uuid;
+begin
+  perform set_config('nexo.silent', '1', true);
+  for s in select distinct q.series_id sid from quedadas q where q.series_id is not null and q.status = 'open' and q.at_utc > now()
+             and exists (select 1 from series_members sm where sm.series_id = q.series_id) loop
+    select count(*) into n from quedadas where series_id = s.sid and status = 'open' and at_utc > now();
+    while n < 4 loop
+      select * into lq from quedadas where series_id = s.sid order by at_utc desc limit 1;
+      insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id)
+      values (lq.host, lq.sport, lq.at_utc + interval '7 days', es_label(lq.at_utc + interval '7 days'), lq.place, lq.city, lq.slots, lq.level, lq.note, lq.lat, lq.lon, s.sid)
+      returning id into qid;
+      insert into quedada_members(quedada_id, user_id) values (qid, lq.host) on conflict do nothing;
+      insert into quedada_members(quedada_id, user_id)
+      select qid, sm.user_id from series_members sm
+      where sm.series_id = s.sid and sm.user_id <> lq.host and not is_blocked(lq.host, sm.user_id)
+      order by sm.user_id limit greatest(lq.slots - 1, 0)
+      on conflict do nothing;
+      n := n + 1;
+    end loop;
+  end loop;
+  perform set_config('nexo.silent', '', true);
+end $$;
+
+-- =============================================================
+--  TU AÑO EN NEXO (resumen tipo "Wrapped")
+-- =============================================================
+create or replace function public.my_year(p_year int)
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid(); y0 timestamptz := make_timestamptz(p_year, 1, 1, 0, 0, 0, 'Europe/Madrid'); y1 timestamptz;
+        best int := 0; cur int := 0; wk timestamptz; prev timestamptz; r jsonb;
+begin
+  y1 := y0 + interval '1 year';
+  for wk in select distinct date_trunc('week', at) from league_points where user_id = me and reason = 'quedada' and at >= y0 and at < y1 order by 1 loop
+    if prev is not null and wk = prev + interval '7 days' then cur := cur + 1; else cur := 1; end if;
+    best := greatest(best, cur); prev := wk;
+  end loop;
+  with done as (select ref, other, at from league_points where user_id = me and reason = 'quedada' and at >= y0 and at < y1),
+       sp as (select coalesce(m.plan->>'sport', q.sport) sport from done d left join messages m on m.id = d.ref left join quedadas q on q.id = d.ref),
+       ppl as (select other u from done where other is not null
+               union select qm.user_id from done d join quedada_members qm on qm.quedada_id = d.ref where qm.user_id <> me and not qm.absent)
+  select jsonb_build_object(
+    'year', p_year,
+    'done', (select count(*) from done),
+    'people', (select count(*) from ppl),
+    'pts', coalesce((select sum(pts) from league_points where user_id = me and at >= y0 and at < y1), 0),
+    'sport', (select sport from sp where sport is not null group by sport order by count(*) desc limit 1),
+    'sports', (select count(distinct sport) from sp),
+    'month', (select extract(month from at at time zone 'Europe/Madrid')::int from done group by 1 order by count(*) desc limit 1),
+    'streak', best,
+    'badges', (select count(*) from league_badges where user_id = me and month >= y0::date and month < y1::date),
+    'top_kudo', (select tag from kudos where to_user = me and created_at >= y0 and created_at < y1 group by tag order by count(*) desc limit 1),
+    'kudos', (select count(*) from kudos where to_user = me and created_at >= y0 and created_at < y1)
+  ) into r;
+  return r;
+end $$;
+
+revoke all on function public.extend_series(), public.protect_verified() from public, anon, authenticated;
+revoke all on function public.is_admin(), public.request_verification(text, text), public.admin_pending(), public.admin_review(uuid, boolean),
+  public.give_kudos(uuid, uuid, text[]), public.kudos_stats(uuid[]), public.join_series(uuid), public.leave_series(uuid), public.cancel_series(uuid),
+  public.my_year(int), public.es_label(timestamptz) from public, anon;
+grant execute on function public.is_admin(), public.request_verification(text, text), public.admin_pending(), public.admin_review(uuid, boolean),
+  public.give_kudos(uuid, uuid, text[]), public.kudos_stats(uuid[]), public.join_series(uuid), public.leave_series(uuid), public.cancel_series(uuid),
+  public.my_year(int), public.es_label(timestamptz) to authenticated;
 
 -- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
 -- La función "nexo-push" trabaja con la llave interna de Supabase
