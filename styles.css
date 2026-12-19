@@ -598,3 +598,5 @@ textarea.in{resize:none;min-height:84px}
 #qdMapBtn.on{background:var(--grad);color:#fff}
 .qmap,.qnmap{isolation:isolate;z-index:0}
 [data-theme=dark] .intro{color:#e8e7f4}
+#vfPrev[hidden]{display:none}
+.imgprev[hidden]{display:none}
