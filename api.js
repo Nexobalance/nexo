@@ -119,8 +119,32 @@
       async unblock(userId) { ok(await sb.rpc('unblock', { p_user: userId })); },
       async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; },
 
-      subscribe(onMessage, onMatch, onReact) {
+      // ---- liga y planes de dos ----
+      async cancelPlan(id) { return ok(await sb.rpc('cancel_plan', { p_message: id })); },
+      async checkPlan(id, answer) { return ok(await sb.rpc('check_plan', { p_message: id, p_answer: answer })); },
+      async myLeague() { return ok(await sb.rpc('my_league')); },
+      async leagueTable(city) { return ok(await sb.rpc('league_table', { p_city: city || null, p_month: null })); },
+      async leagueStats(ids) { if (!ids.length) return {}; const d = ok(await sb.rpc('league_stats', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x])); },
+      // ---- quedadas de grupo ----
+      async quedadas() { return ok(await sb.rpc('list_quedadas')); },
+      async createQuedada(q) { return ok(await sb.rpc('create_quedada', { p_sport: q.sport, p_at: q.at_utc, p_when: q.when_label, p_place: q.place, p_city: q.city, p_slots: q.slots, p_level: q.level, p_note: q.note })); },
+      async joinQuedada(id) { ok(await sb.rpc('join_quedada', { p_id: id })); },
+      async leaveQuedada(id) { return ok(await sb.rpc('leave_quedada', { p_id: id })); },
+      async cancelQuedada(id) { return ok(await sb.rpc('cancel_quedada', { p_id: id })); },
+      async confirmQuedada(id, absent) { ok(await sb.rpc('confirm_quedada', { p_id: id, p_absent: absent })); },
+      async qMembers(id) {
+        const ms = ok(await sb.from('quedada_members').select('user_id, absent, joined_at').eq('quedada_id', id).order('joined_at'));
+        if (!ms.length) return [];
+        const ps = ok(await sb.from('profiles').select('*').in('id', ms.map(m => m.user_id)));
+        return ms.map(m => ({ ...m, profile: ps.find(p => p.id === m.user_id) })).filter(m => m.profile);
+      },
+      async qMessages(id) { return ok(await sb.from('quedada_messages').select('*').eq('quedada_id', id).order('created_at').limit(300)); },
+      async qSend(id, body) { return ok(await sb.from('quedada_messages').insert({ quedada_id: id, sender: me.id, body }).select().single()); },
+
+      subscribe(onMessage, onMatch, onReact, onQ) {
         const ch = sb.channel('nexo-live')
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'quedada_messages' }, p => onQ && onQ('msg', p.new))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'quedada_members' }, p => onQ && onQ('member', p.new?.quedada_id ? p.new : p.old))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, p => onReact && onReact(p.eventType === 'DELETE' ? { ...p.old, emoji: null } : p.new))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => onMessage(p.new && p.new.id ? p.new : p.old))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, p => onMatch(p))
@@ -150,6 +174,13 @@
     let db; try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { db = fresh(); }
     if (!db.reactions) db.reactions = [];
     if (!db.files) db.files = {};
+    if (!db.league) db.league = [];
+    if (!db.quedadas) { // quedadas de ejemplo
+      const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x; };
+      const label = d => d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' · ' + String(d.getHours()).padStart(2, '0') + ':00';
+      db.quedadas = [['diego', 'Pádel', 1, 19, 'Club Canal', 4, 2, 'Partido igualado, nivel 4ª. Faltan 2.'], ['lucia', 'Running', 2, 8, 'Parque del Retiro (puerta de Alcalá)', 8, 0, 'Rodaje suave de 8 km, ritmo 6:00.'], ['alvaro', 'Escalada', 4, 18, 'Sputnik Las Rozas', 5, 1, ''], ['sara', 'Surf', 6, 10, 'Barceloneta', 6, 1, 'Si hay olas 🌊']]
+        .map(([h, sp, d, hr, pl, sl, lv, note], i) => { const t = at(d, hr); return { id: 'q-demo' + i, host: h, sport: sp, at_utc: t.toISOString(), when_label: label(t), place: pl, city: h === 'sara' ? 'Barcelona' : 'Madrid', slots: sl, level: lv, note, status: 'open', members: [h, ...(i === 1 ? ['carmen', 'irene'] : i === 0 ? ['hugo'] : [])], absent: [], msgs: [] }; });
+    }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
     const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
@@ -158,6 +189,7 @@
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
+    const pts = (p, reason, ref, other) => { db.league.push({ pts: p, reason, ref, other, at: new Date().toISOString() }); save(); };
 
     return {
       mode: 'demo',
@@ -276,7 +308,65 @@
         db.swipes = db.swipes.filter(s => s.swiper !== me); db.matches = db.matches.filter(m => m.user_a !== me && m.user_b !== me);
         db.user = null; save();
       },
-      subscribe(onMessage, onMatch, onReact) { const l = [onMessage, onMatch, onReact]; listeners.push(l); return () => { listeners = listeners.filter(x => x !== l); }; }
+      // ---- liga y planes de dos (demo: se resuelve al momento) ----
+      async cancelPlan(id) {
+        const m = db.messages.find(x => x.id === id); if (!m?.plan) err('no permitido');
+        const late = m.plan.status === 'accepted' && m.plan.at_utc && new Date(m.plan.at_utc) - Date.now() < 864e5;
+        if (late) pts(-15, 'cancelacion', id);
+        m.plan = { ...m.plan, status: 'cancelled', cancelled_by: meId(), late: !!late }; save(); emit('msg', m); return !!late;
+      },
+      async checkPlan(id, answer) {
+        const m = db.messages.find(x => x.id === id); if (!m?.plan) err('no permitido');
+        if (new Date(m.plan.at_utc) > Date.now()) err('Podrás confirmarlo cuando haya pasado la hora del plan');
+        const mt = db.matches.find(x => x.id === m.match_id), other = mt.user_a === meId() ? mt.user_b : mt.user_a;
+        m.plan.check = { ...(m.plan.check || {}), [meId()]: answer, [other]: answer === 'noshow' ? 'si' : answer }; // la persona de ejemplo responde lo mismo
+        const res = answer === 'si' ? 'hecho' : answer === 'noshow' ? 'disputa' : 'no';
+        if (res === 'hecho') { if (!db.league.some(x => x.reason === 'quedada' && x.other === other)) pts(5, 'nueva', id); pts(10, 'quedada', id, other); }
+        m.plan.league = res; save(); emit('msg', m); return res;
+      },
+      async myLeague() {
+        await wait(); const L = db.league, mo = new Date(); mo.setDate(1); mo.setHours(0, 0, 0, 0);
+        const month = L.filter(x => new Date(x.at) >= mo).reduce((a, x) => a + x.pts, 0);
+        const t = await this.leagueTable();
+        return { city: db.profiles[meId()]?.city || 'Madrid', month, total: L.reduce((a, x) => a + x.pts, 0), pos: t.find(x => x.user_id === meId())?.pos || null,
+          done: L.filter(x => x.reason === 'quedada').length, flaky: L.filter(x => ['cancelacion', 'planton'].includes(x.reason)).length,
+          streak: L.some(x => x.reason === 'quedada') ? 1 : 0, badges: [{ month: '2026-11-01', place: 2 }] };
+      },
+      async leagueTable() {
+        const mine = db.league.reduce((a, x) => a + x.pts, 0), me = db.profiles[meId()];
+        const rows = [['diego', 85], ['lucia', 70], ['marcos', 55], ['irene', 40], ['alvaro', 30], ['carmen', 25], ['hugo', 10]].map(([id, p]) => ({ user_id: id, name: db.profiles[id].name, photo_path: null, pts: p }));
+        if (me && mine) rows.push({ user_id: me.id, name: me.name, photo_path: me.photo_path, pts: mine });
+        rows.sort((a, b) => b.pts - a.pts); let pos = 0, last = null;
+        return rows.map((x, i) => { if (x.pts !== last) { pos = i + 1; last = x.pts; } return { ...x, pos }; });
+      },
+      async leagueStats(ids) { return Object.fromEntries(ids.map((id, i) => [id, { id, done: [12, 5, 0, 21, 3, 8, 1, 0][i % 8], flaky: [0, 1, 0, 2, 0, 0, 1, 0][i % 8], badges: i % 4 === 3 ? [{ month: '2026-11-01', place: 1 }] : [] }])); },
+      // ---- quedadas (demo) ----
+      async quedadas() {
+        await wait(); const me = meId();
+        return db.quedadas.filter(q => q.status !== 'cancelled' || q.members.includes(me)).map(q => ({ ...q, host_name: db.profiles[q.host]?.name || 'Tú', host_photo: db.profiles[q.host]?.photo_path,
+          members: q.members.length, mine: q.members.includes(me), hosting: q.host === me })).sort((a, b) => a.at_utc < b.at_utc ? -1 : 1);
+      },
+      async createQuedada(q) {
+        await wait(); if (new Date(q.at_utc) < Date.now() + 15 * 60e3) err('Elige una fecha entre los próximos 15 minutos y 60 días');
+        const id = 'q-' + uid(); db.quedadas.push({ ...q, id, host: meId(), status: 'open', members: [meId()], absent: [], msgs: [] }); save();
+        setTimeout(() => { const x = db.quedadas.find(y => y.id === id); if (x && x.members.length < x.slots) { x.members.push('marcos'); save(); listeners.forEach(l => l[3] && l[3]('member', { quedada_id: id })); } }, 2500);
+        return id;
+      },
+      async joinQuedada(id) { const q = db.quedadas.find(x => x.id === id); if (q.members.length >= q.slots) err('La quedada está completa'); if (!q.members.includes(meId())) q.members.push(meId()); save(); },
+      async leaveQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5; if (late) pts(-15, 'cancelacion', id); q.members = q.members.filter(m => m !== meId()); save(); return late; },
+      async cancelQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5 && q.members.length > 1; if (late) pts(-15, 'cancelacion', id); q.status = 'cancelled'; save(); return late; },
+      async confirmQuedada(id, absent) { const q = db.quedadas.find(x => x.id === id); q.absent = absent; q.status = 'done'; if (q.members.length - absent.length >= 2) pts(10, 'quedada', id); save(); },
+      async qMembers(id) { const q = db.quedadas.find(x => x.id === id); return q.members.map(u => ({ user_id: u, absent: (q.absent || []).includes(u), profile: db.profiles[u] })).filter(m => m.profile); },
+      async qMessages(id) { await wait(); return [...(db.quedadas.find(x => x.id === id)?.msgs || [])]; },
+      async qSend(id, body) {
+        const q = db.quedadas.find(x => x.id === id), m = { id: uid(), quedada_id: id, sender: meId(), body, created_at: new Date().toISOString() };
+        q.msgs.push(m); save();
+        const o = q.members.find(u => u !== meId() && db.profiles[u]?.demo);
+        if (o) setTimeout(() => { const r = { id: uid(), quedada_id: id, sender: o, body: '¡Genial! Allí estaré 💪', created_at: new Date().toISOString() }; q.msgs.push(r); save(); listeners.forEach(l => l[3] && l[3]('msg', r)); }, 1300);
+        return m;
+      },
+
+      subscribe(onMessage, onMatch, onReact, onQ) { const l = [onMessage, onMatch, onReact, onQ]; listeners.push(l); return () => { listeners = listeners.filter(x => x !== l); }; }
     };
   }
 

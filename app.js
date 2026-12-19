@@ -39,18 +39,28 @@ try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) ||
 if (!(S.filter.show >= 0 && S.filter.show < SHOW.length)) S.filter.show = 0;
 
 // ---------- utilidades de pantalla ----------
-const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe'];
-const TABBED = ['sDisc', 'sList', 'sMe'];
+const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sQd', 'sQ', 'sLiga'];
+const TABBED = ['sDisc', 'sQd', 'sLiga', 'sList', 'sMe'];
 function show(id) {
   SCREENS.forEach(s => $(s).hidden = s !== id);
   $('tabbar').hidden = !TABBED.includes(id);
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
   S.screen = id;
   if (id === 'sDisc') { const f = $('deck').lastElementChild?.dataset.id; setTheme(f ? S.pool.find(x => x.id === f) : S.me); }
-  else if (!['sMatch', 'sChat', 'sView'].includes(id)) setTheme(S.me);
+  else if (!['sMatch', 'sChat', 'sView', 'sQ'].includes(id)) setTheme(S.me);
   if (id === 'sMe' || id === 'sList') refreshPush();
   $('phone').scrollTop = 0; $(id).scrollTop = 0;
 }
+// aviso emergente arriba (como las notificaciones del móvil), en cualquier pantalla, también dentro de un chat
+function notify(p, title, body, onTap) {
+  const n = $('notif'); avatar($('ntAv'), p); $('ntT').textContent = title; $('ntB').textContent = body;
+  n.hidden = false; n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
+  n.onclick = () => { n.classList.remove('show'); setTimeout(() => { n.hidden = true; }, 300); onTap && onTap(); };
+  clearTimeout(notify.t); notify.t = setTimeout(() => { n.classList.remove('show'); setTimeout(() => { if (!n.classList.contains('show')) n.hidden = true; }, 300); }, 4500);
+  if (navigator.vibrate) navigator.vibrate(40);
+}
+const msgPreview = m => m.plan ? `📅 Plan: ${m.plan.sport} · ${m.plan.when}` : m.media ? (m.media.type === 'audio' ? '🎤 Audio' : '📷 Foto (ver una vez)') : m.body;
+S.notified = new Set();
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
 function openSheet(id) { closeSheets(); $(id).classList.add('show'); $('shade').classList.add('show'); }
 function closeSheets() { if (typeof cancelRec === 'function') cancelRec(); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show')); $('shade').classList.remove('show'); }
@@ -290,6 +300,7 @@ async function loadDeck() {
   $('deck').innerHTML = '<div class="empty"><div class="spin"></div></div>';
   try { S.pool = await api.discover(); } catch (e) { S.pool = []; toast(errText(e)); }
   try { S.km = await api.distances(S.pool.map(p => p.id)); } catch (e) { S.km = {}; }
+  try { S.lst = await api.leagueStats(S.pool.map(p => p.id)); } catch (e) { S.lst = {}; }
   renderDeck();
 }
 function visible() {
@@ -313,6 +324,13 @@ function flipPhoto(ph, x) {
 }
 document.addEventListener('click', e => { const ph = e.target.closest('#vCard .photo[data-n]'); if (ph) flipPhoto(ph, e.clientX); });
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
+const MEDAL = ['', '🥇', '🥈', '🥉'];
+const reliab = x => x && x.done + x.flaky > 0 ? Math.round(x.done / (x.done + x.flaky) * 100) : null;
+function leagueLine(id) {
+  const x = S.lst?.[id]; if (!x || (!x.done && !x.flaky && !(x.badges || []).length)) return '';
+  const r = reliab(x), b = (x.badges || []).slice(0, 3).map(b => MEDAL[b.place]).join('');
+  return `<div class="lgl">${b ? `<span>${b}</span>` : ''}${x.done ? `<span>🏃 ${x.done} quedada${x.done === 1 ? '' : 's'}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
+}
 function cardHTML(p, cls = '') {
   const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
   return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(58, 430 / Math.max(w.length, 4))) : 0}px">
@@ -321,6 +339,7 @@ function cardHTML(p, cls = '') {
     <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
    <div class="name">${esc(p.name)}, ${esc(p.age)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
+   ${leagueLine(p.id)}
    <div class="tags">${Object.entries(p.sports || {}).map(sportTag).join('')}</div>
    <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</article>`;
@@ -413,7 +432,7 @@ function renderList() {
   $('dot').textContent = S.unread.size || '';
   $('list').innerHTML = S.matches.length ? S.matches.map(m => {
     const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + (l.media ? (l.media.type === 'audio' ? '🎤 Audio' : '📷 Foto') : l.body);
-    return `<button class="li" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${S.unread.has(m.id) ? ' ·' : ''}</b><small>${compat(m.other).t}% · ${esc(txt)}</small></div></button>`;
+    return `<button class="li" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${S.unread.has(m.id) ? ' ·' : ''}</b><small>${esc(txt)}</small></div></button>`;
   }).join('') : '<p class="sub" style="margin-top:30px">Aún no tienes nexos.<br>Desliza a la derecha a quien te encaje.</p>';
   $('list').querySelectorAll('.li').forEach(b => avatar(b.querySelector('.av'), S.matches.find(m => m.id === b.dataset.id).other));
 }
@@ -426,7 +445,7 @@ async function openChat(m) {
   $('msgs').innerHTML = '<div class="spin"></div>'; setTheme(m.other); show('sChat');
   try { history.replaceState(null, '', '#chat=' + m.id); } catch (e) {}
   try { S.msgs = await api.messages(m.id); } catch (e) { toast(errText(e)); }
-  renderMsgs(); markSeen(m.id); renderList(); seenServer();
+  renderMsgs(); markSeen(m.id); renderList(); seenServer(); $('cText').value = ''; autoGrow();
   S.typ?.leave(); S.typ = api.typing(m.id, showTyping);
 }
 function rxHTML(x) {
@@ -438,10 +457,49 @@ function msgHTML(x) {
   const mine = x.sender === S.user.id, seen = x.id === S.lastMine && S.chat?.seenOther && S.chat.seenOther >= x.created_at;
   return `<div class="mw ${x.plan ? 'pw' : mine ? 'me' : 'them'}" data-id="${esc(x.id)}">${bubbleHTML(x, mine)}${rxHTML(x)}${seen ? '<span class="seen">Visto ✓✓</span>' : ''}</div>`;
 }
+// estado del plan: etiqueta + botones (aceptar, cancelar, "¿se hizo?" y resultado de la liga)
+function planState(x, mine) {
+  const p = x.plan, st = p.status, t = p.at_utc ? new Date(p.at_utc) : null, past = t && t <= Date.now(), who = esc(S.chat?.other?.name || 'tu nexo');
+  const tag = (txt, c = '') => `<span class="st ${c}">${txt}</span>`;
+  if (st === 'pending') return [mine ? tag('Esperando respuesta') : '', mine ? (past ? '' : '<button type="button" class="plink" data-c="cancel">Retirar propuesta</button>') : '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>'];
+  if (st === 'declined') return [tag('Rechazado', 'no'), ''];
+  if (st === 'cancelled') return [tag(`Cancelado${p.cancelled_by === S.user.id ? ' por ti' : ''}${p.late ? ' · menos de 24 h (−15 en la liga)' : ''}`, 'no'), ''];
+  if (st !== 'accepted') return ['', ''];
+  const L = p.league;
+  if (L) {
+    const mineNo = p.check?.[S.user.id] === 'noshow';
+    const txt = { hecho: ['✅ Plan hecho · cuenta para la liga', 'ok'], disputa: ['⚖️ No coincidís en lo que pasó: sin puntos', ''], no: ['No se hizo · sin puntos', ''], sin_respuesta: ['Nadie lo confirmó · sin puntos', ''],
+      planton_a: [mineNo ? `🚫 ${who} no vino (−20 para ${who})` : '🚫 Plantón · −20 para ti', 'no'] }[L === 'planton_b' ? 'planton_a' : L] || ['', ''];
+    return [tag(txt[0], txt[1]), ''];
+  }
+  if (!t || !past) return [tag('Aceptado', 'ok'), (p.at ? '<button type="button" class="calbtn">📅 Añadir al calendario</button>' : '') + (t ? '<button type="button" class="plink" data-c="cancel">Cancelar plan</button>' : '')];
+  if (p.check?.[S.user.id]) return [tag(`Has respondido. Falta ${who} (si no responde en 48 h, vale tu respuesta)`), ''];
+  return ['', '<div class="chk"><p>¿Se hizo el plan?</p><div class="pb3"><button type="button" data-c="si">✅ Sí</button><button type="button" data-c="noshow">🚫 No vino</button><button type="button" data-c="no">🤷 No se hizo</button></div></div>'];
+}
+async function planAction(id, c, btn) {
+  const m = S.msgs.find(x => x.id === id); if (!m) return;
+  if (c === 'cancel') {
+    const t = m.plan.at_utc ? new Date(m.plan.at_utc) : null, late = m.plan.status === 'accepted' && t && t - Date.now() < 864e5;
+    const ok = await confirmBox(m.plan.status === 'pending' ? '¿Retirar la propuesta?' : '¿Cancelar el plan?',
+      late ? `Faltan menos de 24 horas: cancelar ahora resta 15 puntos en la liga. ${S.chat.other.name} verá que lo has cancelado.` : `${S.chat.other.name} verá que lo has cancelado. Con más de 24 h de antelación no pierdes puntos.`,
+      m.plan.status === 'pending' ? 'Retirar' : 'Cancelar plan');
+    if (!ok) return;
+    try { const l = await api.cancelPlan(id); m.plan = { ...m.plan, status: 'cancelled', cancelled_by: S.user.id, late: !!l }; renderMsgs(true); toast(l ? 'Plan cancelado · −15 en la liga' : 'Plan cancelado'); }
+    catch (e) { toast(errText(e)); }
+    return;
+  }
+  if (c === 'noshow' && !await confirmBox(`¿${S.chat.other.name} no vino?`, `Si ${S.chat.other.name} no lo niega en 48 h, perderá 20 puntos en la liga. Si dice que sí fue, nadie suma puntos.`, 'Sí, no vino')) return;
+  btn.closest('.pb3')?.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const res = await api.checkPlan(id, c);
+    m.plan = { ...m.plan, check: { ...(m.plan.check || {}), [S.user.id]: c }, ...(res ? { league: res } : {}) }; renderMsgs(true);
+    toast(res === 'hecho' ? '¡Plan hecho! Sumas puntos en la liga 🏆' : res ? 'Respuesta guardada' : `Respuesta guardada. Falta que responda ${S.chat.other.name}`);
+  } catch (e) { toast(errText(e)); renderMsgs(true); }
+}
 function bubbleHTML(x, mine) {
   if (x.plan) {
-    const st = x.plan.status, lab = st === 'accepted' ? '<span class="st ok">Aceptado</span>' : st === 'declined' ? '<span class="st no">Rechazado</span>' : mine ? '<span class="st">Esperando respuesta</span>' : '';
-    return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.plan.place ? `<p class="where">📍 ${esc(x.plan.place)}</p>` : ''}${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${!mine && st === 'pending' ? '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>' : ''}${st === 'accepted' && x.plan.at ? '<button type="button" class="calbtn">📅 Añadir al calendario</button>' : ''}</div>`;
+    const [lab, act] = planState(x, mine);
+    return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.plan.place ? `<p class="where">📍 ${esc(x.plan.place)}</p>` : ''}${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${act}</div>`;
   }
   if (x.media) return mediaHTML(x, mine);
   return `<div class="msg ${mine ? 'me' : 'them'}">${esc(x.body)}<time>${timeTxt(x.created_at)}</time></div>`;
@@ -450,7 +508,10 @@ const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); return Math.flo
 const PLAY = '<svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg>';
 function mediaHTML(x, mine) {
   const md = x.media, side = mine ? 'me' : 'them', t = `<time>${timeTxt(x.created_at)}</time>`;
-  if (md.type === 'audio') return `<div class="msg ${side} au" data-path="${esc(md.path)}" data-dur="${+md.dur || 0}"><button type="button" class="play" aria-label="Reproducir audio">${PLAY}</button><span class="wave"><i></i></span><span class="dur">${fmtDur(md.dur)}</span>${t}</div>`;
+  if (md.type === 'audio') {
+    const who = mine ? S.me : S.chat?.other;
+    return `<div class="msg ${side} au" data-path="${esc(md.path)}" data-dur="${+md.dur || 0}"><span class="auav" data-who="${mine ? 'me' : 'o'}"></span><button type="button" class="play" aria-label="Reproducir audio">${PLAY}</button><span class="wvw"><span class="wv">${waveBars(md.path).map(h => `<i style="height:${h}%"></i>`).join('')}</span><span class="knob"></span></span><span class="aumeta"><span class="dur">${fmtDur(md.dur)}</span><button type="button" class="spd" aria-label="Cambiar velocidad">1x</button>${t}</span></div>`;
+  }
   if (md.once) {
     const lab = mine ? (md.opened ? 'Foto · ya la ha visto' : 'Foto · ver una vez') : (md.opened ? 'Foto vista' : 'Foto · toca para verla una vez');
     return `<div class="msg ${side} once${md.opened ? ' done' : ''}"><button type="button" class="oncebtn"${mine || md.opened ? ' disabled' : ''}><span class="one">1</span>${lab}</button>${t}</div>`;
@@ -470,8 +531,9 @@ function renderMsgs(keep) {
   const el = $('msgs'), st = el.scrollTop, atEnd = el.scrollHeight - st - el.clientHeight < 40;
   if (!keep) closePick();
   S.lastMine = [...S.msgs].reverse().find(x => x.sender === S.user.id)?.id;
-  $('msgs').innerHTML = S.msgs.length ? S.msgs.map(msgHTML).join('') : `<p class="sub" style="margin:auto">Tenéis un ${compat(S.chat.other).t}% de compatibilidad.<br>Rompe el hielo o propón un plan.</p>`;
+  $('msgs').innerHTML = S.msgs.length ? S.msgs.map(msgHTML).join('') : `<p class="sub" style="margin:auto">¡Tenéis nexo! 🎉<br>Rompe el hielo o propón un plan.</p>`;
   hydrateMedia();
+  el.querySelectorAll('.auav').forEach(a => avatar(a, a.dataset.who === 'me' ? S.me : S.chat?.other));
   el.scrollTop = keep && !atEnd ? st : el.scrollHeight;
   if (S.msgs.length && !localStorage.getItem('nexo-rx-tip')) { localStorage.setItem('nexo-rx-tip', '1'); toast('Consejo: toca un mensaje para reaccionar'); }
 }
@@ -507,8 +569,11 @@ $('msgs').addEventListener('scroll', () => { if (!$('rxPick').hidden) closePick(
 $('msgs').onclick = async e => {
   const w0 = e.target.closest('.mw');
   if (e.target.closest('.play')) { togglePlay(e.target.closest('.au')); return; }
+  if (e.target.closest('.spd')) { S.auRate = { 1: 1.5, 1.5: 2, 2: 1 }[S.auRate || 1]; if (S.au) S.au.a.playbackRate = S.auRate; updAu(); return; }
+  if (e.target.closest('.wvw')) { const b = e.target.closest('.au'); if (S.au?.path === b.dataset.path) seekAu(b, e.clientX); else togglePlay(b); return; }
   if (e.target.closest('.oncebtn')) { viewOnce(w0.dataset.id); return; }
   if (e.target.closest('.calbtn')) { openCal(w0.dataset.id); return; }
+  const pc = e.target.closest('[data-c]'); if (pc && w0) { closePick(); planAction(w0.dataset.id, pc.dataset.c, pc); return; }
   if (e.target.closest('.pic.ok img')) { closePick(); const img = e.target.closest('img'); showViewer(img.src, '', w0.dataset.id); return; }
   const rb = e.target.closest('.rx button');
   if (rb) { react(rb.closest('.mw').dataset.id, rb.dataset.e); return; }
@@ -525,7 +590,7 @@ $('cForm').onsubmit = async e => {
   catch (err) { $('cText').value = t; toast(errText(err)); }
 };
 $('cText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('cForm').requestSubmit(); } });
-function autoGrow() { const t = $('cText'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
+function autoGrow() { const t = $('cText'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; micMode(); }
 $('cText').addEventListener('input', autoGrow);
 function seenServer() { if (S.chat && document.visibilityState === 'visible' && S.screen === 'sChat') api.markSeen(S.chat.id).catch(() => {}); }
 document.addEventListener('visibilitychange', seenServer);
@@ -538,7 +603,7 @@ function upsertMsg(m) {
   if (i >= 0) S.msgs[i] = { ...m, reactions: m.reactions || S.msgs[i].reactions }; else S.msgs.push(m);
   renderMsgs(); markSeen(S.chat.id);
 }
-$('cBack').onclick = () => { S.typ?.leave(); S.typ = null; $('cTyping').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
+$('cBack').onclick = () => { cancelRec(); S.typ?.leave(); S.typ = null; $('cTyping').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
 $('cMenu').onclick = () => openSheet('shChat');
 $('cAv').onclick = $('oView').onclick = () => { closeSheets(); $('vCard').innerHTML = cardHTML(S.chat.other); show('sView'); };
 $('vBack').onclick = () => show('sChat');
@@ -588,7 +653,7 @@ $('pSend').onclick = async () => {
   const at = `${$('pDate').value}T${$('pTime').value || '19:00'}`;
   if (!$('pDate').value) { toast('Elige el día del plan'); return; }
   if (new Date(at) < new Date(Date.now() - 5 * 60e3)) { toast('Esa hora ya ha pasado: elige una fecha futura'); return; }
-  const plan = { sport: s, when: fmtWhen(at), at }, place = $('pPlace').value.trim(); if (place) plan.place = place;
+  const plan = { sport: s, when: fmtWhen(at), at, at_utc: new Date(at).toISOString() }, place = $('pPlace').value.trim(); if (place) plan.place = place;
   $('pSend').disabled = true;
   try { const m = await api.send(S.chat.id, $('pMsg').value.trim(), plan); closeSheets(); if (S.screen !== 'sChat') show('sChat'); upsertMsg(m); toast(`Plan enviado a ${S.chat.other.name}`); }
   catch (e) { toast(errText(e)); }
@@ -599,71 +664,90 @@ $('pSend').onclick = async () => {
 $('cAdd').onclick = () => openSheet('shAdd');
 $('adPlan').onclick = () => { closeSheets(); openPlan(); };
 $('adImg').onclick = () => { closeSheets(); $('cFile').click(); };
-$('adRec').onclick = () => { closeSheets(); recReset(); openSheet('shRec'); };
 $('cFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { S.imgDraft = await shrink(f, 1400, .82); $('imgPrev').src = URL.createObjectURL(S.imgDraft); $('imgOnce').checked = true; openSheet('shImg'); }
+  try { S.imgDraft = await shrink(f, 1400, .82); $('imgPrev').src = URL.createObjectURL(S.imgDraft); openSheet('shImg'); }
   catch (err) { toast('No se ha podido leer esa imagen. Prueba con otra (JPG o PNG).'); }
 };
 $('imgSend').onclick = async () => {
   if (!S.imgDraft || !S.chat) return;
   $('imgSend').disabled = true; $('imgSend').textContent = 'Enviando…';
-  try { const m = await api.sendMedia(S.chat.id, S.imgDraft, { type: 'image', once: $('imgOnce').checked }); S.imgDraft = null; closeSheets(); upsertMsg(m); }
+  try { const m = await api.sendMedia(S.chat.id, S.imgDraft, { type: 'image', once: true }); S.imgDraft = null; closeSheets(); upsertMsg(m); }
   catch (e) { toast(errText(e)); }
   finally { $('imgSend').disabled = false; $('imgSend').textContent = 'Enviar foto'; }
 };
 
 // grabar audio
+// audios tipo WhatsApp: mantener pulsado el micro, soltar para enviar, deslizar a la izquierda para cancelar
 let rec = null;
-function recReset() { S.recBlob = null; $('recTime').textContent = '0:00'; $('recPrev').hidden = true; $('recDone').hidden = true; $('recBtn').classList.remove('on'); $('recBtn').hidden = false; $('recBtn').setAttribute('aria-label', 'Empezar a grabar'); $('recHint').textContent = 'Pulsa el botón para empezar. Máximo 2 minutos.'; }
+function micMode() { const empty = !$('cText').value.trim(); $('cMic').hidden = !empty; $('cSend').hidden = empty; }
+$('cText').addEventListener('input', micMode);
 function cancelRec() { if (rec) { rec.cancel = true; stopRec(); } }
-function stopRec() { if (rec && rec.mr.state !== 'inactive') { clearInterval(rec.iv); rec.mr.stop(); } }
-$('recBtn').onclick = async () => {
-  if (rec) { stopRec(); return; }
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Este navegador no permite grabar audio'); return; }
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Necesitamos permiso para usar el micrófono'); return; }
+function stopRec() { if (rec) { clearInterval(rec.iv); if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); else if (!rec.mr) { rec = null; recUI(false); } } }
+function recUI(on) { $('recBar').hidden = !on; $('cText').hidden = on; $('cAdd').hidden = on; $('cMic').classList.toggle('on', on); $('recBar').classList.remove('away'); $('cMic').style.transform = ''; }
+$('cMic').addEventListener('contextmenu', e => e.preventDefault());
+$('cMic').addEventListener('pointerdown', async e => {
+  if (rec || e.button > 0) return;
+  e.preventDefault();
+  const r = { x0: e.clientX, t0: Date.now(), held: true, id: e.pointerId };
+  rec = r; try { $('cMic').setPointerCapture(e.pointerId); } catch (_) {}
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { rec = null; toast('Este navegador no permite grabar audio'); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) { rec = null; toast('Necesitamos permiso para usar el micrófono'); return; }
+  if (rec !== r || !r.held) { st.getTracks().forEach(t => t.stop()); if (rec === r) rec = null; if (!r.cancel) toast('Mantén pulsado el micrófono mientras hablas'); return; }
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const mr = new MediaRecorder(st, type ? { mimeType: type } : {}), chunks = [], r = { mr, t0: Date.now() };
-  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  mr.onstop = () => {
-    st.getTracks().forEach(t => t.stop()); rec = null; $('recBtn').classList.remove('on');
-    if (r.cancel) return;
-    S.recBlob = new Blob(chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] }); S.recDur = (Date.now() - r.t0) / 1000;
-    if (S.recDur < 1) { recReset(); toast('El audio es demasiado corto'); return; }
-    $('recPrev').src = URL.createObjectURL(S.recBlob); $('recPrev').hidden = false; $('recDone').hidden = false; $('recBtn').hidden = true;
-    $('recHint').textContent = 'Escúchalo antes de enviarlo si quieres.';
+  const mr = new MediaRecorder(st, type ? { mimeType: type } : {}), chunks = [];
+  r.mr = mr; r.t0 = Date.now();
+  mr.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+  mr.onstop = async () => {
+    st.getTracks().forEach(t => t.stop()); rec = null; recUI(false);
+    if (r.cancel || !S.chat) { if (r.cancel === 'slide') toast('Audio cancelado'); return; }
+    const dur = (Date.now() - r.t0) / 1000;
+    if (dur < 1) { toast('Mantén pulsado el micrófono mientras hablas'); return; }
+    const blob = new Blob(chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] });
+    try { const m = await api.sendMedia(S.chat.id, blob, { type: 'audio', dur: Math.round(dur) }); upsertMsg(m); }
+    catch (err) { toast(errText(err)); }
   };
-  r.iv = setInterval(() => { const sec = (Date.now() - r.t0) / 1000; $('recTime').textContent = fmtDur(sec); if (sec >= 120) stopRec(); }, 250);
-  rec = r; mr.start(250); $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Parar'); $('recHint').textContent = 'Grabando… pulsa otra vez para parar.';
-};
-$('recAgain').onclick = recReset;
-$('recSend').onclick = async () => {
-  if (!S.recBlob || !S.chat) return;
-  $('recSend').disabled = true; $('recSend').textContent = 'Enviando…';
-  try { const m = await api.sendMedia(S.chat.id, S.recBlob, { type: 'audio', dur: Math.round(S.recDur) }); S.recBlob = null; closeSheets(); upsertMsg(m); }
-  catch (e) { toast(errText(e)); }
-  finally { $('recSend').disabled = false; $('recSend').textContent = 'Enviar audio'; }
-};
+  r.iv = setInterval(() => { const sec = (Date.now() - r.t0) / 1000; $('recTime').textContent = fmtDur(sec); if (sec >= 120) stopRec(); }, 200);
+  $('recTime').textContent = '0:00'; recUI(true); mr.start(250);
+  if (navigator.vibrate) navigator.vibrate(30);
+});
+$('cMic').addEventListener('pointermove', e => {
+  if (!rec || !rec.mr) return;
+  const dx = Math.min(0, e.clientX - rec.x0); $('cMic').style.transform = `translateX(${Math.max(dx, -120)}px)`;
+  $('recBar').classList.toggle('away', dx < -60);
+  if (dx < -100) { rec.cancel = 'slide'; rec.held = false; stopRec(); }
+});
+const micUp = () => { if (!rec) return; rec.held = false; if (rec.mr) stopRec(); };
+$('cMic').addEventListener('pointerup', micUp);
+$('cMic').addEventListener('pointercancel', () => { if (rec) { rec.cancel = true; rec.held = false; stopRec(); } });
 
-// reproducir audios
+// reproducir audios (ondas, avance y velocidad 1x · 1,5x · 2x)
+const waveBars = path => { let h = 0; for (const c of String(path)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Array.from({ length: 30 }, (_, i) => { h = (h * 1103515245 + 12345) >>> 0; return 22 + (h >>> 16) % 70 + (i % 7 === 3 ? 8 : 0); }); };
 async function togglePlay(b) {
   const path = b.dataset.path;
   if (S.au && S.au.path === path) { if (S.au.a.paused) S.au.a.play(); else S.au.a.pause(); return; }
   if (S.au) S.au.a.pause();
   let u; try { u = await mediaSrc(path); } catch (e) { toast('Este audio ya no está disponible'); return; }
-  const a = new Audio(u); S.au = { a, path, dur: +b.dataset.dur || 0 };
-  a.ontimeupdate = a.onplay = a.onpause = updAu; a.onended = () => { a.currentTime = 0; updAu(); };
+  const a = new Audio(u); a.playbackRate = S.auRate || 1; S.au = { a, path, dur: +b.dataset.dur || 0 };
+  a.ontimeupdate = a.onplay = a.onpause = updAu; a.onended = () => { a.currentTime = 0; a.pause(); updAu(); };
   a.play().catch(() => toast('No se ha podido reproducir el audio'));
 }
+function seekAu(b, x) {
+  if (!S.au || S.au.path !== b.dataset.path) return;
+  const w = b.querySelector('.wv').getBoundingClientRect(), a = S.au.a, d = isFinite(a.duration) && a.duration > 0 ? a.duration : S.au.dur;
+  if (d) { a.currentTime = Math.max(0, Math.min(.999, (x - w.left) / w.width)) * d; updAu(); }
+}
 function updAu() {
-  $('msgs').querySelectorAll('.au').forEach(b => {
+  document.querySelectorAll('.au').forEach(b => {
     const on = S.au && S.au.path === b.dataset.path, a = on && S.au.a, d = on && (isFinite(a.duration) && a.duration > 0 ? a.duration : S.au.dur);
+    const pr = on && d ? Math.min(1, a.currentTime / d) : 0, bars = b.querySelectorAll('.wv i');
     b.classList.toggle('playing', !!(on && !a.paused));
-    b.querySelector('.wave i').style.width = on && d ? Math.min(100, a.currentTime / d * 100) + '%' : '0';
+    bars.forEach((x, i) => x.classList.toggle('p', i / bars.length < pr));
+    b.querySelector('.knob').style.left = (pr * 100) + '%';
     b.querySelector('.dur').textContent = fmtDur(on && a.currentTime > 0 ? a.currentTime : +b.dataset.dur);
+    b.querySelector('.spd').textContent = (S.auRate || 1).toString().replace('.', ',') + 'x';
   });
 }
-
 // ver fotos en grande (y "ver una vez")
 function showViewer(src, note, id, onClose) {
   $('vwImg').src = src; $('vwNote').textContent = note || ''; $('viewer').hidden = false; S.vw = { id, onClose };
@@ -768,6 +852,7 @@ $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
 $('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
 function openFromHash() {
+  const qid = (location.hash.match(/q=([0-9a-z-]+)/i) || [])[1]; if (qid && S.user) { openQ(qid); return; }
   const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
   const m = S.matches.find(x => x.id === id);
   if (m) { if (!(S.screen === 'sChat' && S.chat?.id === id)) openChat(m); }
@@ -782,7 +867,12 @@ function startLive() {
     if (!m || !m.match_id) return;
     if (S.chat && m.match_id === S.chat.id) upsertMsg(m);
     const mt = S.matches.find(x => x.id === m.match_id);
-    if (mt) { mt.last = m; renderList(); if (m.sender !== S.user.id && S.screen !== 'sChat' && !(m.media && m.media.opened)) toast(m.media ? `${mt.other.name} te ha enviado ${m.media.type === 'audio' ? 'un audio' : 'una foto'}` : `Nuevo mensaje de ${mt.other.name}`); }
+    if (mt) {
+      const isNew = !S.notified.has(m.id) && (!mt.last || mt.last.id !== m.id) && Date.now() - new Date(m.created_at) < 120e3;
+      mt.last = m; renderList();
+      const here = S.screen === 'sChat' && S.chat?.id === m.match_id && document.visibilityState === 'visible';
+      if (isNew && m.sender !== S.user.id && !here) { S.notified.add(m.id); notify(mt.other, mt.other.name, msgPreview(m), () => openChat(mt)); }
+    }
     else loadMatches();
   }, async p => {
     if (p?.eventType === 'UPDATE' && p.new?.id) {
@@ -793,9 +883,9 @@ function startLive() {
     }
     const before = new Set(S.matches.map(m => m.id)); await loadMatches();
     const fresh = S.matches.find(m => !before.has(m.id));
-    if (fresh && S.screen !== 'sMatch') toast(`¡Nuevo nexo con ${fresh.other.name}!`);
+    if (fresh && S.screen !== 'sMatch') notify(fresh.other, '¡Nuevo nexo! 🎉', `${fresh.other.name} y tú hacéis nexo. Escríbele o propón un plan.`, () => openChat(fresh));
     if (S.chat && !S.matches.some(m => m.id === S.chat.id)) { S.chat = null; show('sList'); toast('Este nexo se ha deshecho'); }
-  }, r => { if (r && r.message_id && S.chat) applyReaction(r); });
+  }, r => { if (r && r.message_id && S.chat) applyReaction(r); }, (kind, x) => onQEvent(kind, x));
 }
 function stopLive() { if (unsub) { unsub(); unsub = null; } }
 
@@ -829,10 +919,173 @@ $('meDel').onclick = async () => {
   try { await pushOff(true); await api.deleteAccount(); S.user = null; S.me = null; stopLive(); toast('Cuenta borrada'); show('sAuth'); } catch (e) { toast(errText(e)); }
 };
 
+// ---------- quedadas de grupo ----------
+const QF = ['Todas', 'Mi ciudad', 'Mis quedadas'];
+const SLOTS = [2, 3, 4, 5, 6, 8, 10, 12];
+S.qd = []; S.qf = 0; S.q = null; S.qmsgs = []; S.qmem = [];
+const qTone = q => toneOf(q.sport);
+const sameCity = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+async function loadQd() {
+  $('qdList').innerHTML = '<div class="spin" style="margin-top:40px"></div>';
+  try { S.qd = await api.quedadas(); } catch (e) { S.qd = []; toast(errText(e)); }
+  renderQd();
+}
+function qCard(q) {
+  const [, a1, a2] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
+  const badge = q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
+  return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2}"><span class="qs">${esc(q.sport)}</span>${badge}
+    <b>${esc(q.when_label)}</b><small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>
+    <span class="qf"><span>${esc(q.host_name)} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">👥 ${q.members}/${q.slots}</span></span></button>`;
+}
+function renderQd() {
+  chips('qdFil', QF, [S.qf]);
+  $('qdFil').onclick = e => { const b = e.target.closest('.chip'); if (b) { S.qf = +b.dataset.i; renderQd(); } };
+  const list = S.qd.filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)));
+  $('qdList').innerHTML = list.length ? list.map(qCard).join('') : `<div class="qempty"><b>${S.qf === 2 ? 'Aún no te has apuntado a ninguna' : 'No hay quedadas abiertas'}</b><p>Crea una y deja que se apunte gente: «Busco 3 para fútbol el jueves».</p><button class="btn" type="button" id="qdEmptyNew">Crear quedada</button></div>`;
+  if ($('qdEmptyNew')) $('qdEmptyNew').onclick = openQNew;
+}
+$('qdList').onclick = e => { const b = e.target.closest('.qc'); if (b) openQ(b.dataset.id); };
+$('qdNew').onclick = () => openQNew();
+
+function openQNew() {
+  const mine = Object.keys(S.me?.sports || {}), list = mine.length ? mine : ['Running', 'Pádel', 'Fútbol'];
+  chips('qnSport', list, [0]); chips('qnWhen', WHEN, [1]); chips('qnSlots', SLOTS.map(String), [2]); chips('qnLvl', ['Cualquiera', ...LV], [0]);
+  $('qnDate').min = ymd(new Date()); $('qnDate').value = whenDate(1); $('qnTime').value = '19:00'; $('qnPlace').value = ''; $('qnNote').value = ''; $('qnErr').textContent = ''; $('qnErr').hidden = true;
+  openSheet('shQNew');
+}
+$('qnWhen').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) $('qnDate').value = whenDate(+b.dataset.i); });
+$('qnDate').addEventListener('input', () => $('qnWhen').querySelectorAll('.chip').forEach(c => { c.classList.toggle('on', $('qnDate').value === whenDate(+c.dataset.i)); c.setAttribute('aria-pressed', c.classList.contains('on')); }));
+$('qnSend').onclick = async () => {
+  const err = t => { $('qnErr').textContent = t; $('qnErr').hidden = false; };
+  const sport = $('qnSport').querySelector('.chip.on')?.textContent, at = `${$('qnDate').value}T${$('qnTime').value || '19:00'}`, place = $('qnPlace').value.trim();
+  if (!$('qnDate').value) return err('Elige el día.');
+  if (new Date(at) < new Date(Date.now() + 15 * 60e3)) return err('Elige una hora que sea al menos dentro de 15 minutos.');
+  if (!place) return err('Indica dónde quedáis.');
+  const lv = picked('qnLvl')[0] || 0;
+  $('qnSend').disabled = true;
+  try {
+    const id = await api.createQuedada({ sport, at_utc: new Date(at).toISOString(), when_label: fmtWhen(at), place, city: S.me.city, slots: SLOTS[picked('qnSlots')[0] ?? 2], level: lv ? lv - 1 : null, note: $('qnNote').value.trim() });
+    closeSheets(); toast('¡Quedada publicada!'); await loadQd(); openQ(id);
+  } catch (e) { err(errText(e)); }
+  finally { $('qnSend').disabled = false; }
+};
+
+async function openQ(id) {
+  if (!S.qd.some(q => q.id === id)) { try { S.qd = await api.quedadas(); } catch (e) {} }
+  const q = S.qd.find(x => x.id === id); if (!q) { toast('Esta quedada ya no está disponible'); return; }
+  S.q = q; S.qmsgs = []; S.qmem = [];
+  setTheme({ sports: { [q.sport]: 1 } }); show('sQ');
+  try { history.replaceState(null, '', '#q=' + q.id); } catch (e) {}
+  renderQ();
+  try { S.qmem = await api.qMembers(q.id); } catch (e) { toast(errText(e)); }
+  if (q.mine) { try { S.qmsgs = await api.qMessages(q.id); } catch (e) {} }
+  renderQ();
+}
+async function refreshQ() {
+  if (!S.q) return;
+  try { S.qd = await api.quedadas(); const q = S.qd.find(x => x.id === S.q.id); if (q) S.q = q; S.qmem = await api.qMembers(S.q.id); if (S.q.mine) S.qmsgs = await api.qMessages(S.q.id); } catch (e) {}
+  if (S.screen === 'sQ') renderQ();
+}
+function renderQ() {
+  const q = S.q, [, a1, a2] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
+  $('qHead').style.cssText = `--t1:${a1};--t2:${a2}`;
+  $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3><p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
+    <p class="qmeta">${esc(q.host_name)} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
+  $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${esc(m.profile.name)}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
+  $('qMem').querySelectorAll('.av[data-u]').forEach(a => avatar(a, S.qmem.find(m => m.user_id === a.dataset.u).profile));
+  let act = '';
+  if (q.status === 'cancelled') act = '<p class="qinfo no">Esta quedada se ha cancelado.</p>';
+  else if (q.status === 'done') act = '<p class="qinfo ok">✅ Quedada confirmada. ¡Puntos repartidos en la liga!</p>';
+  else if (q.hosting && past) act = '<button class="btn" id="qDone">Confirmar quién vino</button><p class="qinfo">Si no lo confirmas en 48 h, contará como hecha para todos.</p>';
+  else if (q.hosting) act = `<button class="btn ghost" id="qCancel">Cancelar quedada</button>${soon && q.members > 1 ? '<p class="qinfo">Cancelar ahora (menos de 24 h) resta 15 puntos.</p>' : ''}`;
+  else if (q.mine && !past) act = `<button class="btn ghost" id="qLeave">Desapuntarme</button>${soon ? '<p class="qinfo">Faltan menos de 24 h: desapuntarte resta 15 puntos.</p>' : ''}`;
+  else if (q.mine) act = '<p class="qinfo">Quien organiza confirmará la asistencia después de la quedada.</p>';
+  else if (past) act = '<p class="qinfo">Esta quedada ya ha empezado.</p>';
+  else act = full ? '<p class="qinfo no">Está completa.</p>' : '<button class="btn" id="qJoin">¡Me apunto!</button><p class="qinfo">Al apuntarte entras en el chat del grupo.</p>';
+  $('qAct').innerHTML = act;
+  const chat = q.mine && q.status !== 'cancelled';
+  $('qChatT').hidden = !chat; $('qForm').hidden = !chat;
+  $('qMsgs').innerHTML = chat ? (S.qmsgs.length ? S.qmsgs.map(qMsgHTML).join('') : '<p class="sub" style="margin:8px 0">Aún no hay mensajes. ¡Saluda al grupo!</p>') : '';
+  if (chat) $('qScroll').scrollTop = $('qScroll').scrollHeight;
+  if ($('qJoin')) $('qJoin').onclick = qJoin;
+  if ($('qLeave')) $('qLeave').onclick = qLeave;
+  if ($('qCancel')) $('qCancel').onclick = qCancel;
+  if ($('qDone')) $('qDone').onclick = qDoneOpen;
+}
+function qMsgHTML(m) {
+  const mine = m.sender === S.user.id, who = S.qmem.find(x => x.user_id === m.sender)?.profile?.name || 'Alguien';
+  return `<div class="mw ${mine ? 'me' : 'them'}"><div class="msg ${mine ? 'me' : 'them'}">${mine ? '' : `<b class="qwho">${esc(who)}</b>`}${esc(m.body)}<time>${timeTxt(m.created_at)}</time></div></div>`;
+}
+async function qJoin() {
+  $('qJoin').disabled = true;
+  try { await api.joinQuedada(S.q.id); S.q.mine = true; S.q.members++; toast('¡Te has apuntado! 🙌'); await refreshQ(); }
+  catch (e) { toast(errText(e)); renderQ(); }
+}
+async function qLeave() {
+  const soon = new Date(S.q.at_utc) - Date.now() < 864e5;
+  if (!await confirmBox('¿Desapuntarte?', soon ? 'Faltan menos de 24 horas: desapuntarte ahora resta 15 puntos en la liga.' : 'Con más de 24 h de antelación no pierdes puntos.', 'Desapuntarme')) return;
+  try { const late = await api.leaveQuedada(S.q.id); toast(late ? 'Te has desapuntado · −15 en la liga' : 'Te has desapuntado'); S.q.mine = false; await refreshQ(); }
+  catch (e) { toast(errText(e)); }
+}
+async function qCancel() {
+  const soon = new Date(S.q.at_utc) - Date.now() < 864e5 && S.q.members > 1;
+  if (!await confirmBox('¿Cancelar la quedada?', soon ? 'Faltan menos de 24 horas y hay gente apuntada: cancelar ahora resta 15 puntos.' : 'Se avisará en el chat del grupo. No pierdes puntos.', 'Cancelar quedada')) return;
+  try { const late = await api.cancelQuedada(S.q.id); toast(late ? 'Quedada cancelada · −15 en la liga' : 'Quedada cancelada'); await refreshQ(); }
+  catch (e) { toast(errText(e)); }
+}
+function qDoneOpen() {
+  const others = S.qmem.filter(m => m.user_id !== S.q.host);
+  $('qdoneList').innerHTML = others.length ? others.map(m => `<label class="sw">${esc(m.profile.name)} no vino <input type="checkbox" value="${esc(m.user_id)}"></label>`).join('') : '<p>No se apuntó nadie más, así que no suma puntos.</p>';
+  openSheet('shQDone');
+}
+$('qdoneOk').onclick = async () => {
+  const absent = [...$('qdoneList').querySelectorAll('input:checked')].map(i => i.value);
+  $('qdoneOk').disabled = true;
+  try { await api.confirmQuedada(S.q.id, absent); closeSheets(); toast('¡Quedada confirmada! 🏆'); await refreshQ(); }
+  catch (e) { toast(errText(e)); }
+  finally { $('qdoneOk').disabled = false; }
+};
+$('qForm').onsubmit = async e => {
+  e.preventDefault(); const t = $('qText').value.trim(); if (!t || !S.q) return;
+  $('qText').value = '';
+  try { const m = await api.qSend(S.q.id, t); if (!S.qmsgs.some(x => x.id === m.id)) S.qmsgs.push(m); renderQ(); }
+  catch (err) { $('qText').value = t; toast(errText(err)); }
+};
+$('qText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('qForm').requestSubmit(); } });
+$('qBack').onclick = () => { S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} show('sQd'); loadQd(); };
+function onQEvent(kind, x) {
+  if (!x) return;
+  if (kind === 'msg') {
+    if (S.q && x.quedada_id === S.q.id) { if (!S.qmsgs.some(m => m.id === x.id)) { S.qmsgs.push(x); if (S.screen === 'sQ') renderQ(); } }
+    else if (x.sender !== S.user?.id && !S.notified.has(x.id)) { S.notified.add(x.id); const q = S.qd.find(y => y.id === x.quedada_id); notify({ name: q?.sport || 'Q' }, q ? `Quedada de ${q.sport}` : 'Quedada', x.body, () => openQ(x.quedada_id)); }
+  } else if (kind === 'member') {
+    if (S.q && x.quedada_id === S.q.id) refreshQ();
+    else if (S.screen === 'sQd') loadQd();
+  }
+}
+
+// ---------- liga ----------
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+async function loadLiga() {
+  $('lgMe').innerHTML = '<div class="spin"></div>'; $('lgTab').innerHTML = ''; $('lgBadges').innerHTML = '';
+  let me = null, tab = [];
+  try { me = await api.myLeague(); tab = await api.leagueTable(me?.city || S.me?.city); }
+  catch (e) { $('lgMe').innerHTML = `<p class="qinfo no">No se ha podido cargar la liga: ${esc(errText(e))}</p>`; return; }
+  const d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 1) - d, days = Math.ceil(left / 864e5);
+  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()]} · quedan ${days} día${days === 1 ? '' : 's'}`;
+  const r = reliab(me);
+  $('lgMe').innerHTML = `<div class="lgpts"><b>${me.month}</b><small>puntos este mes</small></div>
+    <div class="lgst"><span><b>${me.pos ? me.pos + 'º' : '—'}</b><small>puesto</small></span><span><b>${me.streak ? '🔥 ' + me.streak : '0'}</b><small>semanas seguidas</small></span><span><b>${r === null ? '—' : r + '%'}</b><small>fiable</small></span><span><b>${me.done}</b><small>quedadas</small></span></div>`;
+  $('lgBadges').innerHTML = (me.badges || []).length ? '<h5 class="lgh">Tus insignias</h5><div class="bdg">' + me.badges.map(b => { const m = new Date(b.month + 'T12:00'); return `<span>${MEDAL[b.place]}<small>${MONTHS[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}</small></span>`; }).join('') + '</div>' : '';
+  $('lgTab').innerHTML = tab.length ? tab.map(x => `<li class="${x.user_id === S.user.id ? 'me' : ''}"><span class="lp">${x.pos <= 3 ? MEDAL[x.pos] : x.pos}</span><span class="av" data-u="${esc(x.user_id)}"></span><b>${esc(x.name)}${x.user_id === S.user.id ? ' (tú)' : ''}</b><span class="lpts">${x.pts}</span></li>`).join('')
+    : '<li class="lgempty">Aún nadie ha puntuado este mes en tu ciudad. ¡Haz una quedada y ponte primero!</li>';
+  $('lgTab').querySelectorAll('.av[data-u]').forEach(a => { const x = tab.find(t => t.user_id === a.dataset.u); avatar(a, { name: x.name, photo_path: x.photo_path }); });
+}
+
 // ---------- barra inferior ----------
 $('tabbar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck();
+  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') loadQd(); if (t === 'sLiga') loadLiga();
   show(t);
 };
 

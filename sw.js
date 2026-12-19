@@ -26,7 +26,7 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     // si tienes Nexo abierto y a la vista en ese mismo chat, no hace falta avisar
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (wins.some(w => w.visibilityState === 'visible' && w.focused && d.url && w.url.endsWith(d.url.slice(d.url.indexOf('#'))))) return;
+    if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return; // con Nexo abierto, el aviso sale dentro de la app
     await self.registration.showNotification(d.title || 'Nexo', {
       body: d.body || 'Tienes novedades en Nexo', tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' },
       icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es'

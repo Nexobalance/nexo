@@ -877,12 +877,17 @@ create trigger avisar_apuntado after insert on public.quedada_members for each r
 --   - cada hora: cerrar planes y quedadas pendientes de confirmar
 --   - día 1 de cada mes: insignias del podio del mes anterior
 -- =============================================================
-create extension if not exists pg_cron;
-select cron.schedule('nexo-recordatorios', '*/10 * * * *', $c$
-  select net.http_post(url := 'https://lxoxdzkyvtfygrxquben.supabase.co/functions/v1/nexo-push',
-                       body := '{"table": "reminders"}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb) $c$);
-select cron.schedule('nexo-cerrar-planes', '7 * * * *', $c$ select public.settle_due() $c$);
-select cron.schedule('nexo-insignias', '30 0 1 * *', $c$ select public.award_badges((now() - interval '1 day')::date) $c$);
+do $cron$ begin
+  create extension if not exists pg_cron with schema pg_catalog;
+  perform cron.schedule('nexo-recordatorios', '*/10 * * * *', $c$
+    select net.http_post(url := 'https://lxoxdzkyvtfygrxquben.supabase.co/functions/v1/nexo-push',
+                         body := '{"table": "reminders"}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb) $c$);
+  perform cron.schedule('nexo-cerrar-planes', '7 * * * *', $c$ select public.settle_due() $c$);
+  perform cron.schedule('nexo-insignias', '30 0 1 * *', $c$ select public.award_badges((now() - interval '1 day')::date) $c$);
+exception when others then
+  raise warning 'No se pudo activar el reloj automático (pg_cron): %. Actívalo en Integrations → Cron y vuelve a ejecutar.', sqlerrm;
+end $cron$;
+
 -- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
 -- La función "nexo-push" trabaja con la llave interna de Supabase
 -- (service_role, que nunca sale de Supabase). Este proyecto no da
