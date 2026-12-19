@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nexo · Encuentra a tu gente para hacer deporte</title>
 <meta name="description" content="Nexo conecta personas que hacen deporte. Elige tus deportes, encuentra gente compatible cerca y proponed un plan.">
-<meta name="theme-color" content="#d9773a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Ccircle cx='12' cy='11' r='9' fill='none' stroke='%23d9773a' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='11' r='9' fill='none' stroke='%23d9773a' stroke-width='2.5'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b5cab">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Ccircle cx='12' cy='11' r='9' fill='none' stroke='%230b5cab' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='11' r='9' fill='none' stroke='%230b5cab' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -66,9 +66,10 @@
   <!-- DEPORTES -->
   <section class="screen" id="sSports" hidden>
    <div class="logo">NEXO</div>
-   <h3>¿Qué deportes te mueven?<br>Así te encontramos tu gente</h3>
-   <p class="sub">Puedes elegir varios · desliza para ver más o añade el tuyo con «+ Otro»</p>
-   <div class="bubbles" id="bubbles"></div>
+   <h3>¿Qué deportes te mueven?</h3>
+   <p class="sub">Elige todos los que quieras. Así te encontramos tu gente.</p>
+   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="spSearch" type="search" placeholder="Buscar deporte" autocomplete="off" aria-label="Buscar deporte"></label>
+   <div class="sports" id="sports"></div>
    <div class="count" id="count"></div>
    <div class="nav">
     <button class="ic glass" id="spBack" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -178,6 +179,7 @@
     <div class="menu">
      <button class="btn" id="meEdit">Editar perfil</button>
      <button class="btn ghost" id="meSports">Cambiar deportes</button>
+     <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
      <button class="btn ghost" id="meOut">Cerrar sesión</button>
      <button class="btn danger" id="meDel">Borrar mi cuenta</button>
      <a class="link" href="legal.html">Privacidad y condiciones</a>
@@ -237,6 +239,12 @@
    <textarea id="rpText" rows="3" maxlength="500"></textarea>
    <label class="sw">Bloquear también <input type="checkbox" id="rpBlock" checked></label>
    <button class="btn danger" id="rpSend">Enviar denuncia</button>
+  </div>
+
+  <div class="sheet" id="shBlocks" role="dialog" aria-label="Personas bloqueadas">
+   <h4>Personas bloqueadas</h4>
+   <p>No te ven ni las ves. Si desbloqueas a alguien, podréis volver a encontraros en Descubrir.</p>
+   <div id="blkList"></div>
   </div>
 
   <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">

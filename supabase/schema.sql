@@ -190,6 +190,15 @@ begin
   delete from matches where id = p_match and auth.uid() in (user_a, user_b);
 end $$;
 
+-- Desbloquear: quita el bloqueo y tu «sí/no» anterior, para que podáis volver a encontraros
+create or replace function public.unblock(p_user uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from blocks where blocker = auth.uid() and blocked = p_user;
+  delete from swipes where swiper = auth.uid() and target = p_user;
+end $$;
+
 -- Borrar mi cuenta y todos mis datos
 create or replace function public.delete_my_account()
 returns void
@@ -200,9 +209,9 @@ begin
 end $$;
 
 revoke all on function public.discover(), public.swipe(uuid,boolean,boolean), public.respond_plan(uuid,boolean),
-  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid) from public, anon;
+  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid), public.unblock(uuid) from public, anon;
 grant execute on function public.discover(), public.swipe(uuid,boolean,boolean), public.respond_plan(uuid,boolean),
-  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid) to authenticated;
+  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid), public.unblock(uuid) to authenticated;
 
 -- =============================================================
 --  FOTOS (Storage): carpeta "photos", cada uno sube a su carpeta

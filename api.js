@@ -67,6 +67,12 @@
       async unmatch(id) { ok(await sb.rpc('unmatch', { p_match: id })); },
       async block(userId) { ok(await sb.from('blocks').insert({ blocker: me.id, blocked: userId })); },
       async report(userId, reason) { ok(await sb.from('reports').insert({ reporter: me.id, reported: userId, reason })); },
+      async myBlocks() {
+        const bs = ok(await sb.from('blocks').select('blocked').eq('blocker', me.id));
+        if (!bs.length) return [];
+        return ok(await sb.from('profiles').select('id,name,photo_path').in('id', bs.map(b => b.blocked)));
+      },
+      async unblock(userId) { ok(await sb.rpc('unblock', { p_user: userId })); },
       async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; },
 
       subscribe(onMessage, onMatch) {
@@ -179,6 +185,8 @@
       async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); save(); emit('match'); },
       async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },
       async report() { await wait(); },
+      async myBlocks() { await wait(); return db.blocks.filter(b => b.blocker === meId()).map(b => db.profiles[b.blocked]).filter(Boolean); },
+      async unblock(userId) { const me = meId(); db.blocks = db.blocks.filter(b => !(b.blocker === me && b.blocked === userId)); db.swipes = db.swipes.filter(s => !(s.swiper === me && s.target === userId)); save(); },
       async deleteAccount() {
         const me = meId(); delete db.profiles[me];
         for (const k in db.accounts) if (db.accounts[k].id === me) delete db.accounts[k];

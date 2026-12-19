@@ -5,10 +5,16 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const SPORTS = ['Pádel', 'Running', 'Gimnasio', 'Fútbol', 'Ciclismo', 'Yoga', 'Tenis', 'Natación', 'Escalada', 'Senderismo', 'Pilates', 'Crossfit',
-  'Baloncesto', 'Voleibol', 'Surf', 'Boxeo', 'Baile', 'Triatlón', 'Esquí', 'Snowboard', 'Golf', 'Bádminton', 'Pickleball', 'Calistenia',
-  'Artes marciales', 'Patinaje', 'Kayak', 'Vela', 'Rugby', 'Balonmano'];
-const BIG = ['Pádel', 'Running', 'Gimnasio', 'Fútbol', 'Ciclismo', 'Yoga'];
+const GROUPS = [
+  ['Raqueta y precisión', ['Pádel', 'Tenis', 'Bádminton', 'Pickleball', 'Golf']],
+  ['Correr y rodar', ['Running', 'Ciclismo', 'Triatlón', 'Patinaje']],
+  ['Gimnasio y fuerza', ['Gimnasio', 'Crossfit', 'Calistenia']],
+  ['Cuerpo y mente', ['Yoga', 'Pilates', 'Baile']],
+  ['Montaña y nieve', ['Senderismo', 'Escalada', 'Esquí', 'Snowboard']],
+  ['Agua', ['Natación', 'Surf', 'Kayak', 'Vela']],
+  ['En equipo', ['Fútbol', 'Baloncesto', 'Voleibol', 'Rugby', 'Balonmano']],
+  ['Contacto', ['Boxeo', 'Artes marciales']]];
+const SPORTS = GROUPS.flatMap(g => g[1]);
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
 const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
@@ -97,7 +103,7 @@ async function afterLogin() {
   if (!S.user) { show('sAuth'); return; }
   show('sLoad');
   try { S.me = await api.getMyProfile(); } catch (e) { toast(errText(e)); S.me = null; }
-  if (!S.me) { S.sel = []; S.onboarding = true; renderBubbles(); show('sSports'); return; }
+  if (!S.me) { S.sel = []; S.onboarding = true; $('spSearch').value = ''; renderBubbles(); show('sSports'); return; }
   S.onboarding = false;
   startLive(); loadMatches(); loadDeck(); show('sDisc');
   if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
@@ -140,20 +146,28 @@ $('resetForm').onsubmit = async e => {
 };
 
 // ---------- deportes ----------
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function renderBubbles() {
-  const extra = S.sel.filter(n => !SPORTS.includes(n));
-  const size = n => { const w = Math.max(...n.split(' ').map(x => x.length)); return Math.min(104, Math.max(BIG.includes(n) ? 92 : 76, w * 8.6 + 18)); };
-  $('bubbles').innerHTML = [...SPORTS, ...extra].map((n, i) => `<button type="button" class="bub${S.sel.includes(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${S.sel.includes(n)}" style="--s:${size(n)}px;--o:${[0, 16, 6, 20, 2, 12, 22][i % 7]}px">${esc(n)}</button>`).join('')
-    + '<button type="button" class="bub add" id="spAdd" style="--s:80px">+ Otro</button>';
+  const q = norm($('spSearch').value.trim()), extra = S.sel.filter(n => !SPORTS.includes(n));
+  const btn = n => `<button type="button" class="sp${S.sel.includes(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${S.sel.includes(n)}">${esc(n)}</button>`;
+  const groups = [...(extra.length ? [['Añadidos por ti', extra]] : []), ...GROUPS]
+    .map(([t, list]) => [t, list.filter(n => !q || norm(n).includes(q))]).filter(([, l]) => l.length);
+  const add = `<button type="button" class="sp add" id="spAdd">+ ${q ? 'Añadir «' + esc($('spSearch').value.trim()) + '»' : 'Añadir otro deporte'}</button>`;
+  $('sports').innerHTML = groups.map(([t, l]) => `<div class="grp"><b>${esc(t)}</b><div class="sps">${l.map(btn).join('')}</div></div>`).join('')
+    + (groups.length ? '' : '<p class="none">No lo tenemos en la lista, pero puedes añadirlo:</p>')
+    + `<div class="grp"><div class="sps">${add}</div></div>`;
   const k = S.sel.length;
   $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno';
   $('spNext').disabled = !k;
   $('spBack').style.visibility = S.onboarding ? 'hidden' : 'visible';
 }
-$('bubbles').onclick = e => {
-  const b = e.target.closest('.bub'); if (!b) return;
-  if (b.id === 'spAdd') { $('osName').value = ''; $('osErr').textContent = ''; openSheet('shSport'); setTimeout(() => $('osName').focus(), 300); return; }
-  const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; renderBubbles();
+$('spSearch').addEventListener('input', renderBubbles);
+$('sports').onclick = e => {
+  const b = e.target.closest('.sp'); if (!b) return;
+  if (b.id === 'spAdd') { $('osName').value = $('spSearch').value.trim(); $('osErr').textContent = ''; openSheet('shSport'); setTimeout(() => $('osName').focus(), 300); return; }
+  const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n];
+  b.classList.toggle('on', S.sel.includes(n)); b.setAttribute('aria-pressed', S.sel.includes(n));
+  const k = S.sel.length; $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno'; $('spNext').disabled = !k;
 };
 $('osForm').onsubmit = e => {
   e.preventDefault();
@@ -163,7 +177,7 @@ $('osForm').onsubmit = e => {
   const known = [...SPORTS, ...S.sel].find(x => x.toLowerCase() === n.toLowerCase());
   if (S.sel.filter(x => !SPORTS.includes(x)).length >= 5 && !known) return $('osErr').textContent = 'Puedes añadir hasta 5 deportes propios.';
   n = known || n; if (!S.sel.includes(n)) S.sel = [...S.sel, n];
-  closeSheets(); renderBubbles(); toast(`${n} añadido`);
+  closeSheets(); $('spSearch').value = ''; renderBubbles(); toast(`${n} añadido`);
 };
 $('spBack').onclick = () => show('sMe');
 $('spNext').onclick = () => openEdit();
@@ -241,7 +255,7 @@ function visible() {
     return F.lvl.includes(p.level ?? 1);
   }).sort((a, b) => compat(b).t - compat(a).t);
 }
-function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#f0c7a8"/><circle cx="100" cy="98" r="38" fill="rgba(255,255,255,.55)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(255,255,255,.55)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="40" fill="#d08d62">${initial(p)}</text></svg>`; }
+function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#cfe3ee"/><circle cx="100" cy="98" r="38" fill="rgba(255,255,255,.55)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(255,255,255,.55)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="40" fill="#3d7fa6">${initial(p)}</text></svg>`; }
 function cardHTML(p, cls = '') {
   const c = compat(p);
   return `<article class="card ${cls}" data-id="${esc(p.id)}">
@@ -452,7 +466,22 @@ function renderMe() {
   $('meBio').textContent = p.bio || '';
 }
 $('meEdit').onclick = () => { S.sel = []; openEdit(); };
-$('meSports').onclick = () => { S.sel = Object.keys(S.me.sports || {}); renderBubbles(); show('sSports'); };
+$('meSports').onclick = () => { S.sel = Object.keys(S.me.sports || {}); $('spSearch').value = ''; renderBubbles(); show('sSports'); };
+async function openBlocks() {
+  $('blkList').innerHTML = '<div class="spin" style="border-color:#dbe9f2;border-top-color:var(--o)"></div>'; openSheet('shBlocks');
+  let list = [];
+  try { list = await api.myBlocks(); } catch (e) { toast(errText(e)); }
+  $('blkList').innerHTML = list.length ? list.map(p => `<div class="blk" data-id="${esc(p.id)}"><span class="av"></span><b>${esc(p.name)}</b><button type="button">Desbloquear</button></div>`).join('') : '<p>No has bloqueado a nadie.</p>';
+  $('blkList').querySelectorAll('.blk').forEach(r => avatar(r.querySelector('.av'), list.find(p => p.id === r.dataset.id)));
+  $('blkList').onclick = async e => {
+    const r = e.target.closest('.blk'); if (!r || !e.target.closest('button')) return;
+    const p = list.find(x => x.id === r.dataset.id);
+    if (!await confirmBox(`¿Desbloquear a ${p.name}?`, 'Podréis volver a veros en Descubrir. El nexo y la conversación anteriores no se recuperan.', 'Desbloquear')) { openBlocks(); return; }
+    try { await api.unblock(p.id); toast(`Has desbloqueado a ${p.name}`); loadDeck(); } catch (err) { toast(errText(err)); }
+    openBlocks();
+  };
+}
+$('meBlocks').onclick = openBlocks;
 $('meOut').onclick = async () => { await api.signOut(); S.user = null; S.me = null; stopLive(); show('sAuth'); };
 $('meDel').onclick = async () => {
   if (!await confirmBox('¿Borrar tu cuenta?', 'Se borrarán tu perfil, tus fotos, tus nexos y tus mensajes. No se puede deshacer.', 'Borrar para siempre')) return;
