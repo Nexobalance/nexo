@@ -270,7 +270,7 @@ function visible() {
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
 function cardHTML(p, cls = '') {
   const c = compat(p), [, acc] = tone(p), w = mainSport(p);
-  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--fs:${w ? Math.round(Math.min(96, 540 / Math.max(w.length, 4))) : 0}px">
+  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--fs:${w ? Math.round(Math.min(64, 520 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo">${face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
     <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
