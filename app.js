@@ -1210,7 +1210,7 @@ async function loadLiga() {
   try { me = await api.myLeague(); tab = await api.leagueTable(me?.city || S.me?.city); }
   catch (e) { $('lgMe').innerHTML = `<p class="qinfo no">No se ha podido cargar la liga: ${esc(errText(e))}</p>`; return; }
   const d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 1) - d, days = Math.ceil(left / 864e5);
-  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()]} · ¡Queda${days === 1 ? '' : 'n'} ${days} día${days === 1 ? '' : 's'}!`;
+  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()][0].toUpperCase() + MONTHS[d.getMonth()].slice(1)} · ¡Queda${days === 1 ? '' : 'n'} ${days} día${days === 1 ? '' : 's'}!`;
   const r = reliab(me);
   $('lgMe').innerHTML = `<div class="lgpts"><b>${me.month}</b><small>Puntos este mes</small></div>
     <div class="lgst"><span><b>${me.pos ? me.pos + 'º' : '—'}</b><small>Puesto</small></span><span><b>${me.streak ? '🔥 ' + me.streak : '0'}</b><small>Semanas seguidas</small></span><span><b>${r === null ? '—' : r + '%'}</b><small>Fiable</small></span><span><b>${me.done}</b><small>Quedadas</small></span></div>`;
