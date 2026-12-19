@@ -883,3 +883,11 @@ select cron.schedule('nexo-recordatorios', '*/10 * * * *', $c$
                        body := '{"table": "reminders"}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb) $c$);
 select cron.schedule('nexo-cerrar-planes', '7 * * * *', $c$ select public.settle_due() $c$);
 select cron.schedule('nexo-insignias', '30 0 1 * *', $c$ select public.award_badges((now() - interval '1 day')::date) $c$);
+-- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
+-- La función "nexo-push" trabaja con la llave interna de Supabase
+-- (service_role, que nunca sale de Supabase). Este proyecto no da
+-- permisos automáticos, así que se los damos aquí.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
