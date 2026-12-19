@@ -158,7 +158,9 @@ textarea.in{resize:none;min-height:84px}
 /* chat */
 .chat-h{display:flex;align-items:center;gap:10px;flex:none}
 .chat-h .av{width:42px;height:42px;font-size:15px;box-shadow:none}
-.chat-h b{flex:1;font-size:16px}
+.chat-h .ctit{flex:1;display:flex;flex-direction:column;line-height:1.2}.chat-h b{font-size:16px}
+#cTyping{font-size:12px;font-weight:700;color:var(--deep,#7a6a3a);opacity:.85;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.4}}
 .msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 2px 10px;scrollbar-width:none}
 .mw{display:flex;flex-direction:column;align-items:flex-start;flex:none}
 .mw.me{align-items:flex-end}.mw.pw{align-items:center}
@@ -291,3 +293,24 @@ textarea.in{resize:none;min-height:84px}
 .howto{margin:6px 0 4px;padding-left:22px;font-size:14px;line-height:1.5}
 .howto li{margin:6px 0}
 .kbd{display:inline-block;padding:0 6px;border-radius:6px;background:#efeae0;font-size:12px}
+
+/* visto, varias fotos y distancia */
+.seen{font-size:11px;font-weight:700;opacity:.6;margin:3px 6px 0}
+.photo img{opacity:0;transition:opacity .2s}.photo img.on,.photo>img:only-of-type{opacity:1}
+.photo .dots{position:absolute;top:9%;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:2}
+.photo .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(23,24,28,.25)}
+.photo .dots i.on{background:#fff;width:16px;border-radius:4px}
+.photo[data-n]{cursor:pointer}
+.loc b{font-weight:800}
+.more{margin-top:6px;text-align:center}
+.more>span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.more small{font-weight:500;opacity:.7}
+.thumbs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.th{width:58px;height:58px;border-radius:14px;position:relative;overflow:hidden;background:rgba(255,255,255,.6);border:1.5px solid var(--line);flex:none}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:rgba(23,24,28,.75);color:#fff;font-size:10px;display:grid;place-items:center}
+.th.add{border:1.5px dashed rgba(23,24,28,.4);font-size:24px;font-weight:600;display:grid;place-items:center}
+.locbtn{display:block;width:100%;min-height:46px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14px;margin-top:2px}
+.sheet .locbtn{margin-top:10px;border-color:var(--bd)}
+.lochint{display:block;font-size:11.5px;opacity:.7;margin-top:5px}
+.locbtn[hidden]{display:none}

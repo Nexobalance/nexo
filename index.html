@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219j">
+<link rel="stylesheet" href="styles.css?v=20261219k">
 </head>
 <body>
 <div class="wrap">
@@ -98,6 +98,7 @@
     <h3 id="edTitle">Tu perfil</h3>
     <p class="sub">Así te verán los demás</p>
     <label class="pick" id="edPick"><span id="edPickTxt">Añadir<br>foto</span><input type="file" id="edPhoto" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <div class="more"><span>Más fotos <small>(hasta 4)</small></span><div class="thumbs" id="edThumbs"></div><input type="file" id="edMore" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
     <div class="row2">
      <label class="field"><span>Nombre</span><input class="in" id="edName" maxlength="40" required autocomplete="given-name"></label>
      <label class="field"><span>Edad</span><input class="in" id="edAge" type="number" min="18" max="99" inputmode="numeric" required></label>
@@ -110,6 +111,7 @@
     <div class="field"><span>Tu nivel general</span><div class="chips" id="edLevel"></div></div>
     <div class="field"><span>Cuándo sueles poder</span><div class="chips" id="edSched"></div></div>
     <div id="edSports"></div>
+    <div class="field"><span>Distancia</span><button type="button" class="locbtn" id="edLoc">📍 Usar mi ubicación</button><small class="lochint" id="edLocTxt">Sirve para ver a cuántos km está cada persona. Guardamos solo una ubicación aproximada y nadie la ve.</small></div>
     <label class="field"><span>Sobre ti</span><textarea class="in" id="edBio" maxlength="300" placeholder="Busco pareja de pádel para los jueves…"></textarea></label>
     <div class="err" id="edErr" role="alert"></div>
     <button class="btn" id="edSave" type="submit">Guardar perfil</button>
@@ -156,7 +158,7 @@
    <div class="chat-h">
     <button class="ic" id="cBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="av" id="cAv" aria-label="Ver perfil"></button>
-    <b id="cName"></b>
+    <div class="ctit"><b id="cName"></b><small id="cTyping" hidden>escribiendo…</small></div>
     <button class="ic glass" id="cMenu" aria-label="Opciones"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
    </div>
    <div class="msgs" id="msgs" aria-live="polite"></div>
@@ -225,6 +227,8 @@
    <label class="sw">Solo si coincidimos en horario <input type="checkbox" id="fSched"></label>
    <label class="sw">Solo gente de mi ciudad <input type="checkbox" id="fCity"></label>
    <label class="sw">Solo con algún deporte en común <input type="checkbox" id="fCommon"></label>
+   <label class="l">Distancia máxima</label><div class="chips" id="fDist"></div>
+   <button type="button" class="locbtn" id="fLoc" hidden>📍 Activar mi ubicación para filtrar por distancia</button>
    <label class="l">Nivel</label><div class="chips" id="fLvl"></div>
    <div class="err" id="fErr" role="alert"></div>
    <button class="btn" id="fApply">Aplicar</button>
@@ -318,10 +322,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261219j"></script>
+<script src="config.js?v=20261219k"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261219j"></script>
-<script src="app.js?v=20261219j"></script>
+<script src="api.js?v=20261219k"></script>
+<script src="app.js?v=20261219k"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

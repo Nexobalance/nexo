@@ -395,3 +395,51 @@ drop trigger if exists avisar_mensaje on public.messages;
 create trigger avisar_mensaje after insert on public.messages for each row execute function public.notify_push();
 drop trigger if exists avisar_nexo on public.matches;
 create trigger avisar_nexo after insert on public.matches for each row execute function public.notify_push();
+
+-- =============================================================
+--  VARIAS FOTOS, "VISTO" Y DISTANCIA
+-- =============================================================
+-- Hasta 4 fotos más en el perfil (además de la principal)
+alter table public.profiles add column if not exists photos text[] not null default '{}';
+do $$ begin
+  alter table public.profiles add constraint profiles_photos_max check (coalesce(array_length(photos, 1), 0) <= 4);
+exception when duplicate_object then null; end $$;
+
+-- "Visto": cuándo abrió cada uno el chat por última vez
+alter table public.matches add column if not exists seen_a timestamptz;
+alter table public.matches add column if not exists seen_b timestamptz;
+create or replace function public.mark_seen(p_match uuid)
+returns void
+language sql security definer set search_path = public as $$
+  update matches set seen_a = case when user_a = auth.uid() then now() else seen_a end,
+                     seen_b = case when user_b = auth.uid() then now() else seen_b end
+  where id = p_match and auth.uid() in (user_a, user_b);
+$$;
+
+-- Ubicación aproximada (privada: nadie ve la de otra persona, solo la distancia en km)
+create table if not exists public.user_locations (
+  user_id    uuid primary key default auth.uid() references public.profiles(id) on delete cascade,
+  lat        double precision not null check (lat between -90 and 90),
+  lon        double precision not null check (lon between -180 and 180),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_locations enable row level security;
+grant select, insert, update, delete on public.user_locations to authenticated;
+drop policy if exists "mi ubicacion" on public.user_locations;
+create policy "mi ubicacion" on public.user_locations for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Distancia en km (redondeada, mínimo 1) entre yo y una lista de personas
+create or replace function public.distances(p_ids uuid[])
+returns table (id uuid, km int)
+language sql stable security definer set search_path = public as $$
+  with me as (select round(lat::numeric, 2)::float8 la, round(lon::numeric, 2)::float8 lo from user_locations where user_id = auth.uid()),
+       o  as (select user_id, round(lat::numeric, 2)::float8 la, round(lon::numeric, 2)::float8 lo from user_locations
+              where user_id = any(p_ids[1:300]) and user_id <> auth.uid()
+                and not is_blocked(user_id, auth.uid()))
+  select o.user_id, greatest(1, round(12742 * asin(sqrt(
+           power(sin(radians(o.la - me.la) / 2), 2) + cos(radians(me.la)) * cos(radians(o.la)) * power(sin(radians(o.lo - me.lo) / 2), 2)))))::int
+  from o, me;
+$$;
+revoke all on function public.mark_seen(uuid), public.distances(uuid[]) from public, anon;
+grant execute on function public.mark_seen(uuid), public.distances(uuid[]) to authenticated;

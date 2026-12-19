@@ -57,7 +57,7 @@
         const ps = ok(await sb.from('profiles').select('*').in('id', others));
         const msgs = ok(await sb.from('messages').select('*').in('match_id', ms.map(m => m.id)).order('created_at', { ascending: false }).limit(500));
         return ms.map((m, i) => ({
-          id: m.id, created_at: m.created_at,
+          id: m.id, created_at: m.created_at, seenOther: m.user_a === me.id ? m.seen_b : m.seen_a,
           other: ps.find(p => p.id === others[i]),
           last: msgs.find(x => x.match_id === m.id) || null
         })).filter(m => m.other);
@@ -99,6 +99,16 @@
       async pushSave(sub) { const j = sub.toJSON(); ok(await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: me.id, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' })); },
       async pushRemove(endpoint) { if (me) await sb.from('push_subs').delete().eq('endpoint', endpoint); },
       async unmatch(id) { ok(await sb.rpc('unmatch', { p_match: id })); },
+      async markSeen(id) { await sb.rpc('mark_seen', { p_match: id }); },
+      // "escribiendo…": aviso efímero por tiempo real, sin guardar nada
+      typing(matchId, onTyping) {
+        const ch = sb.channel('typing:' + matchId, { config: { broadcast: { self: false } } })
+          .on('broadcast', { event: 't' }, p => { if (p.payload?.u !== me.id) onTyping(); }).subscribe();
+        return { send: () => ch.send({ type: 'broadcast', event: 't', payload: { u: me.id } }), leave: () => sb.removeChannel(ch) };
+      },
+      async saveLocation(lat, lon) { ok(await sb.from('user_locations').upsert({ user_id: me.id, lat, lon, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })); },
+      async hasLocation() { const d = ok(await sb.from('user_locations').select('user_id').eq('user_id', me.id)); return d.length > 0; },
+      async distances(ids) { if (!ids.length) return {}; const d = ok(await sb.rpc('distances', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x.km])); },
       async block(userId) { ok(await sb.from('blocks').insert({ blocker: me.id, blocked: userId })); },
       async report(userId, reason) { ok(await sb.from('reports').insert({ reporter: me.id, reported: userId, reason })); },
       async myBlocks() {
@@ -113,7 +123,7 @@
         const ch = sb.channel('nexo-live')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, p => onReact && onReact(p.eventType === 'DELETE' ? { ...p.old, emoji: null } : p.new))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => onMessage(p.new && p.new.id ? p.new : p.old))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => onMatch())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, p => onMatch(p))
           .subscribe();
         return () => sb.removeChannel(ch);
       }
@@ -143,8 +153,8 @@
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
     const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
-    let listeners = [];
-    const emit = (kind, x) => listeners.forEach(l => kind === 'msg' ? l[0](x) : kind === 'react' ? l[2] && l[2](x) : l[1]());
+    let listeners = [], typers = [];
+    const emit = (kind, x) => listeners.forEach(l => kind === 'msg' ? l[0](x) : kind === 'react' ? l[2] && l[2](x) : l[1](x));
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
@@ -202,7 +212,7 @@
         return db.matches.filter(m => m.user_a === me || m.user_b === me).reverse().map(m => {
           const o = m.user_a === me ? m.user_b : m.user_a;
           const ms = db.messages.filter(x => x.match_id === m.id);
-          return { id: m.id, created_at: m.created_at, other: db.profiles[o], last: ms[ms.length - 1] || null };
+          return { id: m.id, created_at: m.created_at, seenOther: m.user_a === me ? m.seen_b : m.seen_a, other: db.profiles[o], last: ms[ms.length - 1] || null };
         }).filter(m => m.other);
       },
       async messages(id) { await wait(); return db.messages.filter(m => m.match_id === id).map(withRx); },
@@ -217,6 +227,10 @@
         db.messages.push(msg); save();
         // respuesta automática del perfil de ejemplo
         const m = db.matches.find(x => x.id === matchId), other = m && (m.user_a === me ? m.user_b : m.user_a);
+        if (db.profiles[other]?.demo) setTimeout(() => {
+          typers.filter(t => t.id === matchId).forEach(t => t.cb());
+          if (m) { m[m.user_a === other ? 'seen_a' : 'seen_b'] = new Date().toISOString(); emit('match', { eventType: 'UPDATE', new: m }); }
+        }, 500);
         if (db.profiles[other]?.demo) setTimeout(() => {
           if (plan) { msg.plan.status = 'accepted'; emit('msg', msg); }
           const e = plan ? '🔥' : '👍'; db.reactions.push({ message_id: msg.id, user_id: other, emoji: e }); emit('react', { message_id: msg.id, user_id: other, emoji: e });
@@ -244,6 +258,13 @@
       async pushSave() {},
       async pushRemove() {},
       async respondPlan(id, accept) { const m = db.messages.find(x => x.id === id); if (m?.plan) { m.plan.status = accept ? 'accepted' : 'declined'; save(); emit('msg', m); } },
+      async markSeen() {},
+      typing(matchId, cb) { const t = { id: matchId, cb }; typers.push(t); return { send() {}, leave() { typers = typers.filter(x => x !== t); } }; },
+      async saveLocation(lat, lon) { db.loc = { lat, lon }; save(); },
+      async hasLocation() { return !!db.loc; },
+      async distances(ids) { // en demo, distancias de ejemplo
+        if (!db.loc) return {}; return Object.fromEntries(ids.map(id => [id, 1 + [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 14]));
+      },
       async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); db.reactions = db.reactions.filter(r => db.messages.some(m => m.id === r.message_id)); save(); emit('match'); },
       async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },
       async report() { await wait(); },
