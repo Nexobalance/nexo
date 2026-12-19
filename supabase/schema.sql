@@ -492,6 +492,7 @@ alter table public.profiles add column if not exists verified boolean not null d
 alter table public.quedadas add column if not exists lat double precision check (lat between -90 and 90);
 alter table public.quedadas add column if not exists lon double precision check (lon between -180 and 180);
 alter table public.quedadas add column if not exists series_id uuid;
+alter table public.quedadas add column if not exists duration_min int check (duration_min between 15 and 600);   -- duración de la actividad
 create index if not exists quedadas_series_idx on public.quedadas(series_id);
 create table if not exists public.series_members (
   series_id uuid not null,
@@ -675,8 +676,10 @@ language sql immutable set search_path = public as $$
          to_char(t at time zone 'Europe/Madrid', 'HH24:MI');
 $$;
 drop function if exists public.create_quedada(text, timestamptz, text, text, text, int, int, text);
+drop function if exists public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean);
 create or replace function public.create_quedada(p_sport text, p_at timestamptz, p_when text, p_place text, p_city text, p_slots int, p_level int, p_note text,
-                                                 p_lat double precision default null, p_lon double precision default null, p_weekly boolean default false)
+                                                 p_lat double precision default null, p_lon double precision default null, p_weekly boolean default false,
+                                                 p_duration int default 60)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare qid uuid; first uuid; sid uuid; i int;
@@ -690,11 +693,12 @@ begin
                               else 'Puedes tener como mucho 3 quedadas abiertas a la vez (10 con Nexo Plus)' end;
   end if;
   if (p_lat is null) <> (p_lon is null) then raise exception 'Ubicación no válida'; end if;
+  if p_duration is not null and p_duration not between 15 and 600 then raise exception 'Duración no válida'; end if;
   if p_weekly then sid := gen_random_uuid(); insert into series_members(series_id, user_id) values (sid, auth.uid()); end if;
   for i in 0 .. case when p_weekly then 3 else 0 end loop
-    insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id)
+    insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id, duration_min)
     values (auth.uid(), trim(p_sport), p_at + i * interval '7 days', case when i = 0 then p_when else es_label(p_at + i * interval '7 days') end,
-            trim(p_place), trim(p_city), p_slots, p_level, coalesce(trim(p_note), ''), round(p_lat::numeric, 4), round(p_lon::numeric, 4), sid)
+            trim(p_place), trim(p_city), p_slots, p_level, coalesce(trim(p_note), ''), round(p_lat::numeric, 4), round(p_lon::numeric, 4), sid, p_duration)
     returning id into qid;
     insert into quedada_members(quedada_id, user_id) values (qid, auth.uid());
     if i = 0 then first := qid; end if;
@@ -773,14 +777,14 @@ drop function if exists public.list_quedadas();
 create or replace function public.list_quedadas()
 returns table (id uuid, host uuid, host_name text, host_photo text, sport text, at_utc timestamptz, when_label text, place text, city text,
                slots int, level int, note text, status text, members int, mine boolean, hosting boolean,
-               lat double precision, lon double precision, series_id uuid, fixed boolean, host_verified boolean)
+               lat double precision, lon double precision, series_id uuid, fixed boolean, host_verified boolean, duration_min int)
 language sql stable security definer set search_path = public as $$
   select q.id, q.host, p.name, p.photo_path, q.sport, q.at_utc, q.when_label, q.place, q.city, q.slots, q.level, q.note, q.status,
          (select count(*)::int from quedada_members x where x.quedada_id = q.id),
          exists (select 1 from quedada_members x where x.quedada_id = q.id and x.user_id = auth.uid()),
          q.host = auth.uid(), q.lat, q.lon, q.series_id,
          q.series_id is not null and exists (select 1 from series_members sm where sm.series_id = q.series_id and sm.user_id = auth.uid()),
-         coalesce(p.verified, false)
+         coalesce(p.verified, false), q.duration_min
   from quedadas q join profiles p on p.id = q.host
   where not is_blocked(q.host, auth.uid())
     and ((q.status = 'open' and q.at_utc > now() - interval '3 hours')
@@ -880,11 +884,11 @@ revoke all on function public.award_done(uuid, uuid, uuid, timestamptz), public.
   public.settle_plan(uuid, boolean), public.award_badges(date), public.settle_due(),
   public.finish_quedada(uuid, uuid[], boolean) from public, anon, authenticated;
 revoke all on function public.check_plan(uuid, text), public.cancel_plan(uuid), public.is_qmember(uuid),
-  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean), public.join_quedada(uuid), public.leave_quedada(uuid),
+  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean, int), public.join_quedada(uuid), public.leave_quedada(uuid),
   public.cancel_quedada(uuid), public.list_quedadas(), public.league_table(text, date), public.my_league(),
   public.league_stats(uuid[]) from public, anon;
 grant execute on function public.check_plan(uuid, text), public.cancel_plan(uuid), public.is_qmember(uuid),
-  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean), public.join_quedada(uuid), public.leave_quedada(uuid),
+  public.create_quedada(text, timestamptz, text, text, text, int, int, text, double precision, double precision, boolean, int), public.join_quedada(uuid), public.leave_quedada(uuid),
   public.cancel_quedada(uuid), public.list_quedadas(), public.league_table(text, date), public.my_league(),
   public.league_stats(uuid[]) to authenticated;
 -- quien organiza confirma con esta versión (sin el parámetro interno de "forzar")
@@ -1136,8 +1140,8 @@ begin
     select count(*) into n from quedadas where series_id = s.sid and status = 'open' and at_utc > now();
     while n < 4 loop
       select * into lq from quedadas where series_id = s.sid order by at_utc desc limit 1;
-      insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id)
-      values (lq.host, lq.sport, lq.at_utc + interval '7 days', es_label(lq.at_utc + interval '7 days'), lq.place, lq.city, lq.slots, lq.level, lq.note, lq.lat, lq.lon, s.sid)
+      insert into quedadas(host, sport, at_utc, when_label, place, city, slots, level, note, lat, lon, series_id, duration_min)
+      values (lq.host, lq.sport, lq.at_utc + interval '7 days', es_label(lq.at_utc + interval '7 days'), lq.place, lq.city, lq.slots, lq.level, lq.note, lq.lat, lq.lon, s.sid, lq.duration_min)
       returning id into qid;
       insert into quedada_members(quedada_id, user_id) values (qid, lq.host) on conflict do nothing;
       insert into quedada_members(quedada_id, user_id)

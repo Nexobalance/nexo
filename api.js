@@ -150,7 +150,12 @@
       async leagueStats(ids) { if (!ids.length) return {}; const d = ok(await sb.rpc('league_stats', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x])); },
       // ---- quedadas de grupo ----
       async quedadas() { return ok(await sb.rpc('list_quedadas')); },
-      async createQuedada(q) { return ok(await sb.rpc('create_quedada', { p_sport: q.sport, p_at: q.at_utc, p_when: q.when_label, p_place: q.place, p_city: q.city, p_slots: q.slots, p_level: q.level, p_note: q.note, p_lat: q.lat ?? null, p_lon: q.lon ?? null, p_weekly: !!q.weekly })); },
+      async createQuedada(q) {
+        const args = { p_sport: q.sport, p_at: q.at_utc, p_when: q.when_label, p_place: q.place, p_city: q.city, p_slots: q.slots, p_level: q.level, p_note: q.note, p_lat: q.lat ?? null, p_lon: q.lon ?? null, p_weekly: !!q.weekly, p_duration: q.duration ?? 60 };
+        const r = await sb.rpc('create_quedada', args);
+        if (r.error?.code === 'PGRST202') { delete args.p_duration; return ok(await sb.rpc('create_quedada', args)); }   // base de datos aún sin la duración
+        return ok(r);
+      },
       async joinSeries(id) { return ok(await sb.rpc('join_series', { p_series: id })); },
       async leaveSeries(id) { return ok(await sb.rpc('leave_series', { p_series: id })); },
       async cancelSeries(id) { return ok(await sb.rpc('cancel_series', { p_series: id })); },
@@ -412,7 +417,7 @@
       async createQuedada(q) {
         await wait(); if (new Date(q.at_utc) < Date.now() + 15 * 60e3) err('Elige una fecha entre los próximos 15 minutos y 60 días');
         const id = 'q-' + uid(), sid = q.weekly ? 's-' + uid() : null;
-        for (let i = 0; i < (q.weekly ? 4 : 1); i++) { const t = new Date(new Date(q.at_utc).getTime() + i * 7 * 864e5); db.quedadas.push({ ...q, id: i ? id + '-' + i : id, at_utc: t.toISOString(), series_id: sid, fixed: !!sid, host: meId(), status: 'open', members: [meId()], absent: [], msgs: [] }); }
+        for (let i = 0; i < (q.weekly ? 4 : 1); i++) { const t = new Date(new Date(q.at_utc).getTime() + i * 7 * 864e5); db.quedadas.push({ ...q, duration_min: q.duration || 60, id: i ? id + '-' + i : id, at_utc: t.toISOString(), series_id: sid, fixed: !!sid, host: meId(), status: 'open', members: [meId()], absent: [], msgs: [] }); }
         save();
         setTimeout(() => { const x = db.quedadas.find(y => y.id === id); if (x && x.members.length < x.slots) { x.members.push('marcos'); save(); listeners.forEach(l => l[3] && l[3]('member', { quedada_id: id })); } }, 2500);
         return id;

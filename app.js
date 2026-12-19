@@ -1046,6 +1046,8 @@ $('meDel').onclick = async () => {
 // ---------- quedadas de grupo ----------
 const QF = ['Todas', 'Mi ciudad', 'Mis quedadas'];
 const SLOTS = [2, 3, 4, 5, 6, 8, 10, 12];
+const DURS = [30, 45, 60, 90, 120, 180];
+const durTxt = m => !m ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
 S.qd = []; S.qf = 0; S.q = null; S.qmsgs = []; S.qmem = [];
 const qTone = q => toneOf(q.sport);
 const sameCity = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -1058,7 +1060,7 @@ function qCard(q) {
   const [, a1, a2, dp] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
   const badge = q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
   return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
-    <b>${esc(q.when_label)}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
+    <b>${esc(q.when_label)}${q.duration_min ? ` · ⏱ ${durTxt(q.duration_min)}` : ''}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
     <span class="qf"><span>${esc(q.host_name)}${q.host_verified ? VB : ''} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">👥 ${q.members}/${q.slots}</span></span></button>`;
 }
 function renderQd() {
@@ -1081,7 +1083,7 @@ $('qdNew').onclick = () => openQNew();
 
 function openQNew() {
   const mine = Object.keys(S.me?.sports || {}), list = mine.length ? mine : ['Running', 'Pádel', 'Fútbol'];
-  chips('qnSport', list, [0]); chips('qnWhen', WHEN, [1]); chips('qnSlots', SLOTS.map(String), [2]); chips('qnLvl', ['Cualquiera', ...LV], [0]);
+  chips('qnSport', list, [0]); chips('qnWhen', WHEN, [1]); chips('qnSlots', SLOTS.map(String), [2]); chips('qnDur', DURS.map(durTxt), [2]); chips('qnLvl', ['Cualquiera', ...LV], [0]);
   $('qnDate').min = ymd(new Date()); $('qnDate').value = whenDate(1); $('qnTime').value = '19:00'; $('qnPlace').value = ''; $('qnNote').value = ''; $('qnErr').textContent = ''; $('qnErr').hidden = true;
   S.qnPos = null; $('qnWeekly').checked = false; $('qnMap').hidden = true; $('qnPin').hidden = false; $('qnPinTxt').hidden = true; if (S.qnMarker) { S.qnMarker.remove(); S.qnMarker = null; }
   openSheet('shQNew');
@@ -1098,7 +1100,7 @@ $('qnSend').onclick = async () => {
   $('qnSend').disabled = true;
   try {
     const pos = S.qnPos || await findPlace(place, S.me.city);
-    const id = await api.createQuedada({ lat: pos?.lat ?? null, lon: pos?.lon ?? null, weekly: $('qnWeekly').checked, sport, at_utc: new Date(at).toISOString(), when_label: fmtWhen(at), place, city: S.me.city, slots: SLOTS[picked('qnSlots')[0] ?? 2], level: lv ? lv - 1 : null, note: $('qnNote').value.trim() });
+    const id = await api.createQuedada({ duration: DURS[picked('qnDur')[0] ?? 2], lat: pos?.lat ?? null, lon: pos?.lon ?? null, weekly: $('qnWeekly').checked, sport, at_utc: new Date(at).toISOString(), when_label: fmtWhen(at), place, city: S.me.city, slots: SLOTS[picked('qnSlots')[0] ?? 2], level: lv ? lv - 1 : null, note: $('qnNote').value.trim() });
     closeSheets(); toast('¡Quedada publicada!'); await loadQd(); openQ(id);
   } catch (e) { err(errText(e)); }
   finally { $('qnSend').disabled = false; }
@@ -1123,7 +1125,7 @@ async function refreshQ() {
 function renderQ() {
   const q = S.q, [, a1, a2, dp] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
   $('qHead').style.cssText = `--t1:${a1};--t2:${a2};--t3:${dp}`;
-  $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3><p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
+  $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3>${q.duration_min ? `<p class="qdur">⏱ Dura ${durTxt(q.duration_min)}</p>` : ''}<p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
     <p class="qmeta">${q.series_id ? '🔁 Cada semana · ' : ''}${esc(q.host_name)}${q.host_verified ? VB : ''} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
   $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${m.checked_in && q.status === 'open' ? '✅ ' : ''}${esc(m.profile.name)}${m.profile.verified ? VB : ''}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
   $('qMem').querySelectorAll('.av[data-u]').forEach(a => avatar(a, S.qmem.find(m => m.user_id === a.dataset.u).profile));
