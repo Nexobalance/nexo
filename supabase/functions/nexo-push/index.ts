@@ -67,8 +67,70 @@ async function notesFor(table: string, id: string): Promise<Note[]> {
       tag: 'match-' + m.id, url: `${APP}#chat=${m.id}`
     }));
   }
+  if (table === 'quedada_messages') {
+    const { data: msg } = await sb.from('quedada_messages').select('*').eq('id', id).maybeSingle();
+    if (!msg) return [];
+    const { data: q } = await sb.from('quedadas').select('*').eq('id', msg.quedada_id).maybeSingle();
+    const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', msg.quedada_id);
+    const { data: from } = await sb.from('profiles').select('name').eq('id', msg.sender).maybeSingle();
+    if (!q) return [];
+    return (mem || []).filter(x => x.user_id !== msg.sender).map(x => ({
+      user: x.user_id, title: `${q.sport} · ${q.when_label}`, body: cut(`${from?.name || 'Alguien'}: ${msg.body}`), tag: 'q-' + q.id, url: `${APP}#q=${q.id}`
+    }));
+  }
   return [];
 }
+
+// alguien se apunta a una quedada → aviso a quien organiza
+async function joinNote(qid: string, user: string): Promise<Note[]> {
+  const { data: q } = await sb.from('quedadas').select('*').eq('id', qid).maybeSingle();
+  if (!q || q.host === user) return [];
+  const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', qid);
+  if (!mem?.some(x => x.user_id === user)) return [];
+  const { data: p } = await sb.from('profiles').select('name').eq('id', user).maybeSingle();
+  return [{ user: q.host, title: '¡Alguien se apunta! 🙌', body: `${p?.name || 'Alguien'} se ha apuntado a tu quedada de ${q.sport} (${mem.length}/${q.slots})`, tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }];
+}
+
+// recordatorios 2 horas antes (los llama el reloj automático cada 10 minutos)
+async function reminders(): Promise<Array<{ kind: string; id: string; notes: Note[] }>> {
+  const now = new Date(), soon = new Date(now.getTime() + 2 * 3600e3), out: Array<{ kind: string; id: string; notes: Note[] }> = [];
+  const { data: plans } = await sb.from('messages').select('*').eq('plan->>status', 'accepted')
+    .gt('plan->>at_utc', now.toISOString()).lte('plan->>at_utc', soon.toISOString()).limit(500);
+  for (const msg of plans || []) {
+    const { data: m } = await sb.from('matches').select('*').eq('id', msg.match_id).maybeSingle();
+    if (!m) continue;
+    const { data: ps } = await sb.from('profiles').select('id, name').in('id', [m.user_a, m.user_b]);
+    const nameOf = (u: string) => ps?.find(p => p.id === u)?.name || 'tu nexo';
+    out.push({ kind: 'reminder', id: msg.id, notes: [m.user_a, m.user_b].map(u => ({
+      user: u, title: `⏰ Hoy: ${msg.plan.sport} con ${nameOf(u === m.user_a ? m.user_b : m.user_a)}`,
+      body: `${msg.plan.when}${msg.plan.place ? ' · ' + msg.plan.place : ''}. ¡No faltes!`, tag: 'rem-' + msg.id, url: `${APP}#chat=${m.id}` })) });
+  }
+  const { data: qs } = await sb.from('quedadas').select('*').eq('status', 'open').gt('at_utc', now.toISOString()).lte('at_utc', soon.toISOString()).limit(500);
+  for (const q of qs || []) {
+    const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', q.id);
+    out.push({ kind: 'qreminder', id: q.id, notes: (mem || []).map(x => ({
+      user: x.user_id, title: `⏰ Hoy: quedada de ${q.sport}`, body: `${q.when_label} · ${q.place}. ¡Te esperan!`, tag: 'q-' + q.id, url: `${APP}#q=${q.id}` })) });
+  }
+  return out;
+}
+
+async function deliver(n: Note) {
+  let sent = 0;
+  const { data: subs } = await sb.from('push_subs').select('endpoint, p256dh, auth').eq('user_id', n.user);
+  for (const s of subs || []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ title: n.title, body: n.body, tag: n.tag, url: n.url }), { TTL: 6 * 3600, urgency: 'high' });
+      sent++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await sb.from('push_subs').delete().eq('endpoint', s.endpoint); // el móvil ya no acepta avisos
+      else console.error('push', code, (e as Error).message);
+    }
+  }
+  return sent;
+}
+const once = async (kind: string, id: string) => !(await sb.from('push_sent').insert({ kind, id })).error;
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -77,28 +139,24 @@ Deno.serve(async req => {
     if (req.method === 'GET') return json({ publicKey: k.public_key });
     if (req.method !== 'POST') return json({ error: 'método no permitido' }, 405);
 
-    const { table, id } = await req.json().catch(() => ({}));
-    if (!['messages', 'matches'].includes(table) || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'petición no válida' }, 400);
-
-    // solo una vez por mensaje / nexo
-    const { error: dup } = await sb.from('push_sent').insert({ kind: table, id });
-    if (dup) return json({ sent: 0, reason: dup.code === '23505' ? 'ya avisado' : dup.message });
-
+    const { table, id, user } = await req.json().catch(() => ({}));
+    const uuid = (x: unknown) => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x);
     let sent = 0;
-    for (const n of await notesFor(table, id)) {
-      const { data: subs } = await sb.from('push_subs').select('endpoint, p256dh, auth').eq('user_id', n.user);
-      for (const s of subs || []) {
-        try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify({ title: n.title, body: n.body, tag: n.tag, url: n.url }), { TTL: 6 * 3600, urgency: 'high' });
-          sent++;
-        } catch (e) {
-          const code = (e as { statusCode?: number }).statusCode;
-          if (code === 404 || code === 410) await sb.from('push_subs').delete().eq('endpoint', s.endpoint); // el móvil ya no acepta avisos
-          else console.error('push', code, (e as Error).message);
-        }
-      }
+
+    if (table === 'reminders') {
+      for (const r of await reminders()) if (await once(r.kind, r.id)) for (const n of r.notes) sent += await deliver(n);
+      return json({ sent });
     }
+    if (table === 'quedada_members') {
+      if (!uuid(id) || !uuid(user)) return json({ error: 'petición no válida' }, 400);
+      if (!(await once('qjoin:' + user, id))) return json({ sent: 0, reason: 'ya avisado' });
+      for (const n of await joinNote(id, user)) sent += await deliver(n);
+      return json({ sent });
+    }
+    if (!['messages', 'matches', 'quedada_messages'].includes(table) || !uuid(id)) return json({ error: 'petición no válida' }, 400);
+    // solo una vez por mensaje / nexo
+    if (!(await once(table, id))) return json({ sent: 0, reason: 'ya avisado' });
+    for (const n of await notesFor(table, id)) sent += await deliver(n);
     return json({ sent });
   } catch (e) {
     console.error(e);
