@@ -1088,10 +1088,10 @@ async function loadLiga() {
   try { me = await api.myLeague(); tab = await api.leagueTable(me?.city || S.me?.city); }
   catch (e) { $('lgMe').innerHTML = `<p class="qinfo no">No se ha podido cargar la liga: ${esc(errText(e))}</p>`; return; }
   const d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 1) - d, days = Math.ceil(left / 864e5);
-  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()]} · quedan ${days} día${days === 1 ? '' : 's'}`;
+  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()]} · ¡Queda${days === 1 ? '' : 'n'} ${days} día${days === 1 ? '' : 's'}!`;
   const r = reliab(me);
-  $('lgMe').innerHTML = `<div class="lgpts"><b>${me.month}</b><small>puntos este mes</small></div>
-    <div class="lgst"><span><b>${me.pos ? me.pos + 'º' : '—'}</b><small>puesto</small></span><span><b>${me.streak ? '🔥 ' + me.streak : '0'}</b><small>semanas seguidas</small></span><span><b>${r === null ? '—' : r + '%'}</b><small>fiable</small></span><span><b>${me.done}</b><small>quedadas</small></span></div>`;
+  $('lgMe').innerHTML = `<div class="lgpts"><b>${me.month}</b><small>Puntos este mes</small></div>
+    <div class="lgst"><span><b>${me.pos ? me.pos + 'º' : '—'}</b><small>Puesto</small></span><span><b>${me.streak ? '🔥 ' + me.streak : '0'}</b><small>Semanas seguidas</small></span><span><b>${r === null ? '—' : r + '%'}</b><small>Fiable</small></span><span><b>${me.done}</b><small>Quedadas</small></span></div>`;
   $('lgBadges').innerHTML = (me.badges || []).length ? '<h5 class="lgh">Tus insignias</h5><div class="bdg">' + me.badges.map(b => { const m = new Date(b.month + 'T12:00'); return `<span>${MEDAL[b.place]}<small>${MONTHS[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}</small></span>`; }).join('') + '</div>' : '';
   $('lgTab').innerHTML = tab.length ? tab.map(x => `<li class="${x.user_id === S.user.id ? 'me' : ''}"><span class="lp">${x.pos <= 3 ? MEDAL[x.pos] : x.pos}</span><span class="av" data-u="${esc(x.user_id)}"></span><b>${esc(x.name)}${x.user_id === S.user.id ? ' (tú)' : ''}</b><span class="lpts">${x.pts}</span></li>`).join('')
     : '<li class="lgempty">Aún nadie ha puntuado este mes en tu ciudad. ¡Haz una quedada y ponte primero!</li>';
