@@ -6,10 +6,16 @@
 <title>Nexo · Encuentra a tu gente para hacer deporte</title>
 <meta name="description" content="Nexo conecta personas que hacen deporte. Elige tus deportes, encuentra gente compatible cerca y proponed un plan.">
 <meta name="theme-color" content="#f6efd9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Ccircle cx='12' cy='11' r='9' fill='none' stroke='%2317181c' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='11' r='9' fill='none' stroke='%2317181c' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219i">
+<link rel="stylesheet" href="styles.css?v=20261219j">
 </head>
 <body>
 <div class="wrap">
@@ -141,6 +147,7 @@
   <section class="screen tabs" id="sList" hidden>
    <div class="logo">NEXO</div>
    <h3>Tus nexos</h3>
+   <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
    <div class="scroll-y"><div class="list" id="list"></div></div>
   </section>
 
@@ -191,6 +198,8 @@
     <div class="menu">
      <button class="btn" id="meEdit">Editar perfil</button>
      <button class="btn ghost" id="meSports">Cambiar deportes</button>
+     <button class="btn ghost" id="mePush" hidden>🔔 Activar avisos</button>
+     <button class="btn ghost" id="meInstall" hidden>📲 Instalar Nexo en el móvil</button>
      <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
      <button class="btn ghost" id="meOut">Cerrar sesión</button>
      <button class="btn danger" id="meDel">Borrar mi cuenta</button>
@@ -263,6 +272,13 @@
    <div class="two" id="recDone" hidden><button class="btn ghost" id="recAgain">Repetir</button><button class="btn" id="recSend">Enviar audio</button></div>
   </div>
 
+  <div class="sheet" id="shInstall" role="dialog" aria-label="Instalar Nexo">
+   <h4>Instala Nexo en tu móvil</h4>
+   <p>Tendrás Nexo con su icono en la pantalla de inicio, a pantalla completa, como cualquier app.</p>
+   <ol class="howto" id="insSteps"></ol>
+   <button class="btn" id="insOk">Entendido</button>
+  </div>
+
   <div class="sheet" id="shCal" role="dialog" aria-label="Añadir al calendario">
    <h4>Añadir al calendario</h4>
    <p id="calTxt"></p>
@@ -302,10 +318,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261219i"></script>
+<script src="config.js?v=20261219j"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261219i"></script>
-<script src="app.js?v=20261219i"></script>
+<script src="api.js?v=20261219j"></script>
+<script src="app.js?v=20261219j"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

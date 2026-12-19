@@ -47,6 +47,7 @@ function show(id) {
   S.screen = id;
   if (id === 'sDisc') { const f = $('deck').lastElementChild?.dataset.id; setTheme(f ? S.pool.find(x => x.id === f) : S.me); }
   else if (!['sMatch', 'sChat', 'sView'].includes(id)) setTheme(S.me);
+  if (id === 'sMe' || id === 'sList') refreshPush();
   $('phone').scrollTop = 0; $(id).scrollTop = 0;
 }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
@@ -121,7 +122,7 @@ async function afterLogin() {
   catch (e) { $('loadMsg').textContent = 'No hemos podido cargar tu perfil: ' + errText(e); $('loadMsg').hidden = false; $('loadBtns').hidden = false; return; }
   if (!S.me) { S.sel = []; S.onboarding = true; $('spSearch').value = ''; renderBubbles(); show('sSports'); return; }
   S.onboarding = false;
-  startLive(); loadMatches(); loadDeck(); show('sDisc');
+  startLive(); loadMatches().then(openFromHash); loadDeck(); show('sDisc'); refreshPush();
   if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
 }
 
@@ -381,6 +382,7 @@ function markSeen(id) { try { const s = JSON.parse(localStorage.getItem('nexo-se
 async function openChat(m) {
   S.chat = m; S.msgs = []; $('cName').textContent = m.other.name; avatar($('cAv'), m.other);
   $('msgs').innerHTML = '<div class="spin"></div>'; setTheme(m.other); show('sChat');
+  try { history.replaceState(null, '', '#chat=' + m.id); } catch (e) {}
   try { S.msgs = await api.messages(m.id); } catch (e) { toast(errText(e)); }
   renderMsgs(); markSeen(m.id); renderList();
 }
@@ -487,7 +489,7 @@ function upsertMsg(m) {
   if (i >= 0) S.msgs[i] = { ...m, reactions: m.reactions || S.msgs[i].reactions }; else S.msgs.push(m);
   renderMsgs(); markSeen(S.chat.id);
 }
-$('cBack').onclick = () => { closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
+$('cBack').onclick = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
 $('cMenu').onclick = () => openSheet('shChat');
 $('cAv').onclick = $('oView').onclick = () => { closeSheets(); $('vCard').innerHTML = cardHTML(S.chat.other); show('sView'); };
 $('vBack').onclick = () => show('sChat');
@@ -657,6 +659,72 @@ $('calGoogle').onclick = () => {
   window.open('https://calendar.google.com/calendar/render?' + q, '_blank', 'noopener'); closeSheets();
 };
 
+// ---------- app instalable y avisos al móvil ----------
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol !== 'file:';
+let installEvt = null;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'open') { try { history.replaceState(null, '', new URL(e.data.url).hash); } catch (_) {} openFromHash(); } });
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('¡Nexo instalado! Ya lo tienes en tu pantalla de inicio'); });
+function renderInstall() { $('meInstall').hidden = standalone(); }
+$('meInstall').onclick = async () => {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; return; }
+  const steps = isIOS
+    ? ['Abre Nexo en <b>Safari</b> (en otros navegadores de iPhone no se puede).', 'Toca el botón <b>Compartir</b> <span class="kbd">⎋↑</span> de la barra de abajo.', 'Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>Añadir</b>.']
+    : /android/i.test(navigator.userAgent)
+      ? ['Abre el menú <b>⋮</b> del navegador (arriba a la derecha).', 'Toca <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.', 'Confirma con <b>Instalar</b>.']
+      : ['En Chrome o Edge, pulsa el icono de <b>instalar</b> en la barra de direcciones (una pantalla con una flecha).', 'O abre el menú <b>⋮</b> y elige <b>«Instalar Nexo»</b>.', 'Para tenerla en el móvil, abre esta misma web desde el móvil.'];
+  $('insSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join(''); openSheet('shInstall');
+};
+$('insOk').onclick = closeSheets;
+
+async function currentSub() { if (!pushOK()) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+async function refreshPush() {
+  renderInstall();
+  let on = false;
+  try { const sub = Notification.permission === 'granted' && await currentSub(); if (sub && S.user) { on = true; await api.pushSave(sub).catch(() => {}); } } catch (e) {}
+  S.pushOn = on;
+  const can = pushOK() || (isIOS && !standalone());
+  $('mePush').hidden = !can; $('mePush').textContent = on ? '🔕 Desactivar avisos' : '🔔 Activar avisos';
+  $('pushBan').hidden = !can || on || api.mode === 'demo' || localStorage.getItem('nexo-pushban') === 'no';
+}
+async function pushOn() {
+  if (!pushOK()) {
+    if (isIOS && !standalone()) { toast('En iPhone, primero instala Nexo en tu pantalla de inicio y ábrelo desde ahí'); $('meInstall').click(); }
+    else toast('Este navegador no permite avisos. Prueba con Chrome, Edge, Firefox o Safari.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast(perm === 'denied' ? 'Los avisos están bloqueados. Actívalos para Nexo en los ajustes del navegador.' : 'No se han activado los avisos'); return; }
+  try {
+    const key = await api.pushKey(), reg = await navigator.serviceWorker.ready;
+    const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4)), c => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && localStorage.getItem('nexo-pushkey') !== key) { await sub.unsubscribe(); sub = null; }
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+    localStorage.setItem('nexo-pushkey', key);
+    await api.pushSave(sub); toast('¡Avisos activados! 🔔');
+  } catch (e) { toast(errText(e)); }
+  refreshPush();
+}
+async function pushOff(quiet) {
+  try { const sub = await currentSub(); if (sub) { await api.pushRemove(sub.endpoint).catch(() => {}); if (!quiet) await sub.unsubscribe(); } } catch (e) {}
+  if (!quiet) { toast('Avisos desactivados en este dispositivo'); refreshPush(); }
+}
+$('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
+$('pbOn').onclick = pushOn;
+$('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
+function openFromHash() {
+  const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
+  const m = S.matches.find(x => x.id === id);
+  if (m) { if (!(S.screen === 'sChat' && S.chat?.id === id)) openChat(m); }
+  else loadMatches().then(() => { const m2 = S.matches.find(x => x.id === id); if (m2) openChat(m2); });
+}
+
 // ---------- tiempo real ----------
 let unsub = null;
 function startLive() {
@@ -700,10 +768,10 @@ async function openBlocks() {
   };
 }
 $('meBlocks').onclick = openBlocks;
-$('meOut').onclick = async () => { await api.signOut(); S.user = null; S.me = null; stopLive(); show('sAuth'); };
+$('meOut').onclick = async () => { await pushOff(true); await api.signOut(); S.user = null; S.me = null; stopLive(); show('sAuth'); };
 $('meDel').onclick = async () => {
   if (!await confirmBox('¿Borrar tu cuenta?', 'Se borrarán tu perfil, tus fotos, tus nexos y tus mensajes. No se puede deshacer.', 'Borrar para siempre')) return;
-  try { await api.deleteAccount(); S.user = null; S.me = null; stopLive(); toast('Cuenta borrada'); show('sAuth'); } catch (e) { toast(errText(e)); }
+  try { await pushOff(true); await api.deleteAccount(); S.user = null; S.me = null; stopLive(); toast('Cuenta borrada'); show('sAuth'); } catch (e) { toast(errText(e)); }
 };
 
 // ---------- barra inferior ----------

@@ -279,3 +279,15 @@ textarea.in{resize:none;min-height:84px}
 .recb.on{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(229,72,77,.18)}}
 #recPrev{width:100%;margin-top:6px}
+
+/* avisos e instalación */
+.pushban{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:16px;background:#fff;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);flex:none}
+.pushban[hidden]{display:none}
+.pushban>span{font-size:22px}
+.pushban p{flex:1;margin:0;font-size:12.5px;line-height:1.35}
+.pushban p b{display:block;font-size:14px}
+.pushban button{min-height:38px;padding:0 12px;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13px}
+.pushban button.x{background:none;color:var(--ink);padding:0 6px;min-height:32px}
+.howto{margin:6px 0 4px;padding-left:22px;font-size:14px;line-height:1.5}
+.howto li{margin:6px 0}
+.kbd{display:inline-block;padding:0 6px;border-radius:6px;background:#efeae0;font-size:12px}

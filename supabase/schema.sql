@@ -337,3 +337,61 @@ create policy "chat subir" on storage.objects for insert to authenticated
 drop policy if exists "chat borrar" on storage.objects;
 create policy "chat borrar" on storage.objects for delete to authenticated
   using (bucket_id = 'chat' and public.chat_member(name, false));
+
+-- =============================================================
+--  AVISOS AL MÓVIL (notificaciones push)
+--  1) push_subs: los móviles/navegadores de cada persona que han
+--     activado los avisos (cada uno solo ve y toca los suyos).
+--  2) push_config y push_sent: privadas, solo las usa la función
+--     "nexo-push" (claves de avisos y registro de lo ya avisado).
+--  3) Al llegar un mensaje o un nexo nuevo, la base de datos llama
+--     a la función "nexo-push", que envía el aviso.
+-- =============================================================
+create table if not exists public.push_subs (
+  endpoint   text primary key,
+  user_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  p256dh     text not null,
+  auth       text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+grant select, insert, update, delete on public.push_subs to authenticated;
+drop policy if exists "mis avisos" on public.push_subs;
+create policy "mis avisos" on public.push_subs for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create table if not exists public.push_config (
+  id          int primary key check (id = 1),
+  public_key  text not null,
+  private_key text not null
+);
+alter table public.push_config enable row level security;   -- sin políticas: nadie con sesión puede leerla
+create table if not exists public.push_sent (
+  kind       text not null,
+  id         uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (kind, id)
+);
+alter table public.push_sent enable row level security;     -- sin políticas: solo la función
+revoke all on public.push_config, public.push_sent from anon, authenticated;
+
+create extension if not exists pg_net;
+create or replace function public.notify_push()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- dirección de la función de avisos de este proyecto de Supabase
+  perform net.http_post(
+    url := 'https://lxoxdzkyvtfygrxquben.supabase.co/functions/v1/nexo-push',
+    body := jsonb_build_object('table', TG_TABLE_NAME, 'id', NEW.id),
+    headers := '{"Content-Type": "application/json"}'::jsonb);
+  return NEW;
+exception when others then
+  return NEW;   -- un fallo en los avisos nunca debe impedir enviar un mensaje
+end $$;
+revoke all on function public.notify_push() from public, anon, authenticated;
+
+drop trigger if exists avisar_mensaje on public.messages;
+create trigger avisar_mensaje after insert on public.messages for each row execute function public.notify_push();
+drop trigger if exists avisar_nexo on public.matches;
+create trigger avisar_nexo after insert on public.matches for each row execute function public.notify_push();

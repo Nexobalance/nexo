@@ -90,6 +90,14 @@
       },
       async openOnce(msg) { const u = await this.mediaUrl(msg.media.path); ok(await sb.rpc('open_once', { p_message: msg.id })); return u; },
       async removeMedia(path) { await sb.storage.from('chat').remove([path]); },
+      // avisos al móvil (push)
+      async pushKey() {
+        let r; try { r = await fetch(cfg.SUPABASE_URL + '/functions/v1/nexo-push'); } catch (e) { r = null; }
+        if (!r || !r.ok) throw new Error('Los avisos todavía no están activados en el servidor de Nexo.');
+        return (await r.json()).publicKey;
+      },
+      async pushSave(sub) { const j = sub.toJSON(); ok(await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: me.id, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' })); },
+      async pushRemove(endpoint) { if (me) await sb.from('push_subs').delete().eq('endpoint', endpoint); },
       async unmatch(id) { ok(await sb.rpc('unmatch', { p_match: id })); },
       async block(userId) { ok(await sb.from('blocks').insert({ blocker: me.id, blocked: userId })); },
       async report(userId, reason) { ok(await sb.from('reports').insert({ reporter: me.id, reported: userId, reason })); },
@@ -232,6 +240,9 @@
       async mediaUrl(path) { const u = db.files[String(path).split('/')[1]]; if (!u) throw new Error('Este archivo ya no está disponible.'); return u; },
       async openOnce(msg) { const u = await this.mediaUrl(msg.media.path), m = db.messages.find(x => x.id === msg.id); if (m) m.media.opened = true; save(); return u; },
       async removeMedia(path) { delete db.files[String(path).split('/')[1]]; save(); },
+      async pushKey() { err('Los avisos funcionan en la app real, no en el modo demo.'); },
+      async pushSave() {},
+      async pushRemove() {},
       async respondPlan(id, accept) { const m = db.messages.find(x => x.id === id); if (m?.plan) { m.plan.status = accept ? 'accepted' : 'declined'; save(); emit('msg', m); } },
       async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); db.reactions = db.reactions.filter(r => db.messages.some(m => m.id === r.message_id)); save(); emit('match'); },
       async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },
