@@ -50,6 +50,20 @@
 
       async discover() { return ok(await sb.rpc('discover')); },
       async swipe(target, liked, sup) { return ok(await sb.rpc('swipe', { p_target: target, p_liked: liked, p_super: !!sup })); },
+      // ---- Nexo Plus ----
+      async myLimits() { try { return ok(await sb.rpc('my_limits')); } catch (e) { return null; } },
+      async likesCount() { try { return ok(await sb.rpc('likes_count')) || 0; } catch (e) { return 0; } },
+      async likesMe() { return ok(await sb.rpc('likes_me')); },
+      async undoSwipe() { return ok(await sb.rpc('undo_swipe')); },
+      async pay(action, plan) {
+        const { data } = await sb.auth.getSession(), t = data.session?.access_token;
+        let r; try { r = await fetch(cfg.SUPABASE_URL + '/functions/v1/nexo-pay', { method: 'POST', headers: { Authorization: 'Bearer ' + t, apikey: cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, plan }) }); }
+        catch (e) { throw new Error('No hemos podido conectar con los pagos. Revisa tu internet.'); }
+        if (r.status === 404 && action === 'checkout') throw new Error('Los pagos aún no están activados.');
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) throw new Error(d.error || 'No se ha podido abrir el pago');
+        return d.url;
+      },
 
       async myMatches() {
         const ms = ok(await sb.from('matches').select('*').order('created_at', { ascending: false }));
@@ -226,6 +240,9 @@
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
+    const isPlusD = () => { const u = db.profiles[meId()]?.plus_until; return !!(u && new Date(u) > Date.now()); };
+    // perfiles de ejemplo que «te han dado like» y a los que aún no has contestado
+    const likersD = () => Object.values(db.profiles).filter(p => p.id !== meId() && p.demo && !db.swipes.some(s => s.swiper === meId() && s.target === p.id)).slice(0, 3);
     const pts = (p, reason, ref, other) => { db.league.push({ pts: p, reason, ref, other, at: new Date().toISOString() }); save(); };
 
     return {
@@ -267,12 +284,16 @@
           && !db.blocks.some(b => b.blocker === me && b.blocked === p.id));
       },
       async swipe(target, liked, sup) {
-        await wait(); const me = meId();
-        db.swipes.push({ swiper: me, target, liked, super: !!sup });
+        await wait(); const me = meId(), plus = isPlusD(), today = new Date().toDateString();
+        const likedMe = likersD().some(x => x.id === target);
+        const mineToday = db.swipes.filter(x => x.swiper === me && x.day === today);
+        if (!plus && mineToday.length >= 25) err('LIMITE_PERFILES');
+        if (sup && mineToday.filter(x => x.super).length >= (plus ? 5 : 1)) err('LIMITE_SUPER');
+        db.swipes.push({ swiper: me, target, liked, super: !!sup, day: today, at: Date.now() });
         let mid = null;
         // en demo, los perfiles de ejemplo con algún deporte en común (o con súper nexo) te devuelven el like
         const mine = Object.keys(db.profiles[me]?.sports || {}), t = db.profiles[target];
-        if (liked && t && (sup || Object.keys(t.sports).some(s => mine.includes(s)))) {
+        if (liked && t && (likedMe || sup || Object.keys(t.sports).some(s => mine.includes(s)))) {
           mid = 'm-' + uid(); db.matches.push({ id: mid, user_a: me, user_b: target, created_at: new Date().toISOString() });
         }
         save(); return mid;
@@ -395,7 +416,13 @@
       async joinSeries(sid) { let n = 0; db.quedadas.filter(q => q.series_id === sid && q.status === 'open').forEach(q => { if (!q.members.includes(meId()) && q.members.length < q.slots) { q.members.push(meId()); n++; } q.fixed = true; }); save(); return n; },
       async leaveSeries(sid) { let n = 0; db.quedadas.filter(q => q.series_id === sid).forEach(q => { q.fixed = false; if (q.host !== meId() && new Date(q.at_utc) - Date.now() > 864e5 && q.members.includes(meId())) { q.members = q.members.filter(m => m !== meId()); n++; } }); save(); return n; },
       async cancelSeries(sid) { let n = 0; db.quedadas.filter(q => q.series_id === sid && q.status === 'open').forEach(q => { q.status = 'cancelled'; n++; }); save(); return n; },
-      async isAdmin() { return true; },   // en la demo puedes probar el panel de administración
+      async isAdmin() { return true; },
+      async myLimits() { const today = new Date().toDateString(), m = db.swipes.filter(x => x.swiper === meId() && x.day === today); return { plus: isPlusD(), swipes: m.length, supers: m.filter(x => x.super).length }; },
+      async likesCount() { return likersD().length; },
+      async likesMe() { await wait(); if (!isPlusD()) err('SOLO_PLUS'); return likersD(); },
+      async undoSwipe() { await wait(); if (!isPlusD()) err('SOLO_PLUS'); const i = db.swipes.map(x => x.swiper === meId()).lastIndexOf(true); if (i < 0) err('No hay nada que deshacer'); const t = db.swipes[i].target; if (db.matches.some(m => [m.user_a, m.user_b].includes(t) && [m.user_a, m.user_b].includes(meId()))) err('Con esa persona ya tienes nexo: no se puede deshacer'); db.swipes.splice(i, 1); save(); return t; },
+      // en la demo, «pagar» activa el Plus un mes sin cobrar nada
+      async pay(action) { await wait(500); const p = db.profiles[meId()]; if (action === 'portal') { p.plus_until = null; save(); return '#plus=fin'; } p.plus_until = new Date(Date.now() + 30 * 864e5).toISOString(); save(); return '#plus=ok'; },   // en la demo puedes probar el panel de administración
       async myVerification() { return db.verif || null; },
       async requestVerification(blob, gesture) { await wait(400); const sf = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); db.verif = { status: 'pending', gesture, selfie: sf }; save(); },
       async adminPending() { await wait(); const me = db.profiles[meId()]; return db.verif?.status === 'pending' ? [{ user_id: meId(), name: me.name, age: me.age, city: me.city, photo_path: me.photo_path, gesture: db.verif.gesture, selfie: db.verif.selfie }] : []; },

@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220c">
+<link rel="stylesheet" href="styles.css?v=20261220d">
 </head>
 <body>
 <div class="wrap">
@@ -127,6 +127,7 @@
    </div>
    <div class="deck" id="deck"></div>
    <div class="acts" id="acts">
+    <button class="a1 sm" id="dUndo" aria-label="Deshacer el último (Nexo Plus)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="a1" id="dNo" aria-label="Pasar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="a2" id="dYes" aria-label="Me interesa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="a1" id="dSuper" aria-label="Súper nexo"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
@@ -150,7 +151,7 @@
    <div class="logo">NEXO</div>
    <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
    <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
-   <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
+   <div class="scroll-y"><button type="button" class="likesrow" id="likesRow" hidden></button><div id="lsRes"></div><div class="list" id="list"></div></div>
   </section>
 
   <!-- CHAT -->
@@ -257,6 +258,7 @@
     </div>
     <div class="menu">
      <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
+     <button type="button" class="plusbtn" id="mePlus"></button>
      <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
      <div class="achv" id="meAch"></div>
      <button class="btn" id="meEdit">Editar perfil</button>
@@ -382,7 +384,7 @@
    <button type="button" class="locbtn" id="qnPin">🗺️ Ver el mapa y marcar el punto exacto</button>
    <div class="qnmap" id="qnMap" hidden></div>
    <p class="lochint" id="qnPinTxt" hidden></p>
-   <label class="sw">🔁 Repetir cada semana <input type="checkbox" id="qnWeekly"></label>
+   <label class="sw"><span>🔁 Repetir cada semana <span class="plustag">PLUS</span></span><input type="checkbox" id="qnWeekly"></label>
    <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
    <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
    <label class="l" for="qnNote">Detalles (opcional)</label>
@@ -421,6 +423,33 @@
    <button class="btn" id="kdSend">Enviar valoración</button>
   </div>
 
+  <div class="sheet" id="shPlus" role="dialog" aria-label="Nexo Plus">
+   <div class="plushead"><span class="plustag big">PLUS</span><h4>Nexo Plus</h4><p id="plWhy"></p></div>
+   <ul class="pluslist">
+    <li><span>♾️</span><b>Perfiles sin límite</b><small>Gratis: 25 al día</small></li>
+    <li><span>💜</span><b>Mira a quién le gustas</b><small>Y haz nexo al momento</small></li>
+    <li><span>⚡</span><b>5 súper nexos al día</b><small>Gratis: 1</small></li>
+    <li><span>↩️</span><b>Deshacer</b><small>¿Pasaste a alguien sin querer? Vuelve atrás</small></li>
+    <li><span>🔁</span><b>Quedadas semanales</b><small>Crea el plan una vez y se repite solo</small></li>
+    <li><span>📅</span><b>Hasta 10 quedadas abiertas</b><small>Gratis: 3</small></li>
+    <li><span>🟢</span><b>Hoy quiero entrenar</b><small>Sal la primera en Descubrir con el 🟢</small></li>
+    <li><span>⭐</span><b>Marca Plus en tu perfil</b><small>Para que se note</small></li>
+   </ul>
+   <div class="plans" id="plPlans" role="radiogroup" aria-label="Elige tu plan">
+    <button type="button" role="radio" data-p="year"><em>Ahorra 50%</em><small>Anual</small><b>29,99 €</b><span>2,50 € al mes</span></button>
+    <button type="button" role="radio" data-p="month"><small>Mensual</small><b>4,99 €</b><span>al mes</span></button>
+   </div>
+   <button class="btn" id="plGo">Hazte Plus</button>
+   <button class="btn ghost" id="plNo">Ahora no</button>
+   <p class="plfine">Pago seguro con Stripe. Se renueva solo y puedes cancelarlo cuando quieras desde tu perfil.</p>
+  </div>
+
+  <div class="sheet" id="shLikes" role="dialog" aria-label="Les gustas">
+   <h4>Les gustas 💜</h4>
+   <p>Dale a ✓ y tendréis nexo al momento.</p>
+   <div id="lkList"></div>
+  </div>
+
   <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">
    <h4 id="cfT"></h4><p id="cfP"></p>
    <button class="btn danger" id="cfYes"></button>
@@ -433,10 +462,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261220c"></script>
+<script src="config.js?v=20261220d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261220c"></script>
-<script src="app.js?v=20261220c"></script>
+<script src="api.js?v=20261220d"></script>
+<script src="app.js?v=20261220d"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

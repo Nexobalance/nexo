@@ -337,7 +337,7 @@ function visible() {
     if (F.dist && !(S.km[p.id] <= DIST[F.dist])) return false;
     return F.lvl.includes(p.level ?? 1)
     && (!F.today || isAvail(p));
-  }).sort((a, b) => (isAvail(b) - isAvail(a)) || compat(b).t - compat(a).t);
+  }).sort((a, b) => ((b.id === S.pinTop) - (a.id === S.pinTop)) || (isAvail(b) - isAvail(a)) || compat(b).t - compat(a).t);
 }
 const pics = p => [p.photo_path, ...(p.photos || [])].filter(Boolean).map(x => api.photoUrl(x));
 function flipPhoto(ph, x) {
@@ -359,7 +359,7 @@ function cardHTML(p, cls = '') {
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo"${pics(p).length > 1 ? ` data-n="${pics(p).length}" data-i="0"` : ''}>${pics(p).length > 1 ? pics(p).map((u, i) => `<img class="${i ? '' : 'on'}" alt="Foto ${i + 1} de ${esc(p.name)}" src="${esc(u)}" draggable="false">`).join('') + `<span class="dots">${pics(p).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
     <span class="pill"><svg viewBox="0 0 34 22"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>${c.t}% compatible</span></div>
-   <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}</div>
+   <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
    ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id)}${kudosLine(p.id)}
    <div class="tags">${Object.entries(p.sports || {}).map(sportTag).join('')}</div>
@@ -400,10 +400,15 @@ async function swipe(yes, sup) {
   const nb = $('deck').querySelector('.back'); nb?.classList.add('next'); setTheme(nb ? S.pool.find(x => x.id === nb.dataset.id) : S.me);
   try {
     const mid = await api.swipe(p.id, yes, sup);
-    S.pool = S.pool.filter(x => x.id !== p.id);
+    S.pool = S.pool.filter(x => x.id !== p.id); S.pinTop = null; S.lastSwiped = mid ? null : p;
     if (mid) { await loadMatches(); showMatch(p, mid); }
     else { if (yes) toast(sup ? `Súper nexo enviado a ${p.name}` : `Te avisamos si ${p.name} también quiere`); renderDeck(); }
-  } catch (e) { toast(errText(e)); renderDeck(); }
+  } catch (e) {
+    if (/LIMITE_PERFILES/.test(e.message)) openPlus('Has visto los 25 perfiles de hoy. Mañana tendrás más… o hazte Plus y sigue sin límite.');
+    else if (/LIMITE_SUPER/.test(e.message)) { if (isPlus(S.me)) toast('Has usado tus 5 súper nexos de hoy. ¡Mañana tienes más!'); else openPlus('Ya has usado tu súper nexo de hoy. Con Plus tienes 5 cada día.'); }
+    else toast(errText(e));
+    renderDeck();
+  }
   finally { S.busy = false; }
 }
 $('dYes').onclick = () => swipe(true); $('dNo').onclick = () => swipe(false); $('dSuper').onclick = () => swipe(true, true);
@@ -446,7 +451,7 @@ $('mPlan').onclick = () => { const m = S.matches.find(x => x.id === S.matchShown
 // ---------- lista de nexos ----------
 async function loadMatches() {
   try { S.matches = await api.myMatches(); } catch (e) { toast(errText(e)); }
-  renderList();
+  renderList(); renderLikes();
 }
 function renderList() {
   const seen = JSON.parse(localStorage.getItem('nexo-seen') || '{}');
@@ -936,6 +941,7 @@ $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
 $('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
 function openFromHash() {
+  const pl = (location.hash.match(/plus=(ok|no|fin)/) || [])[1]; if (pl) { plusReturn(pl); return; }
   const qid = (location.hash.match(/q=([0-9a-z-]+)/i) || [])[1]; if (qid && S.user) { openQ(qid); return; }
   const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
   const m = S.matches.find(x => x.id === id);
@@ -977,17 +983,18 @@ function stopLive() { if (unsub) { unsub(); unsub = null; } }
 // ---------- mi perfil ----------
 function renderMe() {
   const p = S.me; if (!p) return;
-  avatar($('meAv'), p); $('meName').innerHTML = `${esc(p.name)}, ${esc(p.age)}${vbadge(p)}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
+  avatar($('meAv'), p); $('meName').innerHTML = `${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
   $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
-  renderToday(); renderAch(); renderVerify();
+  renderToday(); renderAch(); renderVerify(); renderPlusBtn();
 }
 function renderToday() {
   const on = isAvail(S.me); $('meToday').classList.toggle('on', on); $('meToday').setAttribute('aria-pressed', on);
-  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir con 🟢' : 'Actívalo y aparecerás antes en Descubrir hasta medianoche';
+  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir con 🟢' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : '⭐ Nexo Plus · actívalo y sal la primera en Descubrir hoy';
 }
 $('meToday').onclick = async () => {
   const on = !isAvail(S.me), t = new Date(); t.setHours(23, 59, 0, 0);
+  if (on && !isPlus(S.me)) { openPlus('Activa «Hoy quiero entrenar» y aparece primero en Descubrir con el 🟢: es de Nexo Plus.'); return; }
   try { const p = await api.setAvailable(on ? t.toISOString() : null); S.me = { ...S.me, available_until: p?.available_until ?? (on ? t.toISOString() : null) }; renderToday(); toast(on ? '🟢 ¡A entrenar! Hoy apareces antes en Descubrir' : 'Modo "hoy quiero entrenar" desactivado'); }
   catch (e) { toast(errText(e)); }
 };
@@ -1483,20 +1490,130 @@ function showYear() {
 $('yrSlide').onclick = e => { if (!S.yr || e.target.closest('button')) return; const r = $('yr').getBoundingClientRect(); if (e.clientX - r.left < r.width / 3) S.yr.i = Math.max(0, S.yr.i - 1); else if (S.yr.i < S.yr.slides.length - 1) S.yr.i++; else return; showYear(); };
 $('yrX').onclick = () => { clearTimeout(S.yr?.t); $('yr').hidden = true; };
 async function shareYear() {
-  const { d, y } = S.yr, cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 1080, 1920); gr.addColorStop(0, '#6b8bb0'); gr.addColorStop(.55, '#8b88bd'); gr.addColorStop(1, '#b8a4c9'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
-  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(880, 260, 320, 0, 7); g.fill(); g.beginPath(); g.arc(160, 1700, 260, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.textAlign = 'center';
-  g.font = '800 54px Manrope, sans-serif'; g.fillText('N E X O', 540, 210);
-  g.font = '700 64px Manrope, sans-serif'; g.fillText(`Mi ${y} en Nexo`, 540, 360);
-  g.font = '800 46px Manrope, sans-serif'; g.fillText(S.me?.name || '', 540, 440);
-  const rows = [[d.done, 'quedadas'], [d.people, 'personas'], [d.streak, 'semanas de racha'], [d.pts, 'puntos en la liga']];
-  rows.forEach(([v, t], k) => { const yy = 640 + k * 260; g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(140, yy - 150, 800, 210, 40); g.fill(); g.fillStyle = '#fff'; g.font = '400 130px Anton, Manrope, sans-serif'; g.fillText(String(v), 540, yy); g.font = '700 40px Manrope, sans-serif'; g.fillText(t, 540, yy + 46); });
-  if (d.sport) { g.font = 'italic 700 84px Fraunces, Georgia, serif'; g.fillText(d.sport.toUpperCase(), 540, 1720); g.font = '700 36px Manrope, sans-serif'; g.fillText('mi deporte del año', 540, 1780); }
+  const { d, y } = S.yr, W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  try { await Promise.all(['800 100px Manrope', '600 40px Manrope'].map(f => document.fonts.load(f))); } catch (e) {}
+  const F = (w, s) => `${w} ${s}px Manrope, system-ui, sans-serif`;
+  const fit = (t, w, s, max) => { g.font = F(w, s); while (g.measureText(t).width > max && s > 20) { s -= 4; g.font = F(w, s); } return s; };
+  const track = (t, x, yy, sp, align = 'center') => { g.letterSpacing = sp + 'px'; g.textAlign = align; g.fillText(t, x + (align === 'center' ? sp / 2 : 0), yy); g.letterSpacing = '0px'; };
+  // fondo: noche → lavanda, con luces
+  const bg = g.createLinearGradient(0, 0, W * .4, H); bg.addColorStop(0, '#232845'); bg.addColorStop(.45, '#4b4f86'); bg.addColorStop(1, '#a898c4'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = (x, yy, r, c) => { const rg = g.createRadialGradient(x, yy, 0, x, yy, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); };
+  glow(900, 260, 620, 'rgba(127,156,192,.55)'); glow(120, 1500, 700, 'rgba(232,182,76,.22)'); glow(980, 1750, 520, 'rgba(216,190,255,.35)');
+  // arco del logo, enorme, de fondo
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 70; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-60, 1240); g.quadraticCurveTo(540, 380, 1140, 1240); g.stroke();
+  // cabecera: logo + NEXO
+  g.font = F(800, 44); g.letterSpacing = '18px'; const nw = g.measureText('NEXO').width - 18; g.letterSpacing = '0px';
+  const ms = 64, gap = 26, mx = (W - (ms + gap + nw)) / 2, my = 120, mg = g.createLinearGradient(mx, my, mx + ms, my + ms); mg.addColorStop(0, '#7f9cc0'); mg.addColorStop(1, '#a898c4');
+  g.fillStyle = mg; g.beginPath(); g.roundRect(mx, my, ms, ms, 16); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(mx + 17, my + 40); g.quadraticCurveTo(mx + 32, my + 14, mx + 47, my + 40); g.stroke();
+  g.fillStyle = '#fff'; [17, 47].forEach(dx => { g.beginPath(); g.arc(mx + dx, my + 41, 6, 0, 7); g.fill(); });
+  g.fillStyle = '#fff'; g.font = F(800, 44); track('NEXO', mx + ms + gap, 168, 18, 'left');
+  // título
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = F(700, 40); track('MI AÑO EN MOVIMIENTO', W / 2, 300, 10);
+  const ny = new Intl.NumberFormat('es-ES', { useGrouping: false }).format(y);
+  const tg = g.createLinearGradient(0, 330, 0, 560); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#d9d2ff'); g.fillStyle = tg;
+  g.font = F(800, 250); track(ny, W / 2, 545, -8);
+  const nm = (S.me?.name || '').toUpperCase(); g.fillStyle = '#fff'; fit(nm, 800, 56, 900); track(nm, W / 2, 640, 6);
+  // dato estrella
+  const card = (x, yy, w, h, r = 44, fill = 'rgba(255,255,255,.12)') => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, yy, w, h, r); g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.stroke(); };
+  card(90, 710, 900, 420, 56);
+  const gold = g.createLinearGradient(0, 760, 0, 1010); gold.addColorStop(0, '#fff3c9'); gold.addColorStop(1, '#e8b64c'); g.fillStyle = gold;
+  g.font = F(800, 300); track(String(d.done), W / 2, 1010, -10);
+  g.fillStyle = '#fff'; g.font = F(800, 46); track(d.done === 1 ? 'QUEDADA' : 'QUEDADAS', W / 2, 1085, 14);
+  // cuatro datos
+  const stats = [[d.people, d.people === 1 ? 'persona nueva' : 'personas nuevas'], [d.streak, 'semanas de racha'], [d.pts, 'puntos en la liga'], [d.kudos ?? d.sports, d.kudos != null ? 'valoraciones' : 'deportes']];
+  stats.forEach(([v, t], k) => { const x = 90 + (k % 2) * 465, yy = 1160 + Math.floor(k / 2) * 230; card(x, yy, 435, 205, 40);
+    g.fillStyle = '#fff'; g.font = F(800, 110); g.textAlign = 'left'; g.fillText(String(v ?? 0), x + 40, yy + 122);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = F(700, 34); g.fillText(t, x + 42, yy + 172); });
+  // deporte del año
+  if (d.sport) {
+    const sp = d.sport.toUpperCase(), ss = fit(sp, 800, 96, 760), tw = g.measureText(sp).width;
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = F(700, 34); track('MI DEPORTE DEL AÑO', W / 2, 1662, 8);
+    const pw = Math.max(tw, 300) + 120; g.fillStyle = '#fff'; g.beginPath(); g.roundRect((W - pw) / 2, 1690, pw, ss + 44, (ss + 44) / 2); g.fill();
+    g.fillStyle = '#3d3f72'; g.font = F(800, ss); g.textAlign = 'center'; g.fillText(sp, W / 2, 1690 + ss + 6);
+  } else { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(800, 52); track('¿QUEDAMOS?', W / 2, 1800, 6); }
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = F(600, 28); track('nexobalance.github.io/nexo', W / 2, 1880, 2);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `nexo-${y}.png`, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${y} en Nexo` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Imagen descargada: compártela donde quieras');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Imagen descargada: súbela a tu historia de Instagram');
 }
+
+// ---------- Nexo Plus ----------
+const isPlus = p => !!(p?.plus_until && new Date(p.plus_until) > Date.now());
+const plusTag = p => isPlus(p) ? '<span class="plustag" title="Nexo Plus">PLUS</span>' : '';
+S.plan = 'year';
+function setPlan(k) { S.plan = k; $('plPlans').querySelectorAll('button').forEach(b => { const on = b.dataset.p === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+// se abre por encima de lo que haya abierto (por ejemplo, la hoja de crear quedada)
+function openPlus(why) {
+  $('plWhy').textContent = why || 'Más alcance, más quedadas y más nexos.';
+  setPlan(S.plan); $('plGo').disabled = false; $('plGo').textContent = 'Hazte Plus';
+  $('shPlus').classList.add('show'); $('shade').classList.add('show');
+}
+$('plPlans').onclick = e => { const b = e.target.closest('[data-p]'); if (b) setPlan(b.dataset.p); };
+$('plNo').onclick = () => { $('shPlus').classList.remove('show'); if (!document.querySelector('.sheet.show')) $('shade').classList.remove('show'); };
+$('plGo').onclick = async () => {
+  $('plGo').disabled = true; $('plGo').textContent = 'Abriendo el pago seguro…';
+  try { const url = await api.pay('checkout', S.plan); if (url.startsWith('#')) { location.hash = url; openFromHash(); } else location.href = url; }
+  catch (e) { toast(errText(e)); $('plGo').disabled = false; $('plGo').textContent = 'Hazte Plus'; }
+};
+async function plusReturn(kind) {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  closeSheets();
+  if (kind === 'no') { toast('Pago cancelado: no se te ha cobrado nada'); return; }
+  // Stripe tarda unos segundos en avisar: comprobamos varias veces
+  for (let i = 0; i < 8; i++) {
+    try { S.me = await api.getMyProfile(); } catch (e) {}
+    if (kind === 'ok' ? isPlus(S.me) : !isPlus(S.me)) break;
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  renderMe(); renderLikes();
+  if (kind === 'fin') toast('Suscripción cancelada (demo)');
+  else toast(isPlus(S.me) ? '¡Ya eres Nexo Plus! ⭐ Gracias por apoyar Nexo' : 'Pago recibido. Tu Plus se activará en unos minutos');
+}
+function renderPlusBtn() {
+  const b = $('mePlus'), on = isPlus(S.me);
+  b.classList.toggle('on', on);
+  b.innerHTML = on ? `<b>⭐ Eres Nexo Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
+    : '<b>⭐ Hazte Nexo Plus</b><small>Perfiles sin límite, mira a quién le gustas y mucho más</small>';
+}
+$('mePlus').onclick = async () => {
+  if (!isPlus(S.me)) { openPlus(); return; }
+  try { const url = await api.pay('portal'); if (url.startsWith('#')) { location.hash = url; openFromHash(); } else location.href = url; }
+  catch (e) { toast(errText(e)); }
+};
+// deshacer
+$('dUndo').onclick = async () => {
+  if (!isPlus(S.me)) { openPlus('¿Has pasado a alguien sin querer? Con Plus puedes deshacerlo.'); return; }
+  const p = S.lastSwiped; if (!p) { toast('No hay nada que deshacer'); return; }
+  try { await api.undoSwipe(); S.lastSwiped = null; S.pool = [p, ...S.pool.filter(x => x.id !== p.id)]; S.pinTop = p.id; renderDeck(); toast(`${p.name} vuelve a estar aquí`); }
+  catch (e) { toast(errText(e)); }
+};
+// les gustas
+async function renderLikes() {
+  const n = await api.likesCount().catch(() => 0), b = $('likesRow');
+  b.hidden = !n; if (!n) return;
+  b.innerHTML = `<span class="lkb">${Array.from({ length: Math.min(n, 3) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span><span><b>${n} persona${n === 1 ? '' : 's'} quiere${n === 1 ? '' : 'n'} hacer nexo contigo</b><small>${isPlus(S.me) ? 'Toca para verlas' : 'Descubre quién con Nexo Plus ⭐'}</small></span>`;
+}
+$('likesRow').onclick = async () => {
+  if (!isPlus(S.me)) { openPlus('Mira quién te ha dado like y haz nexo al momento.'); return; }
+  $('lkList').innerHTML = '<div class="spin"></div>'; openSheet('shLikes');
+  let list = []; try { list = await api.likesMe(); } catch (e) { $('lkList').innerHTML = `<p>${esc(errText(e))}</p>`; return; }
+  S.likers = list;
+  $('lkList').innerHTML = list.length ? list.map(p => `<div class="lkrow" data-id="${esc(p.id)}"><span class="av"></span><div><b>${esc(p.name)}, ${esc(p.age)}${vbadge(p)}</b><small>${esc(p.city)} · ${esc(Object.keys(p.sports || {}).slice(0, 3).join(', '))}</small></div><button type="button" class="lkno" aria-label="Pasar">✕</button><button type="button" class="lkyes" aria-label="Hacer nexo">✓</button></div>`).join('') : '<p>Ya has contestado a todo el mundo. 🎉</p>';
+  $('lkList').querySelectorAll('.lkrow').forEach(r => avatar(r.querySelector('.av'), list.find(p => p.id === r.dataset.id)));
+};
+$('lkList').onclick = async e => {
+  const b = e.target.closest('.lkno,.lkyes'); if (!b) return; const row = b.closest('.lkrow'), p = S.likers.find(x => x.id === row.dataset.id), yes = b.classList.contains('lkyes');
+  row.querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    const mid = await api.swipe(p.id, yes); row.remove(); S.pool = S.pool.filter(x => x.id !== p.id); renderLikes();
+    if (mid) { closeSheets(); await loadMatches(); showMatch(p, mid); }
+    else if (!$('lkList').querySelector('.lkrow')) closeSheets();
+  } catch (err) { toast(errText(err)); row.querySelectorAll('button').forEach(x => x.disabled = false); }
+};
+// quedadas semanales: solo Plus
+$('qnWeekly').addEventListener('change', e => { if (e.target.checked && !isPlus(S.me)) { e.target.checked = false; openPlus('Crea el plan una vez y se repite cada semana: las quedadas semanales son de Nexo Plus.'); } });
 
 // ---------- barra inferior ----------
 $('tabbar').onclick = e => {

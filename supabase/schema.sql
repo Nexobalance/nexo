@@ -682,8 +682,11 @@ declare qid uuid; first uuid; sid uuid; i int;
 begin
   if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Completa tu perfil primero'; end if;
   if p_at < now() + interval '15 minutes' or p_at > now() + interval '60 days' then raise exception 'Elige una fecha entre los próximos 15 minutos y 60 días'; end if;
-  if (select count(distinct coalesce(series_id, id)) from quedadas where host = auth.uid() and status = 'open' and at_utc > now()) >= 5 then
-    raise exception 'Puedes tener como mucho 5 quedadas abiertas a la vez';
+  if p_weekly and not public.is_plus(auth.uid()) then raise exception 'Las quedadas semanales son de Nexo Plus'; end if;
+  if (select count(distinct coalesce(series_id, id)) from quedadas where host = auth.uid() and status = 'open' and at_utc > now())
+     >= (case when public.is_plus(auth.uid()) then 10 else 3 end) then
+    raise exception '%', case when public.is_plus(auth.uid()) then 'Puedes tener como mucho 10 quedadas abiertas a la vez'
+                              else 'Puedes tener como mucho 3 quedadas abiertas a la vez (10 con Nexo Plus)' end;
   end if;
   if (p_lat is null) <> (p_lon is null) then raise exception 'Ubicación no válida'; end if;
   if p_weekly then sid := gen_random_uuid(); insert into series_members(series_id, user_id) values (sid, auth.uid()); end if;
@@ -1183,6 +1186,138 @@ revoke all on function public.is_admin(), public.request_verification(text, text
 grant execute on function public.is_admin(), public.request_verification(text, text), public.admin_pending(), public.admin_review(uuid, boolean),
   public.give_kudos(uuid, uuid, text[]), public.kudos_stats(uuid[]), public.join_series(uuid), public.leave_series(uuid), public.cancel_series(uuid),
   public.my_year(int), public.es_label(timestamptz) to authenticated;
+
+
+-- =============================================================
+--  NEXO PLUS (suscripción de pago con Stripe)
+--  Gratis: 25 perfiles al día, 1 súper nexo al día, 3 quedadas abiertas.
+--  Plus: sin límite de perfiles, 5 súper nexos, ver a quién le gustas,
+--  deshacer, quedadas semanales, hasta 10 quedadas abiertas y «Hoy quiero entrenar».
+--  Solo la función de pagos (nexo-pay) puede activar o quitar el Plus.
+-- =============================================================
+alter table public.profiles add column if not exists plus_until timestamptz;
+
+create table if not exists public.subscriptions (
+  user_id         uuid primary key references public.profiles(id) on delete cascade,
+  customer_id     text,
+  subscription_id text,
+  status          text,
+  plan            text,
+  period_end      timestamptz,
+  updated_at      timestamptz not null default now()
+);
+alter table public.subscriptions enable row level security;   -- sin políticas: privada
+revoke all on public.subscriptions from anon, authenticated;
+create table if not exists public.pay_events (id text primary key, created_at timestamptz not null default now());
+alter table public.pay_events enable row level security;
+revoke all on public.pay_events from anon, authenticated;
+
+-- nadie puede darse la marca de verificado ni el Plus a sí mismo
+create or replace function public.protect_verified()
+returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    if tg_op = 'INSERT' then NEW.verified := false; NEW.plus_until := null; NEW.available_until := null;
+    else
+      NEW.verified := OLD.verified; NEW.plus_until := OLD.plus_until;
+      -- «Hoy quiero entrenar» es de Nexo Plus (quitarlo siempre se puede)
+      if NEW.available_until is not null and NEW.available_until is distinct from OLD.available_until
+         and not coalesce(OLD.plus_until > now(), false) then
+        raise exception 'El modo «Hoy quiero entrenar» es de Nexo Plus';
+      end if;
+    end if;
+  end if;
+  return NEW;
+end $$;
+
+create or replace function public.is_plus(p uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select plus_until > now() from profiles where id = p), false);
+$$;
+create or replace function public.madrid_today()
+returns timestamptz
+language sql stable as $$ select date_trunc('day', now() at time zone 'Europe/Madrid') at time zone 'Europe/Madrid'; $$;
+
+-- deslizar, con los límites diarios
+create or replace function public.swipe(p_target uuid, p_liked boolean, p_super boolean default false)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); mid uuid; plus boolean;
+begin
+  if me is null then raise exception 'sin sesión'; end if;
+  plus := is_plus(me);
+  if not plus and (select count(*) from swipes where swiper = me and created_at >= madrid_today()) >= 25 then
+    raise exception 'LIMITE_PERFILES';
+  end if;
+  if p_super and (select count(*) from swipes where swiper = me and super and created_at >= madrid_today()) >= (case when plus then 5 else 1 end) then
+    raise exception 'LIMITE_SUPER';
+  end if;
+  insert into swipes(swiper, target, liked, super) values (me, p_target, p_liked, p_super)
+  on conflict (swiper, target) do update set liked = excluded.liked, super = excluded.super, created_at = now();
+  if p_liked and exists (select 1 from swipes where swiper = p_target and target = me and liked)
+     and not exists (select 1 from blocks where (blocker = me and blocked = p_target) or (blocker = p_target and blocked = me)) then
+    insert into matches(user_a, user_b) values (least(me, p_target), greatest(me, p_target))
+    on conflict (user_a, user_b) do nothing;
+    select id into mid from matches where user_a = least(me, p_target) and user_b = greatest(me, p_target);
+  end if;
+  return mid;
+end $$;
+
+-- cuánto te queda hoy
+create or replace function public.my_limits()
+returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'plus', is_plus(auth.uid()),
+    'swipes', (select count(*) from swipes where swiper = auth.uid() and created_at >= madrid_today()),
+    'supers', (select count(*) from swipes where swiper = auth.uid() and super and created_at >= madrid_today()));
+$$;
+
+-- gente que te ha dado like y a la que aún no has contestado
+create or replace function public.likes_count()
+returns int
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from swipes s
+  where s.target = auth.uid() and s.liked
+    and not exists (select 1 from swipes m where m.swiper = auth.uid() and m.target = s.swiper)
+    and not exists (select 1 from blocks b where (b.blocker = auth.uid() and b.blocked = s.swiper) or (b.blocker = s.swiper and b.blocked = auth.uid()));
+$$;
+create or replace function public.likes_me()
+returns setof public.profiles
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_plus(auth.uid()) then raise exception 'SOLO_PLUS'; end if;
+  return query
+    select p.* from swipes s join profiles p on p.id = s.swiper
+    where s.target = auth.uid() and s.liked
+      and not exists (select 1 from swipes m where m.swiper = auth.uid() and m.target = s.swiper)
+      and not exists (select 1 from blocks b where (b.blocker = auth.uid() and b.blocked = s.swiper) or (b.blocker = s.swiper and b.blocked = auth.uid()))
+    order by s.super desc, s.created_at desc
+    limit 100;
+end $$;
+
+-- deshacer el último deslizamiento (si no hizo nexo y fue hace menos de 1 hora)
+create or replace function public.undo_swipe()
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare t uuid;
+begin
+  if not is_plus(auth.uid()) then raise exception 'SOLO_PLUS'; end if;
+  select target into t from swipes where swiper = auth.uid() and created_at > now() - interval '1 hour' order by created_at desc limit 1;
+  if t is null then raise exception 'No hay nada que deshacer'; end if;
+  if exists (select 1 from matches where user_a = least(auth.uid(), t) and user_b = greatest(auth.uid(), t)) then
+    raise exception 'Con esa persona ya tienes nexo: no se puede deshacer';
+  end if;
+  delete from swipes where swiper = auth.uid() and target = t;
+  return t;
+end $$;
+
+revoke all on function public.is_plus(uuid), public.my_limits(), public.likes_count(), public.likes_me(), public.undo_swipe(),
+  public.swipe(uuid, boolean, boolean) from public, anon;
+grant execute on function public.is_plus(uuid), public.my_limits(), public.likes_count(), public.likes_me(), public.undo_swipe(),
+  public.swipe(uuid, boolean, boolean) to authenticated;
 
 -- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
 -- La función "nexo-push" trabaja con la llave interna de Supabase
