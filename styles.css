@@ -617,3 +617,4 @@ textarea.in{resize:none;min-height:84px}
 .herebtn{padding:7px 12px;border-radius:99px;background:#fff;color:#17181c;font:700 12.5px Manrope,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.2);border:0;cursor:pointer}
 [data-theme=dark] .sugs{background:#252b40;color:#e8e7f4}
 .qnmap{height:260px}
+[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.6)}

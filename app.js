@@ -1311,14 +1311,9 @@ function loadLeaflet() {
   });
   return leafletP;
 }
-const TILES = () => document.documentElement.dataset.theme === 'dark' ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 function baseMap(el, center, zoom) {
   const m = L.map(el, { zoomControl: false, attributionControl: true }).setView(center, zoom);
-  const osm = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-  const t = L.tileLayer(TILES(), { maxZoom: 19, subdomains: 'abcd', attribution: osm + ' · © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
-  let fails = 0, ok = false;
-  t.on('tileload', () => { ok = true; });
-  t.on('tileerror', () => { if (!ok && ++fails === 3) { m.removeLayer(t); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(m); } });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
   L.control.zoom({ position: 'bottomright' }).addTo(m);
   return m;
 }
