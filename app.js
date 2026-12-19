@@ -723,13 +723,24 @@ $('cMic').addEventListener('pointercancel', () => { if (rec) { rec.cancel = true
 
 // reproducir audios (ondas, avance y velocidad 1x · 1,5x · 2x)
 const waveBars = path => { let h = 0; for (const c of String(path)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Array.from({ length: 30 }, (_, i) => { h = (h * 1103515245 + 12345) >>> 0; return 22 + (h >>> 16) % 70 + (i % 7 === 3 ? 8 : 0); }); };
+const blobCache = new Map();
+async function audioBlob(path) {
+  if (blobCache.has(path)) return blobCache.get(path);
+  const u = await mediaSrc(path);
+  const res = await fetch(u); if (!res.ok) throw new Error('no disponible');
+  const o = URL.createObjectURL(await res.blob()); blobCache.set(path, o); return o;
+}
 async function togglePlay(b) {
   const path = b.dataset.path;
   if (S.au && S.au.path === path) { if (S.au.a.paused) S.au.a.play(); else S.au.a.pause(); return; }
   if (S.au) S.au.a.pause();
-  let u; try { u = await mediaSrc(path); } catch (e) { toast('Este audio ya no está disponible'); return; }
-  const a = new Audio(u); a.playbackRate = S.auRate || 1; S.au = { a, path, dur: +b.dataset.dur || 0 };
-  a.ontimeupdate = a.onplay = a.onpause = updAu; a.onended = () => { a.currentTime = 0; a.pause(); updAu(); };
+  b.classList.add('loading');
+  // se descarga entero antes de sonar: así no se corta ni va a tirones
+  let u; try { u = await audioBlob(path); } catch (e) { b.classList.remove('loading'); toast('Este audio ya no está disponible'); return; }
+  b.classList.remove('loading');
+  const a = new Audio(); a.preload = 'auto'; a.src = u; a.playbackRate = S.auRate || 1; S.au = { a, path, dur: +b.dataset.dur || 0 };
+  a.onpause = updAu; a.onplay = () => { cancelAnimationFrame(S.auRaf); const tick = () => { updAu(); if (S.au?.a === a && !a.paused) S.auRaf = requestAnimationFrame(tick); }; tick(); };
+  a.onended = () => { a.pause(); a.currentTime = 0; updAu(); };
   a.play().catch(() => toast('No se ha podido reproducir el audio'));
 }
 function seekAu(b, x) {
@@ -738,7 +749,7 @@ function seekAu(b, x) {
   if (d) { a.currentTime = Math.max(0, Math.min(.999, (x - w.left) / w.width)) * d; updAu(); }
 }
 function updAu() {
-  document.querySelectorAll('.au').forEach(b => {
+  document.querySelectorAll('#msgs .au').forEach(b => {
     const on = S.au && S.au.path === b.dataset.path, a = on && S.au.a, d = on && (isFinite(a.duration) && a.duration > 0 ? a.duration : S.au.dur);
     const pr = on && d ? Math.min(1, a.currentTime / d) : 0, bars = b.querySelectorAll('.wv i');
     b.classList.toggle('playing', !!(on && !a.paused));
@@ -931,9 +942,9 @@ async function loadQd() {
   renderQd();
 }
 function qCard(q) {
-  const [, a1, a2] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
+  const [, a1, a2, dp] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
   const badge = q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
-  return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2}"><span class="qs">${esc(q.sport)}</span>${badge}
+  return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
     <b>${esc(q.when_label)}</b><small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>
     <span class="qf"><span>${esc(q.host_name)} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">👥 ${q.members}/${q.slots}</span></span></button>`;
 }
@@ -987,8 +998,8 @@ async function refreshQ() {
   if (S.screen === 'sQ') renderQ();
 }
 function renderQ() {
-  const q = S.q, [, a1, a2] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
-  $('qHead').style.cssText = `--t1:${a1};--t2:${a2}`;
+  const q = S.q, [, a1, a2, dp] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
+  $('qHead').style.cssText = `--t1:${a1};--t2:${a2};--t3:${dp}`;
   $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3><p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
     <p class="qmeta">${esc(q.host_name)} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
   $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${esc(m.profile.name)}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
