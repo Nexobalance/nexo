@@ -443,3 +443,12 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.mark_seen(uuid), public.distances(uuid[]) from public, anon;
 grant execute on function public.mark_seen(uuid), public.distances(uuid[]) to authenticated;
+
+-- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
+-- La función "nexo-push" trabaja con la llave interna de Supabase
+-- (service_role, que nunca sale de Supabase). Este proyecto no da
+-- permisos automáticos, así que se los damos aquí.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
