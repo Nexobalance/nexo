@@ -132,7 +132,7 @@ async function afterLogin() {
   try { S.me = await api.getMyProfile(); }
   catch (e) { $('loadMsg').textContent = 'No hemos podido cargar tu perfil: ' + errText(e); $('loadMsg').hidden = false; $('loadBtns').hidden = false; return; }
   if (!S.me) { S.sel = []; S.onboarding = true; $('spSearch').value = ''; renderBubbles(); show('sSports'); return; }
-  S.onboarding = false;
+  S.onboarding = false; $('dPlus').style.visibility = isPlus(S.me) ? 'visible' : 'hidden';
   api.hasLocation().then(v => { S.hasLoc = v; }).catch(() => {});
   startLive(); loadMatches().then(openFromHash); loadDeck(); show('sDisc'); refreshPush();
   if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
@@ -990,6 +990,7 @@ function renderMe() {
   $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
   renderToday(); renderAch(); renderVerify(); renderPlusBtn();
+  $('dPlus').style.visibility = isPlus(p) ? 'visible' : 'hidden';   // solo se ve si tienes Plus
 }
 function renderToday() {
   const on = isAvail(S.me); $('meToday').classList.toggle('on', on); $('meToday').setAttribute('aria-pressed', on);
@@ -1590,7 +1591,7 @@ $('mePlus').onclick = async () => {
   catch (e) { toast(errText(e)); }
 };
 // deshacer
-$('dPlus').onclick = () => isPlus(S.me) ? (show('sMe'), renderMe()) : openPlus();
+$('dPlus').onclick = () => { renderMe(); show('sMe'); };
 $('dUndo').onclick = async () => {
   if (!isPlus(S.me)) { openPlus('¿Has pasado a alguien sin querer? Con Plus puedes deshacerlo.'); return; }
   const p = S.lastSwiped; if (!p) { toast('No hay nada que deshacer'); return; }
