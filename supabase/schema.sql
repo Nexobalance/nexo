@@ -242,3 +242,41 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.matches;
 exception when duplicate_object then null; end $$;
+
+-- =============================================================
+--  REACCIONES A MENSAJES (👍 ❤️ 😂 😮 🔥 💪)
+--  Una reacción por persona y mensaje; solo los dos del nexo.
+-- =============================================================
+create table if not exists public.reactions (
+  message_id uuid not null references public.messages(id) on delete cascade,
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  emoji      text not null check (emoji in ('👍','❤️','😂','😮','🔥','💪')),
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+alter table public.reactions enable row level security;
+grant select, insert, update, delete on public.reactions to authenticated;
+
+-- ¿Soy uno de los dos del nexo de este mensaje (y sin bloqueos)?
+create or replace function public.can_react(p_msg uuid, p_write boolean)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from messages g join matches m on m.id = g.match_id
+                 where g.id = p_msg and auth.uid() in (m.user_a, m.user_b)
+                   and (not p_write or not is_blocked(m.user_a, m.user_b)));
+$$;
+revoke all on function public.can_react(uuid, boolean) from public, anon;
+grant execute on function public.can_react(uuid, boolean) to authenticated;
+
+drop policy if exists "ver reacciones" on public.reactions;
+create policy "ver reacciones" on public.reactions for select to authenticated using (public.can_react(message_id, false));
+drop policy if exists "reaccionar" on public.reactions;
+create policy "reaccionar" on public.reactions for insert to authenticated with check (user_id = auth.uid() and public.can_react(message_id, true));
+drop policy if exists "cambiar reaccion" on public.reactions;
+create policy "cambiar reaccion" on public.reactions for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.can_react(message_id, true));
+drop policy if exists "quitar reaccion" on public.reactions;
+create policy "quitar reaccion" on public.reactions for delete to authenticated using (user_id = auth.uid());
+
+do $$ begin
+  alter publication supabase_realtime add table public.reactions;
+exception when duplicate_object then null; end $$;

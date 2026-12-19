@@ -24,12 +24,14 @@ function setTheme(p) { const [bg, acc] = tone(p), ph = $('phone'); ph.style.setP
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
 const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
-const SHOW = ['Todas las personas', 'Solo mujeres', 'Solo hombres', 'Solo personas no binarias'];
+const SHOW = ['Todas las personas', 'Solo mujeres', 'Solo hombres'];
+const EMOJIS = ['👍', '❤️', '😂', '😮', '🔥', '💪'];
 const SCHED = ['Mañanas', 'Tardes entre semana', 'Noches', 'Fines de semana'];
 const WHEN = ['Hoy', 'Mañana', 'Este finde', 'Próxima semana'];
 
 const S = { user: null, me: null, sel: [], draftPhoto: null, pool: [], filter: { show: 0, ageMin: 18, ageMax: 99, photo: false, sched: false, city: false, common: false, lvl: [0, 1, 2] }, matches: [], chat: null, msgs: [], unread: new Set(), back: null, busy: false };
 try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) || {}); } catch (e) {}
+if (!(S.filter.show >= 0 && S.filter.show < SHOW.length)) S.filter.show = 0;
 
 // ---------- utilidades de pantalla ----------
 const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe'];
@@ -253,7 +255,7 @@ async function loadDeck() {
   renderDeck();
 }
 function visible() {
-  const F = S.filter, want = [null, 'Mujer', 'Hombre', 'No binario'][F.show || 0];
+  const F = S.filter, want = [null, 'Mujer', 'Hombre'][F.show || 0];
   return S.pool.filter(p => {
     const c = compat(p);
     if (want && p.gender !== want) return false;
@@ -378,19 +380,62 @@ async function openChat(m) {
   try { S.msgs = await api.messages(m.id); } catch (e) { toast(errText(e)); }
   renderMsgs(); markSeen(m.id); renderList();
 }
+function rxHTML(x) {
+  const rs = x.reactions || []; if (!rs.length) return '';
+  const by = {}; rs.forEach(r => { (by[r.emoji] = by[r.emoji] || []).push(r.user_id); });
+  return `<div class="rx">${Object.entries(by).map(([e, us]) => `<button type="button" class="${us.includes(S.user.id) ? 'mine' : ''}" data-e="${e}" aria-label="${e} ${us.length}${us.includes(S.user.id) ? ', tu reacción: toca para quitarla' : ''}">${e}${us.length > 1 ? `<small>${us.length}</small>` : ''}</button>`).join('')}</div>`;
+}
 function msgHTML(x) {
   const mine = x.sender === S.user.id;
+  return `<div class="mw ${x.plan ? 'pw' : mine ? 'me' : 'them'}" data-id="${esc(x.id)}">${bubbleHTML(x, mine)}${rxHTML(x)}</div>`;
+}
+function bubbleHTML(x, mine) {
   if (x.plan) {
     const st = x.plan.status, lab = st === 'accepted' ? '<span class="st ok">Aceptado</span>' : st === 'declined' ? '<span class="st no">Rechazado</span>' : mine ? '<span class="st">Esperando respuesta</span>' : '';
     return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${!mine && st === 'pending' ? '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>' : ''}</div>`;
   }
   return `<div class="msg ${mine ? 'me' : 'them'}">${esc(x.body)}<time>${timeTxt(x.created_at)}</time></div>`;
 }
-function renderMsgs() {
+function renderMsgs(keep) {
+  const el = $('msgs'), st = el.scrollTop, atEnd = el.scrollHeight - st - el.clientHeight < 40;
+  if (!keep) closePick();
   $('msgs').innerHTML = S.msgs.length ? S.msgs.map(msgHTML).join('') : `<p class="sub" style="margin:auto">Tenéis un ${compat(S.chat.other).t}% de compatibilidad.<br>Rompe el hielo o propón un plan.</p>`;
-  $('msgs').scrollTop = $('msgs').scrollHeight;
+  el.scrollTop = keep && !atEnd ? st : el.scrollHeight;
+  if (S.msgs.length && !localStorage.getItem('nexo-rx-tip')) { localStorage.setItem('nexo-rx-tip', '1'); toast('Consejo: toca un mensaje para reaccionar'); }
 }
+// reacciones: toca un mensaje para elegir emoji; toca tu reacción para quitarla
+function closePick() { $('rxPick').hidden = true; S.pickFor = null; }
+function openPick(w) {
+  const pk = $('rxPick'), m = S.msgs.find(x => x.id === w.dataset.id); if (!m) return;
+  const mineE = (m.reactions || []).find(r => r.user_id === S.user.id)?.emoji;
+  pk.innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === mineE ? 'on' : ''}" aria-label="Reaccionar con ${e}">${e}</button>`).join('');
+  pk.hidden = false; S.pickFor = m.id;
+  const sc = $('sChat').getBoundingClientRect(), bb = w.firstElementChild.getBoundingClientRect(), pw = pk.offsetWidth;
+  let left = w.classList.contains('me') ? bb.right - sc.left - pw : w.classList.contains('pw') ? bb.left - sc.left + (bb.width - pw) / 2 : bb.left - sc.left;
+  left = Math.max(10, Math.min(left, sc.width - pw - 10));
+  let top = bb.top - sc.top - pk.offsetHeight - 8; if (top < 60) top = bb.bottom - sc.top + 8;
+  pk.style.left = left + 'px'; pk.style.top = top + 'px';
+}
+async function react(id, e) {
+  const m = S.msgs.find(x => x.id === id); if (!m) return;
+  const prev = m.reactions || [], cur = prev.find(r => r.user_id === S.user.id)?.emoji, next = cur === e ? null : e;
+  m.reactions = prev.filter(r => r.user_id !== S.user.id).concat(next ? [{ user_id: S.user.id, emoji: next }] : []);
+  renderMsgs(true);
+  try { await api.react(id, next); } catch (err) { m.reactions = prev; renderMsgs(true); toast(errText(err)); }
+}
+function applyReaction(r) {
+  const m = S.msgs.find(x => x.id === r.message_id); if (!m) return;
+  m.reactions = (m.reactions || []).filter(x => x.user_id !== r.user_id).concat(r.emoji ? [{ user_id: r.user_id, emoji: r.emoji }] : []);
+  renderMsgs(true);
+  if (r.emoji && r.user_id !== S.user.id && m.sender === S.user.id && S.screen !== 'sChat') toast(`${S.chat?.other.name || 'Tu nexo'} ha reaccionado ${r.emoji}`);
+}
+$('rxPick').onclick = e => { const b = e.target.closest('button'); if (b && S.pickFor) { const id = S.pickFor; closePick(); react(id, b.dataset.e); } };
+document.addEventListener('pointerdown', e => { if (!$('rxPick').hidden && !e.target.closest('#rxPick, .mw')) closePick(); });
+$('msgs').addEventListener('scroll', () => { if (!$('rxPick').hidden) closePick(); });
 $('msgs').onclick = async e => {
+  const rb = e.target.closest('.rx button');
+  if (rb) { react(rb.closest('.mw').dataset.id, rb.dataset.e); return; }
+  if (!e.target.closest('button,a')) { const w = e.target.closest('.mw'); if (w && e.target.closest('.msg,.plan')) { if (S.pickFor === w.dataset.id) closePick(); else openPick(w); } return; }
   const b = e.target.closest('.pb button'); if (!b) return;
   const id = b.closest('.plan').dataset.id; b.parentElement.querySelectorAll('button').forEach(x => x.disabled = true);
   try { await api.respondPlan(id, b.dataset.a === 'yes'); const m = S.msgs.find(x => x.id === id); if (m) m.plan = { ...m.plan, status: b.dataset.a === 'yes' ? 'accepted' : 'declined' }; renderMsgs(); }
@@ -408,10 +453,10 @@ $('cText').addEventListener('input', autoGrow);
 function upsertMsg(m) {
   if (!S.chat || m.match_id !== S.chat.id) return;
   const i = S.msgs.findIndex(x => x.id === m.id);
-  if (i >= 0) S.msgs[i] = m; else S.msgs.push(m);
+  if (i >= 0) S.msgs[i] = { ...m, reactions: m.reactions || S.msgs[i].reactions }; else S.msgs.push(m);
   renderMsgs(); markSeen(S.chat.id);
 }
-$('cBack').onclick = () => { S.chat = null; renderList(); show('sList'); };
+$('cBack').onclick = () => { closePick(); S.chat = null; renderList(); show('sList'); };
 $('cMenu').onclick = () => openSheet('shChat');
 $('cAv').onclick = $('oView').onclick = () => { closeSheets(); $('vCard').innerHTML = cardHTML(S.chat.other); show('sView'); };
 $('vBack').onclick = () => show('sChat');
@@ -467,7 +512,7 @@ function startLive() {
     const fresh = S.matches.find(m => !before.has(m.id));
     if (fresh && S.screen !== 'sMatch') toast(`¡Nuevo nexo con ${fresh.other.name}!`);
     if (S.chat && !S.matches.some(m => m.id === S.chat.id)) { S.chat = null; show('sList'); toast('Este nexo se ha deshecho'); }
-  });
+  }, r => { if (r && r.message_id && S.chat) applyReaction(r); });
 }
 function stopLive() { if (unsub) { unsub(); unsub = null; } }
 

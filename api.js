@@ -59,7 +59,11 @@
           last: msgs.find(x => x.match_id === m.id) || null
         })).filter(m => m.other);
       },
-      async messages(matchId) { return ok(await sb.from('messages').select('*').eq('match_id', matchId).order('created_at')); },
+      async messages(matchId) { return ok(await sb.from('messages').select('*, reactions(user_id,emoji)').eq('match_id', matchId).order('created_at')); },
+      async react(messageId, emoji) {
+        if (!emoji) ok(await sb.from('reactions').delete().eq('message_id', messageId).eq('user_id', me.id));
+        else ok(await sb.from('reactions').upsert({ message_id: messageId, user_id: me.id, emoji }, { onConflict: 'message_id,user_id' }));
+      },
       async send(matchId, body, plan) {
         return ok(await sb.from('messages').insert({ match_id: matchId, sender: me.id, body, plan: plan ? { ...plan, status: 'pending' } : null }).select().single());
       },
@@ -75,8 +79,9 @@
       async unblock(userId) { ok(await sb.rpc('unblock', { p_user: userId })); },
       async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; },
 
-      subscribe(onMessage, onMatch) {
+      subscribe(onMessage, onMatch, onReact) {
         const ch = sb.channel('nexo-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, p => onReact && onReact(p.eventType === 'DELETE' ? { ...p.old, emoji: null } : p.new))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => onMessage(p.new && p.new.id ? p.new : p.old))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => onMatch())
           .subscribe();
@@ -101,13 +106,15 @@
       ['hugo', 'Hugo', 28, 'Madrid', 'Salamanca', { 'Tenis': 'Iniciación', 'Pádel': 'Iniciación' }, 0, ['Mañanas', 'Noches'], 'Recién llegado a la ciudad. Busco gente para aprender y pasarlo bien.']
     ].map(([id, name, age, city, zone, sports, level, schedules, bio]) => ({ id, name, age, city, zone, sports, level, schedules, bio, gender: { lucia: 'Mujer', carmen: 'Mujer', irene: 'Mujer', sara: 'Mujer' }[id] || 'Hombre', photo_path: null, demo: true, updated_at: new Date().toISOString() }));
 
-    const fresh = () => ({ user: null, accounts: {}, profiles: Object.fromEntries(SEED.map(p => [p.id, p])), swipes: [], matches: [], messages: [], blocks: [] });
+    const fresh = () => ({ user: null, accounts: {}, profiles: Object.fromEntries(SEED.map(p => [p.id, p])), swipes: [], matches: [], messages: [], blocks: [], reactions: [] });
     let db; try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { db = fresh(); }
+    if (!db.reactions) db.reactions = [];
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
     const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
     let listeners = [];
-    const emit = (kind, x) => listeners.forEach(l => kind === 'msg' ? l[0](x) : l[1]());
+    const emit = (kind, x) => listeners.forEach(l => kind === 'msg' ? l[0](x) : kind === 'react' ? l[2] && l[2](x) : l[1]());
+    const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
 
@@ -167,7 +174,12 @@
           return { id: m.id, created_at: m.created_at, other: db.profiles[o], last: ms[ms.length - 1] || null };
         }).filter(m => m.other);
       },
-      async messages(id) { await wait(); return db.messages.filter(m => m.match_id === id); },
+      async messages(id) { await wait(); return db.messages.filter(m => m.match_id === id).map(withRx); },
+      async react(messageId, emoji) {
+        const me = meId(); db.reactions = db.reactions.filter(r => !(r.message_id === messageId && r.user_id === me));
+        if (emoji) db.reactions.push({ message_id: messageId, user_id: me, emoji });
+        save(); emit('react', { message_id: messageId, user_id: me, emoji: emoji || null });
+      },
       async send(matchId, body, plan) {
         const me = meId();
         const msg = { id: uid(), match_id: matchId, sender: me, body, plan: plan ? { ...plan, status: 'pending' } : null, created_at: new Date().toISOString() };
@@ -176,13 +188,14 @@
         const m = db.matches.find(x => x.id === matchId), other = m && (m.user_a === me ? m.user_b : m.user_a);
         if (db.profiles[other]?.demo) setTimeout(() => {
           if (plan) { msg.plan.status = 'accepted'; emit('msg', msg); }
+          const e = plan ? '🔥' : '👍'; db.reactions.push({ message_id: msg.id, user_id: other, emoji: e }); emit('react', { message_id: msg.id, user_id: other, emoji: e });
           const r = { id: uid(), match_id: matchId, sender: other, body: plan ? `¡Hecho! ${plan.sport.toLowerCase()} ${plan.when.toLowerCase()}. ¿Dónde quedamos?` : '¡Hola! Me encanta la idea. ¿Qué día te viene bien?', plan: null, created_at: new Date().toISOString() };
           db.messages.push(r); save(); emit('msg', r);
         }, 1400);
         return msg;
       },
       async respondPlan(id, accept) { const m = db.messages.find(x => x.id === id); if (m?.plan) { m.plan.status = accept ? 'accepted' : 'declined'; save(); emit('msg', m); } },
-      async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); save(); emit('match'); },
+      async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); db.reactions = db.reactions.filter(r => db.messages.some(m => m.id === r.message_id)); save(); emit('match'); },
       async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },
       async report() { await wait(); },
       async myBlocks() { await wait(); return db.blocks.filter(b => b.blocker === meId()).map(b => db.profiles[b.blocked]).filter(Boolean); },
@@ -193,7 +206,7 @@
         db.swipes = db.swipes.filter(s => s.swiper !== me); db.matches = db.matches.filter(m => m.user_a !== me && m.user_b !== me);
         db.user = null; save();
       },
-      subscribe(onMessage, onMatch) { const l = [onMessage, onMatch]; listeners.push(l); return () => { listeners = listeners.filter(x => x !== l); }; }
+      subscribe(onMessage, onMatch, onReact) { const l = [onMessage, onMatch, onReact]; listeners.push(l); return () => { listeners = listeners.filter(x => x !== l); }; }
     };
   }
 
