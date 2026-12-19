@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexo · Guía para ponerla en marcha</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#d9773a;--ink:#2b1b16;--cream:#fff7f1;--line:#efd9c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16.5px/1.6 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--cream);overflow-x:clip}
+header{background:radial-gradient(120% 140% at 50% 30%,#e8924f,#d9773a 45%,#8c6f80);color:#fff;padding:46px 20px 40px}
+header div,main{max-width:860px;margin:auto}
+header b{letter-spacing:.3em;font-size:20px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:12px 0 10px}
+header p{margin:0;max-width:60ch;font-size:17px}
+main{padding:10px 20px 80px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0;position:sticky;top:0;background:var(--cream);z-index:2;border-bottom:1px solid var(--line)}
+nav a{flex:none;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+h2{font-size:26px;line-height:1.15;margin:44px 0 10px;display:flex;gap:12px;align-items:center}
+h2 i{font-style:normal;display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--o);color:#fff;font-size:17px}
+ol,ul{padding-left:22px}li{margin:6px 0}
+.tip{background:#fff3c4;border-radius:14px;padding:14px 16px;margin:14px 0}
+.ok{background:#e3f4e6;border-radius:14px;padding:14px 16px;margin:14px 0}
+code,kbd{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}
+pre{background:#2b1b16;color:#fbe3cf;border-radius:14px;padding:14px;overflow-x:auto;font-size:13.5px;position:relative}
+.cp{position:absolute;top:8px;right:8px;background:#fff;color:#2b1b16;border:0;border-radius:8px;padding:4px 10px;font:700 12px Manrope;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px;background:#fff;border-radius:14px;overflow:hidden}
+th{background:var(--o);color:#fff;text-align:left;padding:10px 12px}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#fdf0e6}
+.big{font-size:20px;font-weight:800;color:var(--o)}
+@media(max-width:600px){table{font-size:13.5px}td,th{padding:8px}}
+</style>
+</head>
+<body>
+<header><div>
+ <b>NEXO</b>
+ <h1>Cómo poner Nexo en internet</h1>
+ <p>Sin saber programar. Unos 30 minutos y 0 €. Sigue los pasos en orden; cada uno te dice qué tienes que ver al terminar.</p>
+</div></header>
+<main>
+<nav>
+ <a href="#idea">La idea</a><a href="#p1">1 Probar</a><a href="#p2">2 Supabase</a><a href="#p3">3 Base de datos</a><a href="#p4">4 Claves</a><a href="#p5">5 Publicar</a><a href="#p6">6 Dirección</a><a href="#p7">7 Emails</a><a href="#lanzar">Antes de lanzar</a><a href="#problemas">Problemas</a>
+</nav>
+
+<h2 id="idea">La idea, para tontos</h2>
+<p>Nexo tiene dos partes, como un restaurante:</p>
+<table>
+<tr><th>Parte</th><th>Qué es</th><th>Dónde vive</th><th>Precio</th></tr>
+<tr><td><b>La sala</b> (la web)</td><td>Lo que ve la gente: pantallas, botones, tarjetas</td><td><b>Netlify</b></td><td>Gratis</td></tr>
+<tr><td><b>La cocina</b> (el servidor)</td><td>Donde se guardan usuarios, fotos, nexos y mensajes</td><td><b>Supabase</b></td><td>Gratis hasta miles de usuarios</td></tr>
+</table>
+<p>Tú solo tienes que <b>abrir la cocina</b> (Supabase), <b>abrir la sala</b> (Netlify) y <b>conectarlas</b> pegando dos claves.</p>
+<div class="tip">🧠 <b>Truco para recordar el orden:</b> «<b>C</b>asa <b>P</b>ara <b>C</b>uatro <b>A</b>migas <b>A</b>tletas» = <b>C</b>rea Supabase · <b>P</b>ega el SQL · <b>C</b>opia las claves · <b>A</b>rrastra a Netlify · <b>A</b>visa a Supabase de tu dirección.</div>
+
+<h3>Qué hay en la carpeta</h3>
+<table>
+<tr><th>Archivo</th><th>Para qué sirve</th><th>¿Lo tocas?</th></tr>
+<tr><td><code>index.html</code>, <code>app.js</code>, <code>api.js</code>, <code>styles.css</code></td><td>La app</td><td>No</td></tr>
+<tr><td><code>config.js</code></td><td>Donde pegas tus 2 claves de Supabase</td><td><b>Sí</b> (paso 4)</td></tr>
+<tr><td><code>supabase/schema.sql</code></td><td>Crea la base de datos y su seguridad</td><td>Solo copiar y pegar (paso 3)</td></tr>
+<tr><td><code>legal.html</code></td><td>Privacidad y condiciones</td><td><b>Sí</b>: rellena lo amarillo antes de lanzar</td></tr>
+<tr><td><code>GUIA.html</code></td><td>Esta guía</td><td>No</td></tr>
+</table>
+
+<h2 id="p1"><i>1</i>Pruébala en tu ordenador (modo demo)</h2>
+<ol>
+<li>Descomprime el .zip.</li>
+<li>Haz doble clic en <code>index.html</code>. Se abre en el navegador.</li>
+<li>Pulsa <b>Crear cuenta</b> con un email inventado, elige deportes, rellena tu perfil y desliza.</li>
+</ol>
+<div class="ok">✅ <b>Lo verás bien si:</b> aparece un recuadro blanco que dice «Modo demo» y puedes hacer nexo con Lucía, chatear y proponerle un plan.</div>
+
+<h2 id="p2"><i>2</i>Crea tu «cocina» en Supabase</h2>
+<ol>
+<li>Entra en <a href="https://supabase.com">supabase.com</a> → <b>Start your project</b> y crea una cuenta (con email o GitHub).</li>
+<li>Pulsa <b>New project</b>. Rellena:
+ <ul><li><b>Name:</b> <code>nexo</code></li>
+ <li><b>Database Password:</b> pulsa «Generate» y <b>guárdala</b> en un sitio seguro (casi nunca la usarás, pero no la pierdas).</li>
+ <li><b>Region:</b> elige <b>Central EU (Frankfurt)</b> o la de Europa más cercana. Importante para cumplir la ley europea de datos.</li></ul></li>
+<li>Pulsa <b>Create new project</b> y espera 1–2 minutos.</li>
+</ol>
+<div class="ok">✅ Verás el panel de tu proyecto con un menú a la izquierda.</div>
+
+<h2 id="p3"><i>3</i>Crea la base de datos (copiar y pegar)</h2>
+<ol>
+<li>En el menú izquierdo, entra en <b>SQL Editor</b>.</li>
+<li>Abre el archivo <code>supabase/schema.sql</code> con el Bloc de notas (Windows) o TextEdit (Mac). Selecciona todo (<kbd>Ctrl</kbd>+<kbd>A</kbd> o <kbd>⌘</kbd>+<kbd>A</kbd>) y cópialo.</li>
+<li>Pégalo en el editor de Supabase y pulsa <b>Run</b> (abajo a la derecha).</li>
+</ol>
+<div class="ok">✅ Abajo sale <b>«Success. No rows returned»</b>. Si sale un aviso de «destructive operation», pulsa que sí: el archivo solo borra reglas antiguas para volver a crearlas.</div>
+<div class="tip">Esto crea: perfiles, likes, nexos, mensajes, planes, bloqueos, denuncias, la carpeta de fotos y todas las reglas de seguridad (nadie puede leer chats ajenos ni ver a quién le has dado like).</div>
+
+<h2 id="p4"><i>4</i>Copia tus 2 claves en <code>config.js</code></h2>
+<ol>
+<li>En Supabase, pulsa <b>Connect</b> (arriba) o ve a <b>Project Settings → API Keys</b> / <b>Data API</b>.</li>
+<li>Copia la <b>Project URL</b> (algo como <code>https://abcdefgh.supabase.co</code>).</li>
+<li>Copia la clave <b>anon public</b> (empieza por <code>eyJ…</code>) o, si tu panel es nuevo, la <b>publishable key</b> (empieza por <code>sb_publishable_…</code>). Cualquiera de las dos vale.</li>
+<li>Abre <code>config.js</code> con el Bloc de notas y pégalas entre las comillas:</li>
+</ol>
+<pre><button class="cp">Copiar</button>window.NEXO_CONFIG = {
+  SUPABASE_URL: "https://abcdefgh.supabase.co",
+  SUPABASE_ANON_KEY: "pega-aquí-tu-clave"
+};</pre>
+<div class="tip">⚠️ Usa <b>solo</b> la clave «anon/publishable». <b>Nunca</b> pegues la que dice <b>service_role</b> o <b>secret</b>: esa da acceso total a todo.</div>
+<div class="ok">✅ Guarda el archivo. Si abres <code>index.html</code>, el recuadro de «Modo demo» ya no aparece.</div>
+
+<h2 id="p5"><i>5</i>Publica la web en Netlify (arrastrar y soltar)</h2>
+<ol>
+<li>Entra en <a href="https://app.netlify.com/drop">app.netlify.com/drop</a> y crea una cuenta gratis (si no, la web se borra a la hora).</li>
+<li><b>Arrastra la carpeta <code>nexo-app</code></b> entera al recuadro.</li>
+<li>En unos segundos te da una dirección tipo <code>https://precious-tarsier-123.netlify.app</code>.</li>
+<li><b>Si ves la etiqueta «private»</b> junto a la dirección, la web solo la ves tú. Para que la vea todo el mundo, pulsa <b>Publish</b> (arriba a la derecha).</li>
+<li><b>Cambiar el nombre es opcional.</b> Netlify cambia a menudo dónde está esa opción: búscala en los ajustes del proyecto. Si la cambias más adelante, actualiza también la dirección en el paso 6.</li>
+</ol>
+<div class="ok">✅ Abres esa dirección en el móvil y ves Nexo.</div>
+
+<h2 id="p6"><i>6</i>Dile a Supabase cuál es tu dirección</h2>
+<p>Sirve para que los enlaces de los emails (confirmar cuenta, cambiar contraseña) lleven a tu web.</p>
+<ol>
+<li>Supabase → <b>Authentication → URL Configuration</b>.</li>
+<li><b>Site URL:</b> pega tu dirección de Netlify (ej. <code>https://nexo-tuapellido.netlify.app</code>).</li>
+<li><b>Redirect URLs → Add URL:</b> pega la misma dirección y guarda.</li>
+</ol>
+<div class="ok">✅ Crea una cuenta real en tu web: te llega un email, pulsas el enlace y vuelves a Nexo ya confirmada.</div>
+
+<h2 id="p7"><i>7</i>Los emails en español</h2>
+<p>Supabase → <b>Authentication → Emails → Templates</b>. Cambia estos dos:</p>
+<p><b>Confirm signup</b> · Asunto: <code>Confirma tu cuenta de Nexo</code></p>
+<pre><button class="cp">Copiar</button>&lt;h2&gt;¡Bienvenida a Nexo!&lt;/h2&gt;
+&lt;p&gt;Pulsa el botón para confirmar tu email y empezar a encontrar gente para hacer deporte.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{{ .ConfirmationURL }}"&gt;Confirmar mi cuenta&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Si no te has registrado en Nexo, ignora este mensaje.&lt;/p&gt;</pre>
+<p><b>Reset password</b> · Asunto: <code>Cambia tu contraseña de Nexo</code></p>
+<pre><button class="cp">Copiar</button>&lt;h2&gt;Cambiar contraseña&lt;/h2&gt;
+&lt;p&gt;Pulsa el botón para elegir una contraseña nueva:&lt;/p&gt;
+&lt;p&gt;&lt;a href="{{ .ConfirmationURL }}"&gt;Elegir contraseña nueva&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Si no lo has pedido tú, ignora este mensaje.&lt;/p&gt;</pre>
+<div class="tip">⚠️ <b>Ojo:</b> el servicio de email gratuito de Supabase solo manda <b>unos pocos emails por hora</b>. Vale para probar, pero no para el lanzamiento. Antes de lanzar, conecta uno propio (gratis hasta ~3.000 emails/mes): crea cuenta en <a href="https://resend.com">Resend</a> o <a href="https://www.brevo.com">Brevo</a> y pon sus datos en <b>Authentication → Emails → SMTP Settings</b>.</div>
+
+<h2 id="lanzar">Antes de lanzarla a desconocidos</h2>
+<table>
+<tr><th>Tarea</th><th>Por qué</th><th>Dónde</th></tr>
+<tr><td>Rellenar lo amarillo de <code>legal.html</code></td><td>Es obligatorio por ley (RGPD) decir quién eres y cómo contactarte</td><td>Bloc de notas → vuelve a arrastrar la carpeta a Netlify</td></tr>
+<tr><td>Email propio (SMTP)</td><td>Si no, la gente no recibe el email de confirmación</td><td>Paso 7</td></tr>
+<tr><td>Probar con 2 cuentas</td><td>Ver un nexo real: una cuenta en el ordenador y otra en el móvil, daos like mutuamente y chatead</td><td>Tu web</td></tr>
+<tr><td>Revisar denuncias</td><td>Eres responsable de la comunidad</td><td>Supabase → <b>Table Editor → reports</b></td></tr>
+<tr><td>Expulsar a alguien</td><td>Si incumple las normas</td><td>Supabase → <b>Authentication → Users</b> → ⋯ → <b>Delete user</b> (borra todo lo suyo)</td></tr>
+<tr><td>Dominio propio (opcional)</td><td><code>nexo.es</code> queda más profesional</td><td>Netlify → <b>Domain management</b> (~10–15 €/año)</td></tr>
+</table>
+
+<h3>Cuánto cuesta</h3>
+<table>
+<tr><th>Servicio</th><th>Plan gratis</th><th>Cuándo pagar</th></tr>
+<tr><td>Supabase</td><td>Hasta 50.000 usuarios activos al mes, 500 MB de datos y 1 GB de fotos (unas 5.000 fotos)</td><td>Plan Pro (~25 $/mes) cuando te acerques a esos límites. Además, el plan gratis <b>se pausa si pasa una semana sin que nadie la use</b>: se reactiva desde el panel.</td></tr>
+<tr><td>Netlify</td><td>Sobra para empezar</td><td>Solo con muchísimo tráfico</td></tr>
+</table>
+
+<h3>Para cambiar algo de la web</h3>
+<p>Editas los archivos → Netlify → tu sitio → <b>Deploys</b> → arrastras la carpeta otra vez. Tarda segundos. Los usuarios y mensajes <b>no se pierden</b>, porque viven en Supabase.</p>
+
+<h2 id="problemas">Si algo falla</h2>
+<table>
+<tr><th>Lo que ves</th><th>Qué pasa</th><th>Solución</th></tr>
+<tr><td>Sigue saliendo «Modo demo» en la web publicada</td><td><code>config.js</code> vacío o sin guardar</td><td>Repasa el paso 4 y vuelve a arrastrar la carpeta</td></tr>
+<tr><td>«Aún no has confirmado tu email»</td><td>No pulsaste el enlace del email</td><td>Mira en spam. Si no llega, es el límite de emails (paso 7)</td></tr>
+<tr><td>El enlace del email lleva a «localhost»</td><td>Falta el paso 6</td><td>Pon tu dirección en Site URL</td></tr>
+<tr><td>Error al guardar perfil o subir foto</td><td>El SQL no se ejecutó entero</td><td>Repite el paso 3 (se puede repetir sin problema)</td></tr>
+<tr><td>No salen perfiles</td><td>Aún no hay más usuarios</td><td>Normal al principio: invita a amigos para que se registren</td></tr>
+<tr><td>Los mensajes no llegan al momento</td><td>Tiempo real desactivado</td><td>Repite el paso 3. Si sigue igual: <b>Database → Publications → supabase_realtime</b> y activa <code>messages</code> y <code>matches</code></td></tr>
+<tr><td>Proyecto «paused»</td><td>Una semana sin uso (plan gratis)</td><td>Supabase → tu proyecto → <b>Restore</b></td></tr>
+</table>
+</main>
+<script>
+{ document.querySelectorAll('.cp').forEach(b => b.onclick = async () => {
+  const t = b.parentElement.textContent.replace(/^Copiar/, '');
+  try { await navigator.clipboard.writeText(t); b.textContent = '¡Copiado!'; } catch (e) { b.textContent = 'Selecciona y copia'; }
+  setTimeout(() => b.textContent = 'Copiar', 1800);
+}); }
+</script>
+</body>
+</html>

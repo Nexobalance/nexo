@@ -1,0 +1,431 @@
+// =============================================================
+//  NEXO · lógica de la app
+// =============================================================
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const SPORTS = [
+  ['Ciclismo', 47, 20, 74], ['Running', 24, 30, 84], ['Escalada', 76, 28, 76], ['Pádel', 48, 48, 100], ['Yoga', 16, 52, 62],
+  ['Fútbol', 80, 52, 70], ['Tenis', 32, 71, 70], ['Surf', 63, 71, 76], ['Trekking', 14, 86, 60], ['Natación', 84, 88, 58]];
+const HINT = { 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
+const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
+const SCHED = ['Mañanas', 'Tardes entre semana', 'Noches', 'Fines de semana'];
+const WHEN = ['Hoy', 'Mañana', 'Este finde', 'Próxima semana'];
+
+const S = { user: null, me: null, sel: [], draftPhoto: null, pool: [], filter: { city: false, common: false, lvl: [0, 1, 2] }, matches: [], chat: null, msgs: [], unread: new Set(), back: null, busy: false };
+try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) || {}); } catch (e) {}
+
+// ---------- utilidades de pantalla ----------
+const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe'];
+const TABBED = ['sDisc', 'sList', 'sMe'];
+function show(id) {
+  SCREENS.forEach(s => $(s).hidden = s !== id);
+  $('tabbar').hidden = !TABBED.includes(id);
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+  S.screen = id;
+  $('phone').scrollTop = 0; $(id).scrollTop = 0;
+}
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
+function openSheet(id) { closeSheets(); $(id).classList.add('show'); $('shade').classList.add('show'); }
+function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show')); $('shade').classList.remove('show'); }
+$('shade').onclick = closeSheets;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+function confirmBox(title, text, yes) {
+  return new Promise(r => {
+    $('cfT').textContent = title; $('cfP').textContent = text; $('cfYes').textContent = yes;
+    openSheet('shConfirm');
+    $('cfYes').onclick = () => { closeSheets(); r(true); };
+    $('cfNo').onclick = () => { closeSheets(); r(false); };
+  });
+}
+function chips(el, items, on, multi) {
+  $(el).innerHTML = items.map((t, i) => `<button type="button" class="chip${on.includes(i) ? ' on' : ''}" data-i="${i}" aria-pressed="${on.includes(i)}">${esc(t)}</button>`).join('');
+  $(el).onclick = e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (!multi) $(el).querySelectorAll('.chip').forEach(c => { c.classList.remove('on'); c.setAttribute('aria-pressed', false); });
+    b.classList.toggle('on', multi ? undefined : true); b.setAttribute('aria-pressed', b.classList.contains('on'));
+  };
+}
+const picked = el => [...$(el).querySelectorAll('.chip.on')].map(c => +c.dataset.i);
+const errText = e => {
+  const m = (e && (e.message || e.error_description)) || 'Algo ha fallado. Inténtalo de nuevo.';
+  if (/Invalid login/i.test(m)) return 'Email o contraseña incorrectos.';
+  if (/Email not confirmed/i.test(m)) return 'Aún no has confirmado tu email. Revisa tu bandeja de entrada (y el spam).';
+  if (/already registered/i.test(m)) return 'Ya existe una cuenta con ese email. Prueba a entrar.';
+  if (/rate limit/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+  if (/Password should/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+  return m;
+};
+const initial = p => esc((p?.name || '?').trim()[0]?.toUpperCase() || '?');
+function avatar(el, p) {
+  const url = p && api.photoUrl(p.photo_path);
+  el.innerHTML = url ? `<img alt="" src="${esc(url)}">` : initial(p);
+}
+const timeTxt = iso => { const d = new Date(iso), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
+
+// ---------- compatibilidad ----------
+function compat(p) {
+  const mine = Object.keys(S.me?.sports || {}), theirs = Object.keys(p.sports || {});
+  const com = theirs.filter(s => mine.includes(s));
+  const sc = com.length >= 2 ? 10 : com.length === 1 ? 8 : 3;
+  const nv = 10 - 3 * Math.abs((S.me?.level ?? 1) - (p.level ?? 1));
+  const sh = (p.schedules || []).filter(s => (S.me?.schedules || []).includes(s));
+  const hr = sh.length >= 2 ? 10 : sh.length === 1 ? 8 : 4;
+  const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase() && (a || '').trim();
+  const zn = same(p.city, S.me?.city) ? (same(p.zone, S.me?.zone) ? 10 : 9) : 4;
+  return { com, sh, sc, nv, hr, zn, t: Math.round((sc * 1.4 + nv + hr + zn * .6) / 40 * 100) };
+}
+
+// ---------- arranque y sesión ----------
+async function boot() {
+  if (api.mode === 'demo') $('demoBanner').hidden = false;
+  if (location.hash.includes('type=recovery')) { show('sReset'); return; }
+  try { S.user = await api.getUser(); } catch (e) { S.user = null; }
+  await afterLogin();
+}
+api.onAuth((ev, user) => {
+  if (ev === 'PASSWORD_RECOVERY') { show('sReset'); return; }
+  if (ev === 'SIGNED_OUT') { S.user = null; S.me = null; stopLive(); show('sAuth'); }
+});
+async function afterLogin() {
+  if (!S.user) { show('sAuth'); return; }
+  show('sLoad');
+  try { S.me = await api.getMyProfile(); } catch (e) { toast(errText(e)); S.me = null; }
+  if (!S.me) { S.sel = []; S.onboarding = true; renderBubbles(); show('sSports'); return; }
+  S.onboarding = false;
+  startLive(); loadMatches(); loadDeck(); show('sDisc');
+}
+
+// ---------- entrar / registro ----------
+let mode = 'in';
+function setMode(m) {
+  mode = m; $('tabIn').classList.toggle('on', m === 'in'); $('tabUp').classList.toggle('on', m === 'up');
+  $('aTermsRow').hidden = m === 'in'; $('aBtn').textContent = m === 'in' ? 'Entrar' : 'Crear cuenta';
+  $('aPass').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('aErr').textContent = '';
+}
+$('tabIn').onclick = () => setMode('in'); $('tabUp').onclick = () => setMode('up');
+$('authForm').onsubmit = async e => {
+  e.preventDefault(); $('aErr').textContent = '';
+  const email = $('aEmail').value.trim(), pass = $('aPass').value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) return $('aErr').textContent = 'Escribe un email válido.';
+  if (pass.length < 6) return $('aErr').textContent = 'La contraseña debe tener al menos 6 caracteres.';
+  if (mode === 'up' && !$('aTerms').checked) return $('aErr').textContent = 'Tienes que confirmar que tienes 18 años o más y aceptar las condiciones.';
+  $('aBtn').disabled = true;
+  try {
+    if (mode === 'up') {
+      const r = await api.signUp(email, pass);
+      if (r.needsConfirm) { $('aErr').textContent = ''; toast('Te hemos enviado un email para confirmar tu cuenta.'); setMode('in'); $('aErr').textContent = 'Revisa tu email y pulsa el enlace de confirmación. Después, entra aquí.'; return; }
+    } else await api.signIn(email, pass);
+    S.user = await api.getUser(); $('aPass').value = ''; await afterLogin();
+  } catch (err) { $('aErr').textContent = errText(err); }
+  finally { $('aBtn').disabled = false; }
+};
+$('aForgot').onclick = async () => {
+  const email = $('aEmail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('aErr').textContent = 'Escribe primero tu email arriba y vuelve a pulsar aquí.'; return; }
+  try { await api.resetPassword(email); $('aErr').textContent = ''; toast('Si existe una cuenta, te llegará un email para cambiar la contraseña.'); }
+  catch (err) { $('aErr').textContent = errText(err); }
+};
+$('resetForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await api.setPassword($('rPass').value); history.replaceState(null, '', location.pathname); toast('Contraseña cambiada'); S.user = await api.getUser(); await afterLogin(); }
+  catch (err) { $('rErr').textContent = errText(err); }
+};
+
+// ---------- deportes ----------
+function renderBubbles() {
+  $('bubbles').innerHTML = SPORTS.map(([n, x, y, s]) => `<button type="button" class="bub${S.sel.includes(n) ? ' on' : ''}" data-n="${n}" aria-pressed="${S.sel.includes(n)}" style="left:${x}%;top:${y}%;width:${s * .85}px;height:${s * .85}px;font-size:${s > 80 ? 16 : 13}px">${n}</button>`).join('');
+  const k = S.sel.length;
+  $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno';
+  $('spNext').disabled = !k;
+  $('spBack').style.visibility = S.onboarding ? 'hidden' : 'visible';
+}
+$('bubbles').onclick = e => { const b = e.target.closest('.bub'); if (!b) return; const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; renderBubbles(); };
+$('spBack').onclick = () => show('sMe');
+$('spNext').onclick = () => openEdit();
+
+// ---------- formulario de perfil ----------
+function openEdit() {
+  const p = S.me || {};
+  $('edTitle').textContent = S.me ? 'Editar perfil' : 'Tu perfil';
+  $('edName').value = p.name || ''; $('edAge').value = p.age || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; $('edBio').value = p.bio || '';
+  chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
+  const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
+  $('edSports').innerHTML = sports.map((s, i) => `<label class="field"><span>${esc(s)} · tu nivel o estilo</span><input class="in" id="edSp${i}" data-s="${esc(s)}" maxlength="30" placeholder="${esc(HINT[s] || '')}" value="${esc(p.sports?.[s] || '')}"></label>`).join('');
+  S.draftPhoto = null; showPick(p.photo_path ? api.photoUrl(p.photo_path) : '');
+  $('edErr').textContent = '';
+  show('sEdit');
+}
+function showPick(url) { $('edPick').querySelector('img')?.remove(); $('edPickTxt').hidden = !!url; if (url) { const i = new Image(); i.alt = ''; i.src = url; $('edPick').prepend(i); } }
+$('edBack').onclick = () => S.me ? show('sMe') : show('sSports');
+$('edPhoto').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { S.draftPhoto = await shrink(f); showPick(URL.createObjectURL(S.draftPhoto)); }
+  catch (err) { $('edErr').textContent = 'No se ha podido leer esa imagen. Prueba con otra (JPG o PNG).'; }
+  e.target.value = '';
+};
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('img')), 'image/jpeg', .85);
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+$('edForm').onsubmit = async e => {
+  e.preventDefault(); $('edErr').textContent = '';
+  const name = $('edName').value.trim(), age = +$('edAge').value, city = $('edCity').value.trim();
+  if (!name) return $('edErr').textContent = 'Escribe tu nombre.';
+  if (!(age >= 18 && age <= 99)) return $('edErr').textContent = 'Nexo es solo para mayores de 18 años.';
+  if (!city) return $('edErr').textContent = 'Escribe tu ciudad para encontrar gente cerca.';
+  const sports = {}; $('edSports').querySelectorAll('input').forEach(i => sports[i.dataset.s] = i.value.trim() || 'Me apunto');
+  if (!Object.keys(sports).length) return $('edErr').textContent = 'Elige al menos un deporte.';
+  $('edSave').disabled = true;
+  try {
+    let photo_path = S.me?.photo_path || null;
+    if (S.draftPhoto) { const old = photo_path; photo_path = await api.uploadPhoto(S.draftPhoto); if (old && old !== photo_path) api.deletePhoto(old).catch(() => {}); }
+    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path });
+    S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
+    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); }
+    loadDeck(); renderMe(); show(S.screen === 'sEdit' && !S.onboarding ? 'sDisc' : 'sDisc');
+  } catch (err) { $('edErr').textContent = errText(err); }
+  finally { $('edSave').disabled = false; }
+};
+
+// ---------- descubrir ----------
+async function loadDeck() {
+  $('deck').innerHTML = '<div class="empty"><div class="spin"></div></div>';
+  try { S.pool = await api.discover(); } catch (e) { S.pool = []; toast(errText(e)); }
+  renderDeck();
+}
+function visible() {
+  return S.pool.filter(p => {
+    const c = compat(p);
+    if (S.filter.city && c.zn < 9) return false;
+    if (S.filter.common && !c.com.length) return false;
+    return S.filter.lvl.includes(p.level ?? 1);
+  }).sort((a, b) => compat(b).t - compat(a).t);
+}
+function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#f0c7a8"/><circle cx="100" cy="98" r="38" fill="rgba(255,255,255,.55)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(255,255,255,.55)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="40" fill="#d08d62">${initial(p)}</text></svg>`; }
+function cardHTML(p, cls = '') {
+  const c = compat(p);
+  return `<article class="card ${cls}" data-id="${esc(p.id)}">
+   <div class="photo">${face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
+    <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
+   <div class="name">${esc(p.name)}, ${esc(p.age)}</div>
+   <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
+   <div class="tags">${Object.entries(p.sports || {}).map(([k, v]) => `<span class="tag">${esc(k)} · ${esc(v)}</span>`).join('')}</div>
+   <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
+   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</article>`;
+}
+function renderDeck() {
+  const list = visible(), d = $('deck');
+  $('acts').style.visibility = list.length ? 'visible' : 'hidden';
+  if (!list.length) {
+    const filtered = S.pool.length > 0;
+    d.innerHTML = `<div class="empty"><b>${filtered ? 'Nadie más con estos filtros' : 'Has visto a todo el mundo'}</b><span style="font-size:14px">${filtered ? 'Prueba a quitar algún filtro.' : 'Vuelve más tarde: cada día se une gente nueva.'}</span><button class="btn" style="padding:0 18px;width:auto" id="dRetry">${filtered ? 'Quitar filtros' : 'Actualizar'}</button></div>`;
+    $('dRetry').onclick = () => { if (filtered) { S.filter = { city: false, common: false, lvl: [0, 1, 2] }; saveFilter(); renderDeck(); } else loadDeck(); };
+    return;
+  }
+  d.innerHTML = list.slice(0, 2).reverse().map((p, i, a) => cardHTML(p, i === a.length - 1 ? '' : 'back')).join('');
+    drag(d.lastElementChild);
+}
+function drag(c) {
+  let x0 = null, dx = 0;
+  c.onpointerdown = e => { x0 = e.clientX; dx = 0; c.classList.add('drag'); c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (x0 === null) return; dx = e.clientX - x0; c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`; c.querySelector('.y').style.opacity = Math.max(0, dx / 90); c.querySelector('.n').style.opacity = Math.max(0, -dx / 90); };
+  c.onpointerup = c.onpointercancel = () => {
+    if (x0 === null) return; x0 = null; c.classList.remove('drag');
+    if (dx > 90) swipe(true); else if (dx < -90) swipe(false);
+    else { c.style.transform = ''; c.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); }
+  };
+}
+async function swipe(yes, sup) {
+  if (S.busy) return;
+  const c = $('deck').lastElementChild; if (!c?.dataset.id) return;
+  const p = S.pool.find(x => x.id === c.dataset.id); if (!p) return;
+  S.busy = true;
+  c.style.transform = `translateX(${yes ? 520 : -520}px) rotate(${yes ? 24 : -24}deg)`; c.style.opacity = 0;
+  $('deck').querySelector('.back')?.classList.add('next');
+  try {
+    const mid = await api.swipe(p.id, yes, sup);
+    S.pool = S.pool.filter(x => x.id !== p.id);
+    if (mid) { await loadMatches(); showMatch(p, mid); }
+    else { if (yes) toast(sup ? `Súper nexo enviado a ${p.name}` : `Te avisamos si ${p.name} también quiere`); renderDeck(); }
+  } catch (e) { toast(errText(e)); renderDeck(); }
+  finally { S.busy = false; }
+}
+$('dYes').onclick = () => swipe(true); $('dNo').onclick = () => swipe(false); $('dSuper').onclick = () => swipe(true, true);
+addEventListener('keydown', e => { if (S.screen !== 'sDisc' || e.target.closest('input,textarea') || document.querySelector('.sheet.show')) return; if (e.key === 'ArrowRight') swipe(true); if (e.key === 'ArrowLeft') swipe(false); });
+
+// filtros
+function saveFilter() { try { localStorage.setItem('nexo-filter', JSON.stringify(S.filter)); } catch (e) {} }
+$('dFilter').onclick = () => { $('fCity').checked = S.filter.city; $('fCommon').checked = S.filter.common; chips('fLvl', LV, S.filter.lvl, true); openSheet('shFilter'); };
+$('fApply').onclick = () => { S.filter = { city: $('fCity').checked, common: $('fCommon').checked, lvl: picked('fLvl').length ? picked('fLvl') : [0, 1, 2] }; saveFilter(); closeSheets(); renderDeck(); toast('Filtros aplicados'); };
+
+// ---------- nuevo nexo ----------
+function showMatch(p, mid) {
+  const c = compat(p); S.matchShown = { p, mid };
+  $('mTitle').textContent = `¡Nuevo nexo con ${p.name}!`;
+  avatar($('mMe'), S.me); avatar($('mOther'), p); $('mPct').textContent = c.t + '%';
+  const sp = Object.entries(p.sports || {}).map(([k, v]) => `${k.toLowerCase()} (${v})`).join(' y ');
+  const rows = [
+    ['Deportes en común', c.sc, c.com.length ? `${c.com.join(' y ')}. ${p.name} hace ${sp}.` : `Aún no compartís deporte, pero ${p.name} hace ${sp}. ¡Buena excusa para probar!`],
+    ['Nivel', c.nv, `${p.name} tiene nivel ${LV[p.level ?? 1].toLowerCase()} y tú ${LV[S.me.level ?? 1].toLowerCase()}.`],
+    ['Horarios', c.hr, c.sh.length ? `Coincidís en: ${c.sh.join(', ').toLowerCase()}.` : `Sus horarios: ${(p.schedules || []).join(', ').toLowerCase() || 'sin indicar'}.`],
+    ['Zona', c.zn, c.zn >= 9 ? `Los dos estáis en ${p.city}${c.zn === 10 ? ', en la misma zona' : ''}.` : `${p.name} está en ${p.city}.`]];
+  $('mBd').innerHTML = rows.map(([t, v, d], i) => `<div class="rowb${i ? '' : ' open'}"><button type="button" aria-expanded="${!i}">${t}<span>${v} <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="bar"><i style="width:0" data-w="${v * 10}"></i></div><p>${esc(d)}</p></div>`).join('');
+  show('sMatch'); setTimeout(() => $('mBd').querySelectorAll('i').forEach(i => i.style.width = i.dataset.w + '%'), 60);
+}
+$('mBd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = b.parentElement; r.classList.toggle('open'); b.setAttribute('aria-expanded', r.classList.contains('open')); };
+$('mKeep').onclick = $('mClose').onclick = () => { renderDeck(); show('sDisc'); };
+$('mPlan').onclick = () => { const m = S.matches.find(x => x.id === S.matchShown.mid); if (m) { openChat(m); openPlan(); } };
+
+// ---------- lista de nexos ----------
+async function loadMatches() {
+  try { S.matches = await api.myMatches(); } catch (e) { toast(errText(e)); }
+  renderList();
+}
+function renderList() {
+  const seen = JSON.parse(localStorage.getItem('nexo-seen') || '{}');
+  S.unread = new Set(S.matches.filter(m => m.last ? (m.last.sender !== S.user?.id && m.last.created_at > (seen[m.id] || '')) : !seen[m.id]).map(m => m.id));
+  $('dot').textContent = S.unread.size || '';
+  $('list').innerHTML = S.matches.length ? S.matches.map(m => {
+    const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + l.body;
+    return `<button class="li" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${S.unread.has(m.id) ? ' ·' : ''}</b><small>${compat(m.other).t}% · ${esc(txt)}</small></div></button>`;
+  }).join('') : '<p class="sub" style="margin-top:30px">Aún no tienes nexos.<br>Desliza a la derecha a quien te encaje.</p>';
+  $('list').querySelectorAll('.li').forEach(b => avatar(b.querySelector('.av'), S.matches.find(m => m.id === b.dataset.id).other));
+}
+$('list').onclick = e => { const b = e.target.closest('.li'); if (b) openChat(S.matches.find(m => m.id === b.dataset.id)); };
+function markSeen(id) { try { const s = JSON.parse(localStorage.getItem('nexo-seen') || '{}'); s[id] = new Date().toISOString(); localStorage.setItem('nexo-seen', JSON.stringify(s)); } catch (e) {} }
+
+// ---------- chat ----------
+async function openChat(m) {
+  S.chat = m; S.msgs = []; $('cName').textContent = m.other.name; avatar($('cAv'), m.other);
+  $('msgs').innerHTML = '<div class="spin"></div>'; show('sChat');
+  try { S.msgs = await api.messages(m.id); } catch (e) { toast(errText(e)); }
+  renderMsgs(); markSeen(m.id); renderList();
+}
+function msgHTML(x) {
+  const mine = x.sender === S.user.id;
+  if (x.plan) {
+    const st = x.plan.status, lab = st === 'accepted' ? '<span class="st ok">Aceptado</span>' : st === 'declined' ? '<span class="st no">Rechazado</span>' : mine ? '<span class="st">Esperando respuesta</span>' : '';
+    return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${!mine && st === 'pending' ? '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>' : ''}</div>`;
+  }
+  return `<div class="msg ${mine ? 'me' : 'them'}">${esc(x.body)}<time>${timeTxt(x.created_at)}</time></div>`;
+}
+function renderMsgs() {
+  $('msgs').innerHTML = S.msgs.length ? S.msgs.map(msgHTML).join('') : `<p class="sub" style="margin:auto">Tenéis un ${compat(S.chat.other).t}% de compatibilidad.<br>Rompe el hielo o propón un plan.</p>`;
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+$('msgs').onclick = async e => {
+  const b = e.target.closest('.pb button'); if (!b) return;
+  const id = b.closest('.plan').dataset.id; b.parentElement.querySelectorAll('button').forEach(x => x.disabled = true);
+  try { await api.respondPlan(id, b.dataset.a === 'yes'); const m = S.msgs.find(x => x.id === id); if (m) m.plan = { ...m.plan, status: b.dataset.a === 'yes' ? 'accepted' : 'declined' }; renderMsgs(); }
+  catch (err) { toast(errText(err)); renderMsgs(); }
+};
+$('cForm').onsubmit = async e => {
+  e.preventDefault(); const t = $('cText').value.trim(); if (!t) return;
+  $('cText').value = ''; autoGrow();
+  try { const m = await api.send(S.chat.id, t); upsertMsg(m); }
+  catch (err) { $('cText').value = t; toast(errText(err)); }
+};
+$('cText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('cForm').requestSubmit(); } });
+function autoGrow() { const t = $('cText'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
+$('cText').addEventListener('input', autoGrow);
+function upsertMsg(m) {
+  if (!S.chat || m.match_id !== S.chat.id) return;
+  const i = S.msgs.findIndex(x => x.id === m.id);
+  if (i >= 0) S.msgs[i] = m; else S.msgs.push(m);
+  renderMsgs(); markSeen(S.chat.id);
+}
+$('cBack').onclick = () => { S.chat = null; renderList(); show('sList'); };
+$('cMenu').onclick = () => openSheet('shChat');
+$('cAv').onclick = $('oView').onclick = () => { closeSheets(); $('vCard').innerHTML = cardHTML(S.chat.other); show('sView'); };
+$('vBack').onclick = () => show('sChat');
+$('oUnmatch').onclick = async () => {
+  if (!await confirmBox(`¿Deshacer el nexo con ${S.chat.other.name}?`, 'Desaparecerá la conversación para los dos.', 'Deshacer nexo')) return;
+  try { await api.unmatch(S.chat.id); toast('Nexo deshecho'); S.chat = null; await loadMatches(); show('sList'); } catch (e) { toast(errText(e)); }
+};
+$('oBlock').onclick = async () => {
+  if (!await confirmBox(`¿Bloquear a ${S.chat.other.name}?`, 'No volveréis a veros en Nexo ni podrá escribirte.', 'Bloquear')) return;
+  await doBlock(S.chat.other.id);
+};
+async function doBlock(id) {
+  try { await api.block(id); const m = S.matches.find(x => x.other.id === id); if (m) await api.unmatch(m.id).catch(() => {}); toast('Persona bloqueada'); S.chat = null; await loadMatches(); show('sList'); }
+  catch (e) { toast(errText(e)); }
+}
+$('oReport').onclick = () => { $('rpText').value = ''; openSheet('shReport'); };
+$('rpSend').onclick = async () => {
+  const t = $('rpText').value.trim(); if (!t) { toast('Cuéntanos brevemente qué ha pasado'); return; }
+  try { await api.report(S.chat.other.id, t); closeSheets(); toast('Gracias. Revisaremos la denuncia.'); if ($('rpBlock').checked) await doBlock(S.chat.other.id); }
+  catch (e) { toast(errText(e)); }
+};
+
+// ---------- proponer plan ----------
+function openPlan() {
+  const o = S.chat.other, sp = Object.keys(o.sports || {}), com = compat(o).com;
+  const list = [...new Set([...com, ...sp])];
+  $('pTitle').textContent = `Proponer plan a ${o.name}`;
+  chips('pSport', list, [0]); chips('pWhen', WHEN, [0]);
+  $('pMsg').value = `¿Te apetece ${(list[0] || 'quedar').toLowerCase()}?`;
+  openSheet('shPlan');
+}
+$('cPlan').onclick = openPlan;
+$('pSend').onclick = async () => {
+  const sp = [...$('pSport').querySelectorAll('.chip')], s = sp[picked('pSport')[0] ?? 0]?.textContent || 'Deporte', w = WHEN[picked('pWhen')[0] ?? 0];
+  $('pSend').disabled = true;
+  try { const m = await api.send(S.chat.id, $('pMsg').value.trim(), { sport: s, when: w }); closeSheets(); if (S.screen !== 'sChat') show('sChat'); upsertMsg(m); toast(`Plan enviado a ${S.chat.other.name}`); }
+  catch (e) { toast(errText(e)); }
+  finally { $('pSend').disabled = false; }
+};
+
+// ---------- tiempo real ----------
+let unsub = null;
+function startLive() {
+  stopLive();
+  unsub = api.subscribe(m => {
+    if (!m || !m.match_id) return;
+    if (S.chat && m.match_id === S.chat.id) upsertMsg(m);
+    const mt = S.matches.find(x => x.id === m.match_id);
+    if (mt) { mt.last = m; renderList(); if (m.sender !== S.user.id && S.screen !== 'sChat') toast(`Nuevo mensaje de ${mt.other.name}`); }
+    else loadMatches();
+  }, async () => {
+    const before = new Set(S.matches.map(m => m.id)); await loadMatches();
+    const fresh = S.matches.find(m => !before.has(m.id));
+    if (fresh && S.screen !== 'sMatch') toast(`¡Nuevo nexo con ${fresh.other.name}!`);
+    if (S.chat && !S.matches.some(m => m.id === S.chat.id)) { S.chat = null; show('sList'); toast('Este nexo se ha deshecho'); }
+  });
+}
+function stopLive() { if (unsub) { unsub(); unsub = null; } }
+
+// ---------- mi perfil ----------
+function renderMe() {
+  const p = S.me; if (!p) return;
+  avatar($('meAv'), p); $('meName').textContent = `${p.name}, ${p.age}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
+  $('meTags').innerHTML = Object.entries(p.sports || {}).map(([k, v]) => `<span class="tag">${esc(k)} · ${esc(v)}</span>`).join('');
+  $('meBio').textContent = p.bio || '';
+}
+$('meEdit').onclick = () => { S.sel = []; openEdit(); };
+$('meSports').onclick = () => { S.sel = Object.keys(S.me.sports || {}); renderBubbles(); show('sSports'); };
+$('meOut').onclick = async () => { await api.signOut(); S.user = null; S.me = null; stopLive(); show('sAuth'); };
+$('meDel').onclick = async () => {
+  if (!await confirmBox('¿Borrar tu cuenta?', 'Se borrarán tu perfil, tus fotos, tus nexos y tus mensajes. No se puede deshacer.', 'Borrar para siempre')) return;
+  try { await api.deleteAccount(); S.user = null; S.me = null; stopLive(); toast('Cuenta borrada'); show('sAuth'); } catch (e) { toast(errText(e)); }
+};
+
+// ---------- barra inferior ----------
+$('tabbar').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck();
+  show(t);
+};
+
+boot();
+}

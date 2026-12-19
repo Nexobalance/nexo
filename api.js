@@ -1,0 +1,192 @@
+// =============================================================
+//  NEXO · capa de datos
+//  Dos motores con las mismas funciones:
+//   - supabaseApi: la app real (usuarios, fotos, chat en tiempo real)
+//   - demoApi:     modo demo, todo en el navegador, con perfiles de ejemplo
+// =============================================================
+(function () {
+  const cfg = window.NEXO_CONFIG || {};
+  const real = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase;
+
+  // ---------------------------------------------------------------
+  //  SUPABASE
+  // ---------------------------------------------------------------
+  function supabaseApi() {
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    let me = null;
+    const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+    return {
+      mode: 'supabase',
+      async getUser() { const { data } = await sb.auth.getSession(); me = data.session?.user || null; return me; },
+      onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => { me = s?.user || null; cb(ev, me); }); },
+      async signUp(email, password) {
+        const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }));
+        me = d.session?.user || null;
+        return { needsConfirm: !d.session };
+      },
+      async signIn(email, password) { const d = ok(await sb.auth.signInWithPassword({ email, password })); me = d.user; return me; },
+      async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+      async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
+      async signOut() { await sb.auth.signOut(); me = null; },
+
+      async getMyProfile() { return ok(await sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); },
+      async saveProfile(p) {
+        const row = { ...p, id: me.id, updated_at: new Date().toISOString() };
+        return ok(await sb.from('profiles').upsert(row).select().single());
+      },
+      async uploadPhoto(blob) {
+        const path = `${me.id}/${Date.now()}.jpg`;
+        ok(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+        return path;
+      },
+      async deletePhoto(path) { if (path) await sb.storage.from('photos').remove([path]); },
+      photoUrl(path) { return path ? sb.storage.from('photos').getPublicUrl(path).data.publicUrl : ''; },
+
+      async discover() { return ok(await sb.rpc('discover')); },
+      async swipe(target, liked, sup) { return ok(await sb.rpc('swipe', { p_target: target, p_liked: liked, p_super: !!sup })); },
+
+      async myMatches() {
+        const ms = ok(await sb.from('matches').select('*').order('created_at', { ascending: false }));
+        if (!ms.length) return [];
+        const others = ms.map(m => m.user_a === me.id ? m.user_b : m.user_a);
+        const ps = ok(await sb.from('profiles').select('*').in('id', others));
+        const msgs = ok(await sb.from('messages').select('*').in('match_id', ms.map(m => m.id)).order('created_at', { ascending: false }).limit(500));
+        return ms.map((m, i) => ({
+          id: m.id, created_at: m.created_at,
+          other: ps.find(p => p.id === others[i]),
+          last: msgs.find(x => x.match_id === m.id) || null
+        })).filter(m => m.other);
+      },
+      async messages(matchId) { return ok(await sb.from('messages').select('*').eq('match_id', matchId).order('created_at')); },
+      async send(matchId, body, plan) {
+        return ok(await sb.from('messages').insert({ match_id: matchId, sender: me.id, body, plan: plan ? { ...plan, status: 'pending' } : null }).select().single());
+      },
+      async respondPlan(id, accept) { ok(await sb.rpc('respond_plan', { p_message: id, p_accept: accept })); },
+      async unmatch(id) { ok(await sb.rpc('unmatch', { p_match: id })); },
+      async block(userId) { ok(await sb.from('blocks').insert({ blocker: me.id, blocked: userId })); },
+      async report(userId, reason) { ok(await sb.from('reports').insert({ reporter: me.id, reported: userId, reason })); },
+      async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; },
+
+      subscribe(onMessage, onMatch) {
+        const ch = sb.channel('nexo-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => onMessage(p.new && p.new.id ? p.new : p.old))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => onMatch())
+          .subscribe();
+        return () => sb.removeChannel(ch);
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------
+  //  DEMO (sin servidor)
+  // ---------------------------------------------------------------
+  function demoApi() {
+    const KEY = 'nexo-demo-v1';
+    const SEED = [
+      ['lucia', 'Lucía', 29, 'Madrid', 'Chamberí', { 'Pádel': 'Intermedio', 'Running': '10K' }, 1, ['Tardes entre semana', 'Fines de semana'], 'Busco pareja de pádel para los jueves y alguien con quien correr los domingos.'],
+      ['alvaro', 'Álvaro', 33, 'Madrid', 'Arganzuela', { 'Escalada': '6b', 'Trekking': 'Montaña' }, 2, ['Fines de semana'], 'Bloque entre semana y vía los sábados. Me falta cordada fija.'],
+      ['carmen', 'Carmen', 27, 'Madrid', 'Retiro', { 'Yoga': 'Vinyasa', 'Running': '5K' }, 0, ['Mañanas'], 'Empezando a correr. Me motiva hacerlo acompañada a primera hora.'],
+      ['diego', 'Diego', 31, 'Madrid', 'Tetuán', { 'Pádel': 'Avanzado', 'Tenis': 'Intermedio' }, 2, ['Tardes entre semana'], 'Juego en liga los martes. Busco gente para pachangas exigentes.'],
+      ['irene', 'Irene', 35, 'Madrid', 'Moncloa', { 'Ciclismo': 'Carretera', 'Natación': 'Aguas abiertas' }, 1, ['Fines de semana', 'Mañanas'], 'Salidas de 80 km los domingos y piscina dos días por semana.'],
+      ['marcos', 'Marcos', 26, 'Madrid', 'Lavapiés', { 'Fútbol': 'Fútbol 7', 'Running': 'Media maratón' }, 1, ['Noches'], 'Nos falta uno para el fútbol 7 de los miércoles. ¿Te animas?'],
+      ['sara', 'Sara', 30, 'Barcelona', 'Gràcia', { 'Surf': 'Intermedio', 'Yoga': 'Hatha' }, 1, ['Fines de semana'], 'Escapadas cuando hay buenas olas. Comparto coche.'],
+      ['hugo', 'Hugo', 28, 'Madrid', 'Salamanca', { 'Tenis': 'Iniciación', 'Pádel': 'Iniciación' }, 0, ['Mañanas', 'Noches'], 'Recién llegado a la ciudad. Busco gente para aprender y pasarlo bien.']
+    ].map(([id, name, age, city, zone, sports, level, schedules, bio]) => ({ id, name, age, city, zone, sports, level, schedules, bio, photo_path: null, demo: true, updated_at: new Date().toISOString() }));
+
+    const fresh = () => ({ user: null, accounts: {}, profiles: Object.fromEntries(SEED.map(p => [p.id, p])), swipes: [], matches: [], messages: [], blocks: [] });
+    let db; try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { db = fresh(); }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
+    let listeners = [];
+    const emit = (kind, x) => listeners.forEach(l => kind === 'msg' ? l[0](x) : l[1]());
+    const meId = () => db.user?.id;
+    const err = m => { const e = new Error(m); throw e; };
+
+    return {
+      mode: 'demo',
+      async getUser() { return db.user; },
+      onAuth() {},
+      async signUp(email, password) {
+        await wait();
+        if (password.length < 6) err('La contraseña debe tener al menos 6 caracteres.');
+        if (db.accounts[email]) err('Ya existe una cuenta con ese email.');
+        db.accounts[email] = { id: 'me-' + uid(), email, password };
+        db.user = { id: db.accounts[email].id, email }; save();
+        return { needsConfirm: false };
+      },
+      async signIn(email, password) {
+        await wait();
+        const a = db.accounts[email];
+        if (!a || a.password !== password) err('Email o contraseña incorrectos.');
+        db.user = { id: a.id, email }; save(); return db.user;
+      },
+      async resetPassword() { await wait(); },
+      async setPassword() { await wait(); },
+      async signOut() { db.user = null; save(); },
+
+      async getMyProfile() { await wait(); return db.profiles[meId()] || null; },
+      async saveProfile(p) { await wait(); db.profiles[meId()] = { ...p, id: meId(), updated_at: new Date().toISOString() }; save(); return db.profiles[meId()]; },
+      async uploadPhoto(blob) {
+        const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+        return url; // en demo la "ruta" es la propia imagen
+      },
+      async deletePhoto() {},
+      photoUrl(path) { return path || ''; },
+
+      async discover() {
+        await wait(250); const me = meId();
+        return Object.values(db.profiles).filter(p => p.id !== me
+          && !db.swipes.some(s => s.swiper === me && s.target === p.id)
+          && !db.blocks.some(b => b.blocker === me && b.blocked === p.id));
+      },
+      async swipe(target, liked, sup) {
+        await wait(); const me = meId();
+        db.swipes.push({ swiper: me, target, liked, super: !!sup });
+        let mid = null;
+        // en demo, los perfiles de ejemplo con algún deporte en común (o con súper nexo) te devuelven el like
+        const mine = Object.keys(db.profiles[me]?.sports || {}), t = db.profiles[target];
+        if (liked && t && (sup || Object.keys(t.sports).some(s => mine.includes(s)))) {
+          mid = 'm-' + uid(); db.matches.push({ id: mid, user_a: me, user_b: target, created_at: new Date().toISOString() });
+        }
+        save(); return mid;
+      },
+      async myMatches() {
+        await wait(); const me = meId();
+        return db.matches.filter(m => m.user_a === me || m.user_b === me).reverse().map(m => {
+          const o = m.user_a === me ? m.user_b : m.user_a;
+          const ms = db.messages.filter(x => x.match_id === m.id);
+          return { id: m.id, created_at: m.created_at, other: db.profiles[o], last: ms[ms.length - 1] || null };
+        }).filter(m => m.other);
+      },
+      async messages(id) { await wait(); return db.messages.filter(m => m.match_id === id); },
+      async send(matchId, body, plan) {
+        const me = meId();
+        const msg = { id: uid(), match_id: matchId, sender: me, body, plan: plan ? { ...plan, status: 'pending' } : null, created_at: new Date().toISOString() };
+        db.messages.push(msg); save();
+        // respuesta automática del perfil de ejemplo
+        const m = db.matches.find(x => x.id === matchId), other = m && (m.user_a === me ? m.user_b : m.user_a);
+        if (db.profiles[other]?.demo) setTimeout(() => {
+          if (plan) { msg.plan.status = 'accepted'; emit('msg', msg); }
+          const r = { id: uid(), match_id: matchId, sender: other, body: plan ? `¡Hecho! ${plan.sport.toLowerCase()} ${plan.when.toLowerCase()}. ¿Dónde quedamos?` : '¡Hola! Me encanta la idea. ¿Qué día te viene bien?', plan: null, created_at: new Date().toISOString() };
+          db.messages.push(r); save(); emit('msg', r);
+        }, 1400);
+        return msg;
+      },
+      async respondPlan(id, accept) { const m = db.messages.find(x => x.id === id); if (m?.plan) { m.plan.status = accept ? 'accepted' : 'declined'; save(); emit('msg', m); } },
+      async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); save(); emit('match'); },
+      async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },
+      async report() { await wait(); },
+      async deleteAccount() {
+        const me = meId(); delete db.profiles[me];
+        for (const k in db.accounts) if (db.accounts[k].id === me) delete db.accounts[k];
+        db.swipes = db.swipes.filter(s => s.swiper !== me); db.matches = db.matches.filter(m => m.user_a !== me && m.user_b !== me);
+        db.user = null; save();
+      },
+      subscribe(onMessage, onMatch) { const l = [onMessage, onMatch]; listeners.push(l); return () => { listeners = listeners.filter(x => x !== l); }; }
+    };
+  }
+
+  window.api = real ? supabaseApi() : demoApi();
+})();
