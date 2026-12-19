@@ -429,10 +429,14 @@ async function loadMatches() {
 function renderList() {
   const seen = JSON.parse(localStorage.getItem('nexo-seen') || '{}');
   S.unread = new Set(S.matches.filter(m => m.last ? (m.last.sender !== S.user?.id && m.last.created_at > (seen[m.id] || '')) : !seen[m.id]).map(m => m.id));
-  $('dot').textContent = S.unread.size || '';
+  // cuántos mensajes sin leer hay en cada conversación (como el circulito de WhatsApp)
+  const cnt = m => (m.inbox || []).filter(t => t > (seen[m.id] || '')).length || (S.unread.has(m.id) ? 1 : 0);
+  const total = S.matches.reduce((a, m) => a + cnt(m), 0);
+  $('dot').textContent = total ? (total > 99 ? '99+' : total) : '';
   $('list').innerHTML = S.matches.length ? S.matches.map(m => {
     const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + (l.media ? (l.media.type === 'audio' ? '🎤 Audio' : '📷 Foto') : l.body);
-    return `<button class="li" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${S.unread.has(m.id) ? ' ·' : ''}</b><small>${esc(txt)}</small></div></button>`;
+    const n = cnt(m), when = l ? timeTxt(l.created_at) : '';
+    return `<button class="li${n ? ' unr' : ''}" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}</b><small>${esc(txt)}</small></div><span class="lim"><time>${when}</time>${n ? `<span class="cnt" aria-label="${n} sin leer">${n > 99 ? '99+' : n}</span>` : ''}</span></button>`;
   }).join('') : '<p class="sub" style="margin-top:30px">Aún no tienes nexos.<br>Desliza a la derecha a quien te encaje.</p>';
   $('list').querySelectorAll('.li').forEach(b => avatar(b.querySelector('.av'), S.matches.find(m => m.id === b.dataset.id).other));
 }
@@ -880,6 +884,7 @@ function startLive() {
     const mt = S.matches.find(x => x.id === m.match_id);
     if (mt) {
       const isNew = !S.notified.has(m.id) && (!mt.last || mt.last.id !== m.id) && Date.now() - new Date(m.created_at) < 120e3;
+      if (isNew && m.sender !== S.user.id) (mt.inbox = mt.inbox || []).push(m.created_at);
       mt.last = m; renderList();
       const here = S.screen === 'sChat' && S.chat?.id === m.match_id && document.visibilityState === 'visible';
       if (isNew && m.sender !== S.user.id && !here) { S.notified.add(m.id); notify(mt.other, mt.other.name, msgPreview(m), () => openChat(mt)); }

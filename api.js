@@ -59,7 +59,8 @@
         return ms.map((m, i) => ({
           id: m.id, created_at: m.created_at, seenOther: m.user_a === me.id ? m.seen_b : m.seen_a,
           other: ps.find(p => p.id === others[i]),
-          last: msgs.find(x => x.match_id === m.id) || null
+          last: msgs.find(x => x.match_id === m.id) || null,
+          inbox: msgs.filter(x => x.match_id === m.id && x.sender !== me.id).map(x => x.created_at)   // para el contador de no leídos
         })).filter(m => m.other);
       },
       async messages(matchId) {
@@ -244,7 +245,7 @@
         return db.matches.filter(m => m.user_a === me || m.user_b === me).reverse().map(m => {
           const o = m.user_a === me ? m.user_b : m.user_a;
           const ms = db.messages.filter(x => x.match_id === m.id);
-          return { id: m.id, created_at: m.created_at, seenOther: m.user_a === me ? m.seen_b : m.seen_a, other: db.profiles[o], last: ms[ms.length - 1] || null };
+          return { id: m.id, created_at: m.created_at, seenOther: m.user_a === me ? m.seen_b : m.seen_a, other: db.profiles[o], last: ms[ms.length - 1] || null, inbox: ms.filter(x => x.sender !== me).map(x => x.created_at) };
         }).filter(m => m.other);
       },
       async messages(id) { await wait(); return db.messages.filter(m => m.match_id === id).map(withRx); },
