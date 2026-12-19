@@ -102,7 +102,9 @@ api.onAuth((ev, user) => {
 async function afterLogin() {
   if (!S.user) { show('sAuth'); return; }
   show('sLoad');
-  try { S.me = await api.getMyProfile(); } catch (e) { toast(errText(e)); S.me = null; }
+  $('loadMsg').hidden = true; $('loadBtns').hidden = true;
+  try { S.me = await api.getMyProfile(); }
+  catch (e) { $('loadMsg').textContent = 'No hemos podido cargar tu perfil: ' + errText(e); $('loadMsg').hidden = false; $('loadBtns').hidden = false; return; }
   if (!S.me) { S.sel = []; S.onboarding = true; $('spSearch').value = ''; renderBubbles(); show('sSports'); return; }
   S.onboarding = false;
   startLive(); loadMatches(); loadDeck(); show('sDisc');

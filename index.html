@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Ccircle cx='12' cy='11' r='9' fill='none' stroke='%230b5cab' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='11' r='9' fill='none' stroke='%230b5cab' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261219c">
 </head>
 <body>
 <div class="wrap">
@@ -28,7 +28,11 @@
  <main class="phone" id="phone">
 
   <!-- CARGANDO -->
-  <section class="screen" id="sLoad"><div class="spin"></div></section>
+  <section class="screen" id="sLoad" style="justify-content:center;text-align:center;gap:14px">
+   <div class="spin" style="margin:0 auto"></div>
+   <p class="sub" id="loadMsg" hidden style="font-size:15px">No hemos podido cargar Nexo. Revisa tu conexión y vuelve a intentarlo.<br>Si sigue igual, recarga la página con Ctrl + F5.</p>
+   <div id="loadBtns" hidden><button class="btn" type="button" onclick="location.reload()">Reintentar</button></div>
+  </section>
 
   <!-- ENTRAR / REGISTRO -->
   <section class="screen" id="sAuth" hidden>
@@ -257,9 +261,16 @@
  </main>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=20261219c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js"></script>
-<script src="app.js"></script>
+<script src="api.js?v=20261219c"></script>
+<script src="app.js?v=20261219c"></script>
+<script>
+// Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
+setTimeout(function () {
+  var l = document.getElementById('sLoad'), m = document.getElementById('loadMsg');
+  if (l && !l.hidden && m && m.hidden) { m.hidden = false; document.getElementById('loadBtns').hidden = false; }
+}, 12000);
+</script>
 </body>
 </html>
