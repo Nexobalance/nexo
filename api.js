@@ -59,7 +59,11 @@
           last: msgs.find(x => x.match_id === m.id) || null
         })).filter(m => m.other);
       },
-      async messages(matchId) { return ok(await sb.from('messages').select('*, reactions(user_id,emoji)').eq('match_id', matchId).order('created_at')); },
+      async messages(matchId) {
+        // si aún no existe la tabla de reacciones (falta ejecutar schema.sql), cargamos el chat sin ellas
+        const r = await sb.from('messages').select('*, reactions(user_id,emoji)').eq('match_id', matchId).order('created_at');
+        return r.error ? ok(await sb.from('messages').select('*').eq('match_id', matchId).order('created_at')) : r.data;
+      },
       async react(messageId, emoji) {
         if (!emoji) ok(await sb.from('reactions').delete().eq('message_id', messageId).eq('user_id', me.id));
         else ok(await sb.from('reactions').upsert({ message_id: messageId, user_id: me.id, emoji }, { onConflict: 'message_id,user_id' }));
