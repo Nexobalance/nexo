@@ -358,7 +358,7 @@ function cardHTML(p, cls = '') {
   return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(58, 430 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo"${pics(p).length > 1 ? ` data-n="${pics(p).length}" data-i="0"` : ''}>${pics(p).length > 1 ? pics(p).map((u, i) => `<img class="${i ? '' : 'on'}" alt="Foto ${i + 1} de ${esc(p.name)}" src="${esc(u)}" draggable="false">`).join('') + `<span class="dots">${pics(p).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
-    <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
+    <span class="pill"><svg viewBox="0 0 34 22"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>${c.t}% compatible</span></div>
    <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
    ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id)}${kudosLine(p.id)}
@@ -1306,14 +1306,19 @@ function loadLeaflet() {
   if (window.L) return Promise.resolve();
   if (!leafletP) leafletP = new Promise((res, rej) => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(l);
-    const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.js'; s.onload = res; s.onerror = () => { leafletP = null; rej(new Error('No se ha podido cargar el mapa')); }; document.head.appendChild(s);
+    const css = new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 4000); });
+    const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.js'; s.onload = () => css.then(res); s.onerror = () => { leafletP = null; rej(new Error('No se ha podido cargar el mapa')); }; document.head.appendChild(s);
   });
   return leafletP;
 }
 const TILES = () => document.documentElement.dataset.theme === 'dark' ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 function baseMap(el, center, zoom) {
   const m = L.map(el, { zoomControl: false, attributionControl: true }).setView(center, zoom);
-  L.tileLayer(TILES(), { maxZoom: 19, subdomains: 'abcd', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
+  const osm = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const t = L.tileLayer(TILES(), { maxZoom: 19, subdomains: 'abcd', attribution: osm + ' · © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
+  let fails = 0, ok = false;
+  t.on('tileload', () => { ok = true; });
+  t.on('tileerror', () => { if (!ok && ++fails === 3) { m.removeLayer(t); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(m); } });
   L.control.zoom({ position: 'bottomright' }).addTo(m);
   return m;
 }
@@ -1350,15 +1355,51 @@ async function drawQdMap() {
 document.addEventListener('click', e => { const b = e.target.closest('.qpop [data-q]'); if (b) openQ(b.dataset.q); });
 // elegir el punto al crear una quedada
 $('qnPin').onclick = async () => {
-  $('qnMap').hidden = false; $('qnPin').hidden = true;
+  $('qnMap').hidden = false; $('qnPin').hidden = true; hideSug();
   try { await loadLeaflet(); } catch (e) { $('qnMap').innerHTML = `<p class="qinfo no">${esc(e.message)}</p>`; return; }
   const c = S.qnPos ? [S.qnPos.lat, S.qnPos.lon] : (await cityCenter(S.me?.city)) || [40.4168, -3.7038];
   if (!S.qnmap) {
     S.qnmap = baseMap($('qnMap'), c, 14);
     S.qnmap.on('click', ev => setQnPos(ev.latlng.lat, ev.latlng.lng));
+    if (navigator.geolocation) {
+      const here = L.control({ position: 'topright' });
+      here.onAdd = () => { const b = L.DomUtil.create('button', 'herebtn'); b.type = 'button'; b.textContent = '📍 Estoy aquí'; L.DomEvent.disableClickPropagation(b);
+        b.onclick = () => navigator.geolocation.getCurrentPosition(g => { setQnPos(g.coords.latitude, g.coords.longitude); S.qnmap.setView([g.coords.latitude, g.coords.longitude], 16); }, () => toast('No hemos podido saber dónde estás. Toca el mapa para marcarlo.'), { timeout: 8000 }); return b; };
+      here.addTo(S.qnmap);
+    }
   } else S.qnmap.setView(c, 14);
   setTimeout(() => S.qnmap.invalidateSize(), 80);
-  $('qnPinTxt').textContent = 'Toca el mapa para marcar el punto de encuentro.'; $('qnPinTxt').hidden = false;
+  if (S.qnPos) { setQnPos(S.qnPos.lat, S.qnPos.lon); S.qnmap.setView([S.qnPos.lat, S.qnPos.lon], 16); }
+  else { $('qnPinTxt').textContent = 'Toca el mapa para marcar el punto de encuentro, o busca el sitio arriba.'; $('qnPinTxt').hidden = false; }
+};
+// buscador de sitios con sugerencias (OpenStreetMap, vía Photon)
+let sugT = 0, sugN = 0;
+$('qnPlace').addEventListener('input', () => { clearTimeout(sugT); const q = $('qnPlace').value.trim(); if (q.length < 3) { hideSug(); return; } sugT = setTimeout(() => findSug(q), 400); });
+$('qnPlace').addEventListener('keydown', e => { if (e.key === 'Escape') hideSug(); });
+document.addEventListener('click', e => { if (!e.target.closest('.sugw')) hideSug(); });
+function hideSug() { $('qnSug').hidden = true; $('qnPlace').setAttribute('aria-expanded', 'false'); }
+async function findSug(q) {
+  const n = ++sugN, c = (await cityCenter(S.me?.city)) || [40.4168, -3.7038];
+  let list = [];
+  try {
+    const j = await (await fetch(`https://photon.komoot.io/api/?limit=6&lat=${c[0]}&lon=${c[1]}&q=${encodeURIComponent(q)}`)).json();
+    list = (j.features || []).map(f => { const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
+      const name = p.name || [p.street, p.housenumber].filter(Boolean).join(' '), sub = [p.name && p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '', p.district || p.locality, p.city || p.county].filter(Boolean).join(', ');
+      return { name, sub, lat, lon }; }).filter(x => x.name);
+  } catch (e) {
+    try { const j = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=es&q=${encodeURIComponent(q + ', ' + (S.me?.city || ''))}`)).json();
+      list = j.map(x => ({ name: x.display_name.split(',')[0], sub: x.display_name.split(',').slice(1, 3).join(',').trim(), lat: +x.lat, lon: +x.lon })); } catch (e2) {}
+  }
+  if (n !== sugN) return;
+  S.sug = list;
+  $('qnSug').innerHTML = list.length ? list.map((x, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</button>`).join('') : '<p>No encontramos ese sitio. Escríbelo igual y marca el punto en el mapa.</p>';
+  $('qnSug').hidden = false; $('qnPlace').setAttribute('aria-expanded', 'true');
+}
+$('qnSug').onclick = async e => {
+  const b = e.target.closest('[data-i]'); if (!b) return; const x = S.sug[+b.dataset.i];
+  $('qnPlace').value = (x.name + (x.sub && !x.sub.startsWith(x.name) ? ', ' + x.sub.split(',')[0] : '')).slice(0, 80); hideSug();
+  S.qnPos = { lat: x.lat, lon: x.lon };
+  if ($('qnMap').hidden) await $('qnPin').onclick(); else { setQnPos(x.lat, x.lon); S.qnmap.setView([x.lat, x.lon], 16); }
 };
 function setQnPos(lat, lon) {
   S.qnPos = { lat, lon };
