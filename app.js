@@ -451,7 +451,7 @@ $('mPlan').onclick = () => { const m = S.matches.find(x => x.id === S.matchShown
 // ---------- lista de nexos ----------
 async function loadMatches() {
   try { S.matches = await api.myMatches(); } catch (e) { toast(errText(e)); }
-  renderList(); renderLikes();
+  renderList();
 }
 function renderList() {
   const seen = JSON.parse(localStorage.getItem('nexo-seen') || '{}');
@@ -583,11 +583,13 @@ function mediaHTML(x, mine) {
     return `<div class="msg ${side} au" data-path="${esc(md.path)}" data-dur="${+md.dur || 0}"><span class="auav" data-who="${mine ? 'me' : 'o'}"></span><button type="button" class="play" aria-label="Reproducir audio">${PLAY}</button><span class="wvw"><span class="wv">${waveBars(md.path).map(h => `<i style="height:${h}%"></i>`).join('')}</span><span class="knob"></span></span><span class="aumeta"><span class="dur">${fmtDur(md.dur)}</span><button type="button" class="spd" aria-label="Cambiar velocidad">1x</button>${t}</span></div>`;
   }
   if (md.once) {
-    const lab = mine ? (md.opened ? 'Foto · ya la ha visto' : 'Foto · ver una vez') : (md.opened ? 'Foto vista' : 'Foto · toca para verla una vez');
-    return `<div class="msg ${side} once${md.opened ? ' done' : ''}"><button type="button" class="oncebtn"${mine || md.opened ? ' disabled' : ''}><span class="one">1</span>${lab}</button>${t}</div>`;
+    // como en WhatsApp: «Foto» hasta que se abre y luego «Abierta»
+    const lab = md.opened ? 'Abierta' : 'Foto', aria = mine ? (md.opened ? 'Foto de una vez, ya abierta' : 'Foto de una vez, aún sin abrir') : (md.opened ? 'Foto de una vez, ya abierta' : 'Foto de una vez: toca para verla');
+    return `<div class="msg ${side} once${md.opened ? ' done' : ''}"><button type="button" class="oncebtn" aria-label="${aria}"${mine || md.opened ? ' disabled' : ''}>${ONCE_IC}<span>${lab}</span></button>${t}</div>`;
   }
   return `<div class="msg ${side} pic"><img class="mimg" data-path="${esc(md.path)}" alt="Foto"><span class="ph-load"></span>${t}</div>`;
 }
+const ONCE_IC = '<svg class="oic" viewBox="0 0 24 24" aria-hidden="true"><path class="arc" d="M12 2.5a9.5 9.5 0 1 1-9.1 6.8"/><path class="dash" d="M3.6 7.3l.4-.7M5.2 5.1l.6-.6M7.4 3.5l.7-.4M9.9 2.7l.7-.1"/><path class="n1" d="M10.3 9.4L12.6 8v8.2"/></svg>';
 const urlCache = new Map();
 async function mediaSrc(path) {
   const c = urlCache.get(path); if (c && Date.now() - c.t < 45 * 60e3) return c.u;
@@ -941,6 +943,7 @@ $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
 $('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
 function openFromHash() {
+  const qr = location.hash.match(/qr=([0-9a-z-]+)\.([0-9a-z]+)/i); if (qr && S.user) { qrCheckIn(qr[1], qr[2]); return; }
   const pl = (location.hash.match(/plus=(ok|no|fin)/) || [])[1]; if (pl) { plusReturn(pl); return; }
   const qid = (location.hash.match(/q=([0-9a-z-]+)/i) || [])[1]; if (qid && S.user) { openQ(qid); return; }
   const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
@@ -1120,7 +1123,7 @@ function renderQ() {
   $('qHead').style.cssText = `--t1:${a1};--t2:${a2};--t3:${dp}`;
   $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3><p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
     <p class="qmeta">${q.series_id ? '🔁 Cada semana · ' : ''}${esc(q.host_name)}${q.host_verified ? VB : ''} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
-  $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${esc(m.profile.name)}${m.profile.verified ? VB : ''}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
+  $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${m.checked_in && q.status === 'open' ? '✅ ' : ''}${esc(m.profile.name)}${m.profile.verified ? VB : ''}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
   $('qMem').querySelectorAll('.av[data-u]').forEach(a => avatar(a, S.qmem.find(m => m.user_id === a.dataset.u).profile));
   let act = '';
   if (q.status === 'cancelled') act = '<p class="qinfo no">Esta quedada se ha cancelado.</p>';
@@ -1132,11 +1135,14 @@ function renderQ() {
   else if (past) act = '<p class="qinfo">Esta quedada ya ha empezado.</p>';
   else act = full ? '<p class="qinfo no">Está completa.</p>' : '<button class="btn" id="qJoin">¡Me apunto!</button><p class="qinfo">Al apuntarte entras en el chat del grupo.</p>';
   $('qWx').innerHTML = q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''; hydrateWx($('qWx'));
+  act = qrActions(q) + act;
   if (q.status === 'done' && q.mine && !S.qmem.find(m => m.user_id === S.user.id)?.absent && S.qmem.some(m => m.user_id !== S.user.id && !m.absent)) act += '<button type="button" class="btn ghost" id="qKudos">⭐ Valorar al grupo</button>';
   if (q.series_id && q.status === 'open') act += q.hosting ? '<button type="button" class="btn ghost" id="qSerX">Cancelar todas las semanas</button>' : q.fixed ? '<button type="button" class="btn ghost" id="qSerOut">Dejar de ir fijo</button>' : '<button type="button" class="btn ghost" id="qSerIn">🔁 Apuntarme fijo cada semana</button>';
   if (q.status === 'open' && !past) act += '<button type="button" class="btn ghost share" id="qShare">📤 Invitar a amigos</button>';
   $('qAct').innerHTML = act;
   if ($('qShare')) $('qShare').onclick = shareQ;
+  if ($('qQR')) $('qQR').onclick = showQR;
+  if ($('qScan')) $('qScan').onclick = startScan;
   if ($('qKudos')) $('qKudos').onclick = () => openKudos(S.qmem.filter(m => m.user_id !== S.user.id && !m.absent).map(m => ({ id: m.user_id, name: m.profile.name })), q.id);
   if ($('qSerIn')) $('qSerIn').onclick = () => seriesAction('join');
   if ($('qSerOut')) $('qSerOut').onclick = () => seriesAction('leave');
@@ -1180,7 +1186,8 @@ async function qCancel() {
 }
 function qDoneOpen() {
   const others = S.qmem.filter(m => m.user_id !== S.q.host);
-  $('qdoneList').innerHTML = others.length ? others.map(m => `<label class="sw">${esc(m.profile.name)} no vino <input type="checkbox" value="${esc(m.user_id)}"></label>`).join('') : '<p>No se apuntó nadie más, así que no suma puntos.</p>';
+  const usedQR = others.some(m => m.checked_in);
+  $('qdoneList').innerHTML = (usedQR ? '<p class="qinfo">Hemos marcado como «no vino» a quien no escaneó el QR. Cámbialo si hace falta.</p>' : '') + (others.length ? others.map(m => `<label class="sw">${m.checked_in ? '✅ ' : ''}${esc(m.profile.name)} no vino <input type="checkbox" value="${esc(m.user_id)}"${usedQR && !m.checked_in ? ' checked' : ''}></label>`).join('') : '<p>No se apuntó nadie más, así que no suma puntos.</p>');
   openSheet('shQDone');
 }
 $('qdoneOk').onclick = async () => {
@@ -1567,7 +1574,7 @@ async function plusReturn(kind) {
     if (kind === 'ok' ? isPlus(S.me) : !isPlus(S.me)) break;
     await new Promise(r => setTimeout(r, 2000));
   }
-  renderMe(); renderLikes();
+  renderMe();
   if (kind === 'fin') toast('Suscripción cancelada (demo)');
   else toast(isPlus(S.me) ? '¡Ya eres Nexo Plus! ⭐ Gracias por apoyar Nexo' : 'Pago recibido. Tu Plus se activará en unos minutos');
 }
@@ -1575,7 +1582,7 @@ function renderPlusBtn() {
   const b = $('mePlus'), on = isPlus(S.me);
   b.classList.toggle('on', on);
   b.innerHTML = on ? `<b>⭐ Eres Nexo Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
-    : '<b>⭐ Hazte Nexo Plus</b><small>Perfiles sin límite, mira a quién le gustas y mucho más</small>';
+    : '<b>⭐ Hazte Nexo Plus</b><small>Perfiles sin límite, súper nexos, deshacer y mucho más</small>';
 }
 $('mePlus').onclick = async () => {
   if (!isPlus(S.me)) { openPlus(); return; }
@@ -1583,37 +1590,65 @@ $('mePlus').onclick = async () => {
   catch (e) { toast(errText(e)); }
 };
 // deshacer
+$('dPlus').onclick = () => isPlus(S.me) ? (show('sMe'), renderMe()) : openPlus();
 $('dUndo').onclick = async () => {
   if (!isPlus(S.me)) { openPlus('¿Has pasado a alguien sin querer? Con Plus puedes deshacerlo.'); return; }
   const p = S.lastSwiped; if (!p) { toast('No hay nada que deshacer'); return; }
   try { await api.undoSwipe(); S.lastSwiped = null; S.pool = [p, ...S.pool.filter(x => x.id !== p.id)]; S.pinTop = p.id; renderDeck(); toast(`${p.name} vuelve a estar aquí`); }
   catch (e) { toast(errText(e)); }
 };
-// les gustas
-async function renderLikes() {
-  const n = await api.likesCount().catch(() => 0), b = $('likesRow');
-  b.hidden = !n; if (!n) return;
-  b.innerHTML = `<span class="lkb">${Array.from({ length: Math.min(n, 3) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span><span><b>${n} persona${n === 1 ? '' : 's'} quiere${n === 1 ? '' : 'n'} hacer nexo contigo</b><small>${isPlus(S.me) ? 'Toca para verlas' : 'Descubre quién con Nexo Plus ⭐'}</small></span>`;
-}
-$('likesRow').onclick = async () => {
-  if (!isPlus(S.me)) { openPlus('Mira quién te ha dado like y haz nexo al momento.'); return; }
-  $('lkList').innerHTML = '<div class="spin"></div>'; openSheet('shLikes');
-  let list = []; try { list = await api.likesMe(); } catch (e) { $('lkList').innerHTML = `<p>${esc(errText(e))}</p>`; return; }
-  S.likers = list;
-  $('lkList').innerHTML = list.length ? list.map(p => `<div class="lkrow" data-id="${esc(p.id)}"><span class="av"></span><div><b>${esc(p.name)}, ${esc(p.age)}${vbadge(p)}</b><small>${esc(p.city)} · ${esc(Object.keys(p.sports || {}).slice(0, 3).join(', '))}</small></div><button type="button" class="lkno" aria-label="Pasar">✕</button><button type="button" class="lkyes" aria-label="Hacer nexo">✓</button></div>`).join('') : '<p>Ya has contestado a todo el mundo. 🎉</p>';
-  $('lkList').querySelectorAll('.lkrow').forEach(r => avatar(r.querySelector('.av'), list.find(p => p.id === r.dataset.id)));
-};
-$('lkList').onclick = async e => {
-  const b = e.target.closest('.lkno,.lkyes'); if (!b) return; const row = b.closest('.lkrow'), p = S.likers.find(x => x.id === row.dataset.id), yes = b.classList.contains('lkyes');
-  row.querySelectorAll('button').forEach(x => x.disabled = true);
-  try {
-    const mid = await api.swipe(p.id, yes); row.remove(); S.pool = S.pool.filter(x => x.id !== p.id); renderLikes();
-    if (mid) { closeSheets(); await loadMatches(); showMatch(p, mid); }
-    else if (!$('lkList').querySelector('.lkrow')) closeSheets();
-  } catch (err) { toast(errText(err)); row.querySelectorAll('button').forEach(x => x.disabled = false); }
-};
 // quedadas semanales: solo Plus
 $('qnWeekly').addEventListener('change', e => { if (e.target.checked && !isPlus(S.me)) { e.target.checked = false; openPlus('Crea el plan una vez y se repite cada semana: las quedadas semanales son de Nexo Plus.'); } });
+
+// ---------- QR de asistencia en las quedadas ----------
+const qrWindow = q => { const t = new Date(q.at_utc).getTime(), n = Date.now(); return q.status === 'open' && n >= t - 36e5 && n <= t + 6 * 36e5; };
+function qrActions(q) {
+  if (!q.mine || q.status !== 'open') return '';
+  const me = S.qmem.find(m => m.user_id === S.user.id);
+  if (!qrWindow(q)) return new Date(q.at_utc) > Date.now() ? '<p class="qinfo">📲 El día de la quedada, desde 1 hora antes, confirmaréis la asistencia con un QR.</p>' : '';
+  if (q.hosting) return '<button class="btn" id="qQR">📲 Mostrar QR de asistencia</button>';
+  if (me?.checked_in) return '<p class="qinfo ok">✅ Has confirmado que estás en la quedada</p>';
+  return '<button class="btn" id="qScan">📷 Escanear QR al llegar</button>';
+}
+let qrLib = null;
+const loadQR = () => window.qrcode ? Promise.resolve() : (qrLib = qrLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/qrcode/qrcode.js'; s.onload = res; s.onerror = () => { qrLib = null; rej(new Error('No se ha podido cargar el QR')); }; document.head.appendChild(s); }));
+async function showQR() {
+  const q = S.q; $('qrBox').innerHTML = '<div class="spin"></div>'; $('qrCount').textContent = ''; openSheet('shQR');
+  let code; try { [code] = await Promise.all([api.qrCode(q.id), loadQR()]); } catch (e) { $('qrBox').innerHTML = `<p class="qinfo no">${esc(errText(e))}</p>`; return; }
+  const url = location.origin + location.pathname + '#qr=' + q.id + '.' + code, qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+  $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  const tick = async () => {
+    if (!$('shQR').classList.contains('show')) { clearInterval(S.qrT); return; }
+    try { S.qmem = await api.qMembers(q.id); } catch (e) {}
+    const n = S.qmem.filter(m => m.checked_in).length;
+    $('qrCount').innerHTML = `<b>${n} de ${S.qmem.length}</b> ya ${n === 1 ? 'ha' : 'han'} llegado ✅<br><small>${esc(S.qmem.filter(m => !m.checked_in).map(m => m.profile.name).join(', ') || '¡Estáis todos!')}${S.qmem.some(m => !m.checked_in) ? ' · faltan' : ''}</small>`;
+  };
+  clearInterval(S.qrT); tick(); S.qrT = setInterval(tick, 4000);
+}
+$('qrClose').onclick = () => { closeSheets(); clearInterval(S.qrT); if (S.screen === 'sQ') renderQ(); };
+async function qrCheckIn(id, code) {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  try { const sport = await api.checkIn(id, code); toast(`✅ ¡Asistencia confirmada! Disfruta del ${String(sport || '').toLowerCase() || 'plan'}`); }
+  catch (e) { toast(errText(e)); }
+  openQ(id);
+}
+// escáner dentro de la app (si el móvil lo permite); si no, se explica cómo usar la cámara
+async function startScan() {
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { openSheet('shScanHelp'); return; }
+  let det; try { det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { openSheet('shScanHelp'); return; }
+  try { S.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  catch (e) { openSheet('shScanHelp'); return; }
+  const v = $('scanV'); v.srcObject = S.scanStream; await v.play().catch(() => {}); $('scan').hidden = false;
+  const loop = async () => {
+    if ($('scan').hidden) return;
+    try { const r = await det.detect(v); const m = r[0]?.rawValue?.match(/qr=([0-9a-z-]+)\.([0-9a-z]+)/i); if (m) { stopScan(); qrCheckIn(m[1], m[2]); return; } } catch (e) {}
+    setTimeout(loop, 250);
+  };
+  loop();
+}
+function stopScan() { $('scan').hidden = true; S.scanStream?.getTracks().forEach(t => t.stop()); S.scanStream = null; }
+$('scanX').onclick = stopScan;
+$('scanHelpOk').onclick = closeSheets;
 
 // ---------- barra inferior ----------
 $('tabbar').onclick = e => {

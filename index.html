@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220d">
+<link rel="stylesheet" href="styles.css?v=20261220g">
 </head>
 <body>
 <div class="wrap">
@@ -121,7 +121,7 @@
   <!-- DESCUBRIR -->
   <section class="screen tabs" id="sDisc" hidden>
    <div class="top">
-    <span></span>
+    <button type="button" class="plustop" id="dPlus" aria-label="Nexo Plus">PLUS</button>
     <div class="logo">NEXO</div>
     <button class="ic glass" id="dFilter" aria-label="Filtros"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
    </div>
@@ -151,7 +151,7 @@
    <div class="logo">NEXO</div>
    <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
    <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
-   <div class="scroll-y"><button type="button" class="likesrow" id="likesRow" hidden></button><div id="lsRes"></div><div class="list" id="list"></div></div>
+   <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
   </section>
 
   <!-- CHAT -->
@@ -333,7 +333,7 @@
   <div class="sheet" id="shImg" role="dialog" aria-label="Enviar foto">
    <h4>Enviar foto</h4>
    <img id="imgPrev" class="imgprev" alt="Vista previa">
-   <p class="oncenote"><span class="one">1</span>Se podrá ver <b>una sola vez</b>: desaparece al abrirla.</p>
+   <p class="oncenote"><span class="one">1</span><span>Se podrá ver <b>una sola vez</b>: desaparece al abrirla.</span></p>
    <button class="btn" id="imgSend">Enviar foto</button>
   </div>
 
@@ -427,7 +427,6 @@
    <div class="plushead"><span class="plustag big">PLUS</span><h4>Nexo Plus</h4><p id="plWhy"></p></div>
    <ul class="pluslist">
     <li><span>♾️</span><b>Perfiles sin límite</b><small>Gratis: 25 al día</small></li>
-    <li><span>💜</span><b>Mira a quién le gustas</b><small>Y haz nexo al momento</small></li>
     <li><span>⚡</span><b>5 súper nexos al día</b><small>Gratis: 1</small></li>
     <li><span>↩️</span><b>Deshacer</b><small>¿Pasaste a alguien sin querer? Vuelve atrás</small></li>
     <li><span>🔁</span><b>Quedadas semanales</b><small>Crea el plan una vez y se repite solo</small></li>
@@ -444,11 +443,21 @@
    <p class="plfine">Pago seguro con Stripe. Se renueva solo y puedes cancelarlo cuando quieras desde tu perfil.</p>
   </div>
 
-  <div class="sheet" id="shLikes" role="dialog" aria-label="Les gustas">
-   <h4>Les gustas 💜</h4>
-   <p>Dale a ✓ y tendréis nexo al momento.</p>
-   <div id="lkList"></div>
+  <div class="sheet" id="shQR" role="dialog" aria-label="QR de asistencia">
+   <h4>QR de asistencia 📲</h4>
+   <p>Que cada persona lo escanee con <b>la cámara de su móvil</b>. Así queda confirmado quién ha venido.</p>
+   <div class="qrbox" id="qrBox"></div>
+   <p class="qrcount" id="qrCount" aria-live="polite"></p>
+   <button class="btn ghost" id="qrClose">Cerrar</button>
   </div>
+
+  <div class="sheet" id="shScanHelp" role="dialog" aria-label="Escanear el QR">
+   <h4>Escanea el QR 📷</h4>
+   <ol class="scanhelp"><li>Pide a quien organiza que abra el QR de la quedada.</li><li>Abre <b>la cámara de tu móvil</b> y apunta al QR.</li><li>Toca el enlace que aparece: se abrirá Nexo y quedará confirmado.</li></ol>
+   <button class="btn" id="scanHelpOk">Entendido</button>
+  </div>
+
+  <div class="scan" id="scan" hidden role="dialog" aria-label="Escáner de QR"><video id="scanV" playsinline muted></video><div class="scanframe"></div><p>Apunta al QR de quien organiza</p><button type="button" class="btn ghost" id="scanX">Cancelar</button></div>
 
   <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">
    <h4 id="cfT"></h4><p id="cfP"></p>
@@ -462,10 +471,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261220d"></script>
+<script src="config.js?v=20261220g"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261220d"></script>
-<script src="app.js?v=20261220d"></script>
+<script src="api.js?v=20261220g"></script>
+<script src="app.js?v=20261220g"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

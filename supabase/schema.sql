@@ -478,6 +478,7 @@ create table if not exists public.quedada_members (
   absent     boolean not null default false,
   primary key (quedada_id, user_id)
 );
+alter table public.quedada_members add column if not exists checked_in timestamptz;   -- escaneó el QR en el sitio
 create table if not exists public.quedada_messages (
   id         uuid primary key default gen_random_uuid(),
   quedada_id uuid not null references public.quedadas(id) on delete cascade,
@@ -865,7 +866,10 @@ begin
     perform settle_plan(x.id, true);
   end loop;
   for x in select id from quedadas where status = 'open' and at_utc < now() - interval '48 hours' loop
-    perform finish_quedada(x.id, '{}', true);
+    -- si alguien escaneó el QR, quien no lo escaneó cuenta como «no vino»
+    perform finish_quedada(x.id,
+      case when exists (select 1 from quedada_members m join quedadas q on q.id = m.quedada_id where m.quedada_id = x.id and m.checked_in is not null and m.user_id <> q.host)
+           then (select array_agg(user_id) from quedada_members where quedada_id = x.id and checked_in is null) else '{}' end, true);
   end loop;
   perform extend_series();
 end $$;
@@ -1189,9 +1193,62 @@ grant execute on function public.is_admin(), public.request_verification(text, t
 
 
 -- =============================================================
+--  QR DE ASISTENCIA EN LAS QUEDADAS
+--  Quien organiza enseña un QR en el sitio (desde 1 h antes hasta 6 h
+--  después) y cada participante lo escanea con la cámara del móvil.
+--  Al confirmar, quien no lo escaneó aparece como «no vino».
+-- =============================================================
+create table if not exists public.quedada_secrets (
+  quedada_id uuid primary key references public.quedadas(id) on delete cascade,
+  code       text not null
+);
+alter table public.quedada_secrets enable row level security;   -- sin políticas: privada
+revoke all on public.quedada_secrets from anon, authenticated;
+
+create or replace function public.qr_code(p_q uuid)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare q quedadas; c text;
+begin
+  select * into q from quedadas where id = p_q;
+  if q.id is null or q.host <> auth.uid() then raise exception 'no permitido'; end if;
+  if q.status <> 'open' then raise exception 'Esta quedada ya está cerrada'; end if;
+  if now() < q.at_utc - interval '1 hour' then raise exception 'El QR se activa 1 hora antes de la quedada'; end if;
+  if now() > q.at_utc + interval '6 hours' then raise exception 'Ya ha pasado demasiado tiempo desde la quedada'; end if;
+  select code into c from quedada_secrets where quedada_id = p_q;
+  if c is null then
+    c := substr(replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), 1, 24);
+    insert into quedada_secrets values (p_q, c) on conflict (quedada_id) do nothing;
+    select code into c from quedada_secrets where quedada_id = p_q;
+  end if;
+  update quedada_members set checked_in = coalesce(checked_in, now()) where quedada_id = p_q and user_id = q.host;
+  return c;
+end $$;
+
+create or replace function public.check_in(p_q uuid, p_code text)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare q quedadas;
+begin
+  select * into q from quedadas where id = p_q;
+  if q.id is null then raise exception 'Este QR no es de ninguna quedada'; end if;
+  if not exists (select 1 from quedada_secrets where quedada_id = p_q and code = p_code) then raise exception 'Este QR no es válido'; end if;
+  if q.status <> 'open' or now() > q.at_utc + interval '6 hours' then raise exception 'Esta quedada ya está cerrada'; end if;
+  if now() < q.at_utc - interval '1 hour' then raise exception 'Aún es pronto: el QR vale desde 1 hora antes'; end if;
+  if not exists (select 1 from quedada_members where quedada_id = p_q and user_id = auth.uid()) then
+    raise exception 'No estás apuntado a esta quedada';
+  end if;
+  update quedada_members set checked_in = coalesce(checked_in, now()) where quedada_id = p_q and user_id = auth.uid();
+  return q.sport;
+end $$;
+
+revoke all on function public.qr_code(uuid), public.check_in(uuid, text) from public, anon;
+grant execute on function public.qr_code(uuid), public.check_in(uuid, text) to authenticated;
+
+-- =============================================================
 --  NEXO PLUS (suscripción de pago con Stripe)
 --  Gratis: 25 perfiles al día, 1 súper nexo al día, 3 quedadas abiertas.
---  Plus: sin límite de perfiles, 5 súper nexos, ver a quién le gustas,
+--  Plus: sin límite de perfiles, 5 súper nexos,
 --  deshacer, quedadas semanales, hasta 10 quedadas abiertas y «Hoy quiero entrenar».
 --  Solo la función de pagos (nexo-pay) puede activar o quitar el Plus.
 -- =============================================================

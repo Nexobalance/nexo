@@ -55,6 +55,8 @@
       async likesCount() { try { return ok(await sb.rpc('likes_count')) || 0; } catch (e) { return 0; } },
       async likesMe() { return ok(await sb.rpc('likes_me')); },
       async undoSwipe() { return ok(await sb.rpc('undo_swipe')); },
+      async qrCode(id) { return ok(await sb.rpc('qr_code', { p_q: id })); },
+      async checkIn(id, code) { return ok(await sb.rpc('check_in', { p_q: id, p_code: code })); },
       async pay(action, plan) {
         const { data } = await sb.auth.getSession(), t = data.session?.access_token;
         let r; try { r = await fetch(cfg.SUPABASE_URL + '/functions/v1/nexo-pay', { method: 'POST', headers: { Authorization: 'Bearer ' + t, apikey: cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, plan }) }); }
@@ -182,7 +184,7 @@
       async cancelQuedada(id) { return ok(await sb.rpc('cancel_quedada', { p_id: id })); },
       async confirmQuedada(id, absent) { ok(await sb.rpc('confirm_quedada', { p_id: id, p_absent: absent })); },
       async qMembers(id) {
-        const ms = ok(await sb.from('quedada_members').select('user_id, absent, joined_at').eq('quedada_id', id).order('joined_at'));
+        const ms = ok(await sb.from('quedada_members').select('*').eq('quedada_id', id).order('joined_at'));
         if (!ms.length) return [];
         const ps = ok(await sb.from('profiles').select('*').in('id', ms.map(m => m.user_id)));
         return ms.map(m => ({ ...m, profile: ps.find(p => p.id === m.user_id) })).filter(m => m.profile);
@@ -417,6 +419,10 @@
       async leaveSeries(sid) { let n = 0; db.quedadas.filter(q => q.series_id === sid).forEach(q => { q.fixed = false; if (q.host !== meId() && new Date(q.at_utc) - Date.now() > 864e5 && q.members.includes(meId())) { q.members = q.members.filter(m => m !== meId()); n++; } }); save(); return n; },
       async cancelSeries(sid) { let n = 0; db.quedadas.filter(q => q.series_id === sid && q.status === 'open').forEach(q => { q.status = 'cancelled'; n++; }); save(); return n; },
       async isAdmin() { return true; },
+      async qrCode(id) { const q = db.quedadas.find(x => x.id === id); if (!q || q.host !== meId()) err('no permitido'); const t = new Date(q.at_utc); if (Date.now() < t - 36e5) err('El QR se activa 1 hora antes de la quedada'); q.checked = [...new Set([...(q.checked || []), meId()])];
+        // en la demo, los demás «escanean» a los pocos segundos
+        setTimeout(() => { q.checked = [...new Set([...q.checked, ...q.members.filter(m => m !== meId()).slice(0, 1)])]; save(); }, 3000); save(); return 'demo' + id.slice(-6); },
+      async checkIn(id, code) { const q = db.quedadas.find(x => x.id === id); if (!q || code !== 'demo' + id.slice(-6)) err('Este QR no es válido'); if (!q.members.includes(meId())) err('No estás apuntado a esta quedada'); q.checked = [...new Set([...(q.checked || []), meId()])]; save(); return q.sport; },
       async myLimits() { const today = new Date().toDateString(), m = db.swipes.filter(x => x.swiper === meId() && x.day === today); return { plus: isPlusD(), swipes: m.length, supers: m.filter(x => x.super).length }; },
       async likesCount() { return likersD().length; },
       async likesMe() { await wait(); if (!isPlusD()) err('SOLO_PLUS'); return likersD(); },
@@ -436,7 +442,7 @@
       async leaveQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5; if (late) pts(-15, 'cancelacion', id); q.members = q.members.filter(m => m !== meId()); save(); return late; },
       async cancelQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5 && q.members.length > 1; if (late) pts(-15, 'cancelacion', id); q.status = 'cancelled'; save(); return late; },
       async confirmQuedada(id, absent) { const q = db.quedadas.find(x => x.id === id); q.absent = absent; q.status = 'done'; if (q.members.length - absent.length >= 2) pts(10, 'quedada', id); save(); },
-      async qMembers(id) { const q = db.quedadas.find(x => x.id === id); return q.members.map(u => ({ user_id: u, absent: (q.absent || []).includes(u), profile: db.profiles[u] })).filter(m => m.profile); },
+      async qMembers(id) { const q = db.quedadas.find(x => x.id === id); return q.members.map(u => ({ user_id: u, absent: (q.absent || []).includes(u), checked_in: (q.checked || []).includes(u) ? new Date().toISOString() : null, profile: db.profiles[u] })).filter(m => m.profile); },
       async qMessages(id) { await wait(); return [...(db.quedadas.find(x => x.id === id)?.msgs || [])]; },
       async qSend(id, body) {
         const q = db.quedadas.find(x => x.id === id), m = { id: uid(), quedada_id: id, sender: meId(), body, created_at: new Date().toISOString() };
