@@ -15,6 +15,12 @@ const GROUPS = [
   ['En equipo', ['Fútbol', 'Baloncesto', 'Voleibol', 'Rugby', 'Balonmano']],
   ['Contacto', ['Boxeo', 'Artes marciales']]];
 const SPORTS = GROUPS.flatMap(g => g[1]);
+// cada familia de deportes tiene su color (fondo suave + color de acento)
+const TONES = [['#fbf0c4', '#ffd23f'], ['#fde3d9', '#ff8f6b'], ['#ebe4fb', '#a68af0'], ['#dcf1e5', '#52c493'], ['#e5efd7', '#86b85e'], ['#d9ebf8', '#5aaee8'], ['#fde8cf', '#ffa94d'], ['#f9dde1', '#ef7287']];
+const TONE0 = ['#f6efd9', '#ffd23f'];
+const mainSport = p => Object.keys(p?.sports || {})[0] || '';
+function tone(p) { const k = mainSport(p), i = GROUPS.findIndex(g => g[1].includes(k)); return i < 0 ? TONE0 : TONES[i]; }
+function setTheme(p) { const [bg, acc] = tone(p), ph = $('phone'); ph.style.setProperty('--bg', bg); ph.style.setProperty('--acc', acc); document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
 const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
@@ -33,6 +39,8 @@ function show(id) {
   $('tabbar').hidden = !TABBED.includes(id);
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
   S.screen = id;
+  if (id === 'sDisc') { const f = $('deck').lastElementChild?.dataset.id; setTheme(f ? S.pool.find(x => x.id === f) : S.me); }
+  else if (!['sMatch', 'sChat', 'sView'].includes(id)) setTheme(S.me);
   $('phone').scrollTop = 0; $(id).scrollTop = 0;
 }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
@@ -257,10 +265,11 @@ function visible() {
     return F.lvl.includes(p.level ?? 1);
   }).sort((a, b) => compat(b).t - compat(a).t);
 }
-function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#cfe3ee"/><circle cx="100" cy="98" r="38" fill="rgba(255,255,255,.55)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(255,255,255,.55)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="40" fill="#3d7fa6">${initial(p)}</text></svg>`; }
+function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
 function cardHTML(p, cls = '') {
-  const c = compat(p);
-  return `<article class="card ${cls}" data-id="${esc(p.id)}">
+  const c = compat(p), [, acc] = tone(p), w = mainSport(p);
+  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--fs:${w ? Math.round(Math.min(96, 540 / Math.max(w.length, 4))) : 0}px">
+   ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo">${face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
     <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
    <div class="name">${esc(p.name)}, ${esc(p.age)}</div>
@@ -273,11 +282,13 @@ function renderDeck() {
   const list = visible(), d = $('deck');
   $('acts').style.visibility = list.length ? 'visible' : 'hidden';
   if (!list.length) {
+    setTheme(S.me);
     const filtered = S.pool.length > 0;
     d.innerHTML = `<div class="empty"><b>${filtered ? 'Nadie más con estos filtros' : 'Has visto a todo el mundo'}</b><span style="font-size:14px">${filtered ? 'Prueba a quitar algún filtro.' : 'Vuelve más tarde: cada día se une gente nueva.'}</span><button class="btn" style="padding:0 18px;width:auto" id="dRetry">${filtered ? 'Quitar filtros' : 'Actualizar'}</button></div>`;
     $('dRetry').onclick = () => { if (filtered) { S.filter = { show: 0, ageMin: 18, ageMax: 99, photo: false, sched: false, city: false, common: false, lvl: [0, 1, 2] }; saveFilter(); renderDeck(); } else loadDeck(); };
     return;
   }
+  setTheme(list[0]);
   d.innerHTML = list.slice(0, 2).reverse().map((p, i, a) => cardHTML(p, i === a.length - 1 ? '' : 'back')).join('');
     drag(d.lastElementChild);
 }
@@ -297,7 +308,7 @@ async function swipe(yes, sup) {
   const p = S.pool.find(x => x.id === c.dataset.id); if (!p) return;
   S.busy = true;
   c.style.transform = `translateX(${yes ? 520 : -520}px) rotate(${yes ? 24 : -24}deg)`; c.style.opacity = 0;
-  $('deck').querySelector('.back')?.classList.add('next');
+  const nb = $('deck').querySelector('.back'); nb?.classList.add('next'); setTheme(nb ? S.pool.find(x => x.id === nb.dataset.id) : S.me);
   try {
     const mid = await api.swipe(p.id, yes, sup);
     S.pool = S.pool.filter(x => x.id !== p.id);
@@ -326,7 +337,7 @@ $('fApply').onclick = () => {
 
 // ---------- nuevo nexo ----------
 function showMatch(p, mid) {
-  const c = compat(p); S.matchShown = { p, mid };
+  const c = compat(p); S.matchShown = { p, mid }; setTheme(p);
   $('mTitle').textContent = `¡Nuevo nexo con ${p.name}!`;
   avatar($('mMe'), S.me); avatar($('mOther'), p); $('mPct').textContent = c.t + '%';
   const sp = Object.entries(p.sports || {}).map(([k, v]) => `${k.toLowerCase()} (${v})`).join(' y ');
@@ -363,7 +374,7 @@ function markSeen(id) { try { const s = JSON.parse(localStorage.getItem('nexo-se
 // ---------- chat ----------
 async function openChat(m) {
   S.chat = m; S.msgs = []; $('cName').textContent = m.other.name; avatar($('cAv'), m.other);
-  $('msgs').innerHTML = '<div class="spin"></div>'; show('sChat');
+  $('msgs').innerHTML = '<div class="spin"></div>'; setTheme(m.other); show('sChat');
   try { S.msgs = await api.messages(m.id); } catch (e) { toast(errText(e)); }
   renderMsgs(); markSeen(m.id); renderList();
 }
@@ -470,7 +481,7 @@ function renderMe() {
 $('meEdit').onclick = () => { S.sel = []; openEdit(); };
 $('meSports').onclick = () => { S.sel = Object.keys(S.me.sports || {}); $('spSearch').value = ''; renderBubbles(); show('sSports'); };
 async function openBlocks() {
-  $('blkList').innerHTML = '<div class="spin" style="border-color:#dbe9f2;border-top-color:var(--o)"></div>'; openSheet('shBlocks');
+  $('blkList').innerHTML = '<div class="spin" style="border-color:#dbe9f2;border-top-color:var(--ink)"></div>'; openSheet('shBlocks');
   let list = [];
   try { list = await api.myBlocks(); } catch (e) { toast(errText(e)); }
   $('blkList').innerHTML = list.length ? list.map(p => `<div class="blk" data-id="${esc(p.id)}"><span class="av"></span><b>${esc(p.name)}</b><button type="button">Desbloquear</button></div>`).join('') : '<p>No has bloqueado a nadie.</p>';
