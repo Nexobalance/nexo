@@ -6,6 +6,6 @@
 //  (datos de ejemplo guardados solo en tu navegador).
 // =============================================================
 window.NEXO_CONFIG = {
-  SUPABASE_URL: "",        // ejemplo: "https://abcdefghijkl.supabase.co"
-  SUPABASE_ANON_KEY: ""    // la clave "anon public" (es pública, no pasa nada por ponerla aquí)
+  SUPABASE_URL: "https://lxoxdzkyvtfygrxquben.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_IDNLe_dsn7Q7e2glVHXA7g_6qi7-u3J"   // clave pública (publishable): se puede compartir
 };
