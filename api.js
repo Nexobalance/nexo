@@ -34,6 +34,7 @@
       async signOut() { await sb.auth.signOut(); me = null; },
 
       async getMyProfile() { return ok(await sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); },
+      async setAvailable(until) { return ok(await sb.from('profiles').update({ available_until: until }).eq('id', me.id).select().single()); },
       async saveProfile(p) {
         const row = { ...p, id: me.id, updated_at: new Date().toISOString() };
         return ok(await sb.from('profiles').upsert(row).select().single());
@@ -72,8 +73,12 @@
         if (!emoji) ok(await sb.from('reactions').delete().eq('message_id', messageId).eq('user_id', me.id));
         else ok(await sb.from('reactions').upsert({ message_id: messageId, user_id: me.id, emoji }, { onConflict: 'message_id,user_id' }));
       },
-      async send(matchId, body, plan) {
-        return ok(await sb.from('messages').insert({ match_id: matchId, sender: me.id, body, plan: plan ? { ...plan, status: 'pending' } : null }).select().single());
+      async send(matchId, body, plan, replyTo) {
+        const row = { match_id: matchId, sender: me.id, body, plan: plan ? { ...plan, status: 'pending' } : null };
+        if (replyTo) row.reply_to = replyTo;
+        let r = await sb.from('messages').insert(row).select().single();
+        if (r.error && replyTo && /reply_to/.test(r.error.message || '')) { delete row.reply_to; r = await sb.from('messages').insert(row).select().single(); } // aún sin el SQL nuevo
+        return ok(r);
       },
       async respondPlan(id, accept) { ok(await sb.rpc('respond_plan', { p_message: id, p_accept: accept })); },
       // fotos y audios del chat (carpeta privada "chat", una subcarpeta por nexo)
@@ -176,6 +181,7 @@
     if (!db.reactions) db.reactions = [];
     if (!db.files) db.files = {};
     if (!db.league) db.league = [];
+    { const t = new Date(); t.setHours(23, 59, 0, 0); ['lucia', 'marcos'].forEach(id => { if (db.profiles[id]) db.profiles[id].available_until = t.toISOString(); }); }
     if (!db.quedadas) { // quedadas de ejemplo
       const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x; };
       const label = d => d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' · ' + String(d.getHours()).padStart(2, '0') + ':00';
@@ -215,7 +221,8 @@
       async signOut() { db.user = null; save(); },
 
       async getMyProfile() { await wait(); return db.profiles[meId()] || null; },
-      async saveProfile(p) { await wait(); db.profiles[meId()] = { ...p, id: meId(), updated_at: new Date().toISOString() }; save(); return db.profiles[meId()]; },
+      async saveProfile(p) { await wait(); db.profiles[meId()] = { ...db.profiles[meId()], ...p, id: meId(), updated_at: new Date().toISOString() }; save(); return db.profiles[meId()]; },
+      async setAvailable(until) { db.profiles[meId()].available_until = until; save(); return db.profiles[meId()]; },
       async uploadPhoto(blob) {
         const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
         return url; // en demo la "ruta" es la propia imagen
@@ -254,9 +261,9 @@
         if (emoji) db.reactions.push({ message_id: messageId, user_id: me, emoji });
         save(); emit('react', { message_id: messageId, user_id: me, emoji: emoji || null });
       },
-      async send(matchId, body, plan) {
+      async send(matchId, body, plan, replyTo) {
         const me = meId();
-        const msg = { id: uid(), match_id: matchId, sender: me, body, plan: plan ? { ...plan, status: 'pending' } : null, created_at: new Date().toISOString() };
+        const msg = { id: uid(), match_id: matchId, sender: me, body, plan: plan ? { ...plan, status: 'pending' } : null, reply_to: replyTo || null, created_at: new Date().toISOString() };
         db.messages.push(msg); save();
         // respuesta automática del perfil de ejemplo
         const m = db.matches.find(x => x.id === matchId), other = m && (m.user_a === me ? m.user_b : m.user_a);

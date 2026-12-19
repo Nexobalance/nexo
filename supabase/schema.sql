@@ -888,6 +888,24 @@ exception when others then
   raise warning 'No se pudo activar el reloj automático (pg_cron): %. Actívalo en Integrations → Cron y vuelve a ejecutar.', sqlerrm;
 end $cron$;
 
+-- =============================================================
+--  EXTRAS: "Hoy quiero entrenar" y responder citando un mensaje
+-- =============================================================
+alter table public.profiles add column if not exists available_until timestamptz;
+alter table public.messages add column if not exists reply_to uuid references public.messages(id) on delete set null;
+-- recrear Descubrir para que incluya la columna nueva
+create or replace function public.discover()
+returns setof public.profiles
+language sql stable security definer set search_path = public as $$
+  select p.* from profiles p
+  where p.id <> auth.uid()
+    and not exists (select 1 from swipes s where s.swiper = auth.uid() and s.target = p.id)
+    and not exists (select 1 from blocks b where (b.blocker = auth.uid() and b.blocked = p.id)
+                                             or (b.blocker = p.id and b.blocked = auth.uid()))
+  order by (p.available_until > now()) desc nulls last, p.updated_at desc
+  limit 100;
+$$;
+
 -- ---------- PERMISOS DE LA FUNCIÓN DE AVISOS ----------
 -- La función "nexo-push" trabaja con la llave interna de Supabase
 -- (service_role, que nunca sale de Supabase). Este proyecto no da

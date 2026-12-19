@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219r">
+<link rel="stylesheet" href="styles.css?v=20261219t">
 </head>
 <body>
 <div class="wrap">
@@ -169,6 +169,7 @@
     <p id="vwNote"></p>
     <div class="vwrx" id="vwRx"></div>
    </div>
+   <div class="replybar" id="replyBar" hidden><div><b id="rbWho"></b><small id="rbTxt"></small></div><button type="button" id="rbX" aria-label="Cancelar respuesta">✕</button></div>
    <form class="compose" id="cForm">
     <button type="button" class="ic glass" id="cAdd" aria-label="Añadir: plan, foto o audio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <input type="file" id="cFile" accept="image/*" hidden>
@@ -207,6 +208,7 @@
    <div class="scroll-y" id="qScroll">
     <div class="qhead" id="qHead"></div>
     <div class="qmem" id="qMem"></div>
+    <div class="wxq" id="qWx"></div>
     <div id="qAct"></div>
     <h5 class="qct" id="qChatT" hidden>Chat del grupo</h5>
     <div class="msgs qmsgs" id="qMsgs" aria-live="polite"></div>
@@ -254,6 +256,8 @@
      <p class="bio" id="meBio"></p>
     </div>
     <div class="menu">
+     <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
+     <div class="achv" id="meAch"></div>
      <button class="btn" id="meEdit">Editar perfil</button>
      <button class="btn ghost" id="meSports">Cambiar deportes</button>
      <button class="btn ghost" id="mePush" hidden>🔔 Activar avisos</button>
@@ -285,6 +289,7 @@
    <label class="sw">Solo si coincidimos en horario <input type="checkbox" id="fSched"></label>
    <label class="sw">Solo gente de mi ciudad <input type="checkbox" id="fCity"></label>
    <label class="sw">Solo con algún deporte en común <input type="checkbox" id="fCommon"></label>
+   <label class="sw">🟢 Solo quien quiere entrenar hoy <input type="checkbox" id="fToday"></label>
    <label class="l">Distancia máxima</label><div class="chips" id="fDist"></div>
    <button type="button" class="locbtn" id="fLoc" hidden>📍 Activar mi ubicación para filtrar por distancia</button>
    <label class="l">Nivel</label><div class="chips" id="fLvl"></div>
@@ -396,10 +401,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261219r"></script>
+<script src="config.js?v=20261219t"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261219r"></script>
-<script src="app.js?v=20261219r"></script>
+<script src="api.js?v=20261219t"></script>
+<script src="app.js?v=20261219t"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {
