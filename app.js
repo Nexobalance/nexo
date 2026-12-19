@@ -1621,16 +1621,32 @@ async function showQR() {
   $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   const tick = async () => {
     if (!$('shQR').classList.contains('show')) { clearInterval(S.qrT); return; }
-    try { S.qmem = await api.qMembers(q.id); } catch (e) {}
-    const n = S.qmem.filter(m => m.checked_in).length;
-    $('qrCount').innerHTML = `<b>${n} de ${S.qmem.length}</b> ya ${n === 1 ? 'ha' : 'han'} llegado ✅<br><small>${esc(S.qmem.filter(m => !m.checked_in).map(m => m.profile.name).join(', ') || '¡Estáis todos!')}${S.qmem.some(m => !m.checked_in) ? ' · faltan' : ''}</small>`;
+    try { S.qmem = await api.qMembers(q.id); S.qd = await api.quedadas(); const q2 = S.qd.find(x => x.id === q.id); if (q2) S.q = q2; } catch (e) {}
+    if (S.q.status === 'done') { qrDone(); return; }
+    const n = S.qmem.filter(m => m.checked_in).length, miss = S.qmem.filter(m => !m.checked_in);
+    $('qrCount').innerHTML = `<b>${n} de ${S.qmem.length}</b> ya ${n === 1 ? 'ha' : 'han'} llegado ✅<br><small>${miss.length ? 'Faltan: ' + esc(miss.map(m => m.profile.name).join(', ')) : '¡Estáis todos!'}</small>`
+      + (n >= 2 && miss.length ? '<button type="button" class="btn" id="qrOk">Confirmar ya la quedada</button><small class="qrnote">Quien no ha escaneado contará como «no vino».</small>' : '');
+    if ($('qrOk')) $('qrOk').onclick = async () => {
+      if (!await confirmBox('¿Confirmar ya?', `${miss.map(m => m.profile.name).join(', ')} no ha${miss.length === 1 ? '' : 'n'} escaneado y contará${miss.length === 1 ? '' : 'n'} como «no vino» (−20 en la liga).`, 'Confirmar')) { openSheet('shQR'); return; }
+      try { await api.qrConfirm(q.id); S.q = { ...S.q, status: 'done' }; openSheet('shQR'); qrDone(); } catch (e) { toast(errText(e)); openSheet('shQR'); }
+    };
   };
   clearInterval(S.qrT); tick(); S.qrT = setInterval(tick, 4000);
+}
+function qrDone() {
+  clearInterval(S.qrT);
+  $('qrBox').innerHTML = '<div class="qrdone"><span>✅</span><b>¡Quedada confirmada!</b><small>Sumáis la quedada en la liga 🏆</small></div>';
+  $('qrCount').innerHTML = '';
+  toast('✅ ¡Quedada confirmada! Puntos sumados en la liga');
 }
 $('qrClose').onclick = () => { closeSheets(); clearInterval(S.qrT); if (S.screen === 'sQ') renderQ(); };
 async function qrCheckIn(id, code) {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  try { const sport = await api.checkIn(id, code); toast(`✅ ¡Asistencia confirmada! Disfruta del ${String(sport || '').toLowerCase() || 'plan'}`); }
+  try {
+    const sport = await api.checkIn(id, code); let done = false;
+    try { S.qd = await api.quedadas(); done = S.qd.find(x => x.id === id)?.status === 'done'; } catch (e) {}
+    toast(done ? '✅ ¡Quedada confirmada! Sumas la quedada en la liga 🏆' : `✅ ¡Asistencia confirmada! Disfruta del ${String(sport || '').toLowerCase() || 'plan'}`);
+  }
   catch (e) { toast(errText(e)); }
   openQ(id);
 }

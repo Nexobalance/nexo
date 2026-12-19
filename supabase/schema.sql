@@ -865,7 +865,9 @@ begin
             and (plan->>'at_utc')::timestamptz < now() - interval '48 hours' loop
     perform settle_plan(x.id, true);
   end loop;
-  for x in select id from quedadas where status = 'open' and at_utc < now() - interval '48 hours' loop
+  for x in select q.id from quedadas q where q.status = 'open'
+            and (q.at_utc < now() - interval '48 hours'
+                 or (q.at_utc < now() - interval '6 hours' and exists (select 1 from quedada_members m where m.quedada_id = q.id and m.checked_in is not null and m.user_id <> q.host))) loop
     -- si alguien escaneó el QR, quien no lo escaneó cuenta como «no vino»
     perform finish_quedada(x.id,
       case when exists (select 1 from quedada_members m join quedadas q on q.id = m.quedada_id where m.quedada_id = x.id and m.checked_in is not null and m.user_id <> q.host)
@@ -1205,6 +1207,35 @@ create table if not exists public.quedada_secrets (
 alter table public.quedada_secrets enable row level security;   -- sin políticas: privada
 revoke all on public.quedada_secrets from anon, authenticated;
 
+-- si ya ha escaneado todo el mundo (y sois 2 o más), la quedada se confirma sola
+create or replace function public.qr_try_finish(p_q uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from quedadas where id = p_q and status = 'open')
+     and (select count(*) from quedada_members where quedada_id = p_q) >= 2
+     and not exists (select 1 from quedada_members where quedada_id = p_q and checked_in is null) then
+    perform finish_quedada(p_q, '{}', true);
+    return true;
+  end if;
+  return false;
+end $$;
+revoke all on function public.qr_try_finish(uuid) from public, anon, authenticated;
+
+-- quien organiza confirma ya, sin esperar: quien no escaneó cuenta como «no vino»
+create or replace function public.qr_confirm(p_q uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare q quedadas;
+begin
+  select * into q from quedadas where id = p_q;
+  if q.id is null or q.host <> auth.uid() or q.status <> 'open' then raise exception 'no permitido'; end if;
+  if (select count(*) from quedada_members where quedada_id = p_q and checked_in is not null) < 2 then
+    raise exception 'Hace falta que al menos otra persona escanee el QR';
+  end if;
+  perform finish_quedada(p_q, (select coalesce(array_agg(user_id), '{}') from quedada_members where quedada_id = p_q and checked_in is null), true);
+end $$;
+
 create or replace function public.qr_code(p_q uuid)
 returns text
 language plpgsql security definer set search_path = public as $$
@@ -1222,6 +1253,7 @@ begin
     select code into c from quedada_secrets where quedada_id = p_q;
   end if;
   update quedada_members set checked_in = coalesce(checked_in, now()) where quedada_id = p_q and user_id = q.host;
+  perform qr_try_finish(p_q);
   return c;
 end $$;
 
@@ -1239,11 +1271,12 @@ begin
     raise exception 'No estás apuntado a esta quedada';
   end if;
   update quedada_members set checked_in = coalesce(checked_in, now()) where quedada_id = p_q and user_id = auth.uid();
+  perform qr_try_finish(p_q);
   return q.sport;
 end $$;
 
-revoke all on function public.qr_code(uuid), public.check_in(uuid, text) from public, anon;
-grant execute on function public.qr_code(uuid), public.check_in(uuid, text) to authenticated;
+revoke all on function public.qr_code(uuid), public.check_in(uuid, text), public.qr_confirm(uuid) from public, anon;
+grant execute on function public.qr_code(uuid), public.check_in(uuid, text), public.qr_confirm(uuid) to authenticated;
 
 -- =============================================================
 --  NEXO PLUS (suscripción de pago con Stripe)

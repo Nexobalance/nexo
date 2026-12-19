@@ -57,6 +57,7 @@
       async undoSwipe() { return ok(await sb.rpc('undo_swipe')); },
       async qrCode(id) { return ok(await sb.rpc('qr_code', { p_q: id })); },
       async checkIn(id, code) { return ok(await sb.rpc('check_in', { p_q: id, p_code: code })); },
+      async qrConfirm(id) { ok(await sb.rpc('qr_confirm', { p_q: id })); },
       async pay(action, plan) {
         const { data } = await sb.auth.getSession(), t = data.session?.access_token;
         let r; try { r = await fetch(cfg.SUPABASE_URL + '/functions/v1/nexo-pay', { method: 'POST', headers: { Authorization: 'Bearer ' + t, apikey: cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, plan }) }); }
@@ -242,6 +243,7 @@
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
+    const qrFinishD = q => { if (q.status === 'open' && q.members.length >= 2 && q.members.every(m => (q.checked || []).includes(m))) { q.status = 'done'; q.absent = []; pts(10, 'quedada', q.id); } };
     const isPlusD = () => { const u = db.profiles[meId()]?.plus_until; return !!(u && new Date(u) > Date.now()); };
     // perfiles de ejemplo que «te han dado like» y a los que aún no has contestado
     const likersD = () => Object.values(db.profiles).filter(p => p.id !== meId() && p.demo && !db.swipes.some(s => s.swiper === meId() && s.target === p.id)).slice(0, 3);
@@ -421,8 +423,9 @@
       async isAdmin() { return true; },
       async qrCode(id) { const q = db.quedadas.find(x => x.id === id); if (!q || q.host !== meId()) err('no permitido'); const t = new Date(q.at_utc); if (Date.now() < t - 36e5) err('El QR se activa 1 hora antes de la quedada'); q.checked = [...new Set([...(q.checked || []), meId()])];
         // en la demo, los demás «escanean» a los pocos segundos
-        setTimeout(() => { q.checked = [...new Set([...q.checked, ...q.members.filter(m => m !== meId()).slice(0, 1)])]; save(); }, 3000); save(); return 'demo' + id.slice(-6); },
-      async checkIn(id, code) { const q = db.quedadas.find(x => x.id === id); if (!q || code !== 'demo' + id.slice(-6)) err('Este QR no es válido'); if (!q.members.includes(meId())) err('No estás apuntado a esta quedada'); q.checked = [...new Set([...(q.checked || []), meId()])]; save(); return q.sport; },
+        setTimeout(() => { q.checked = [...new Set([...q.checked, ...q.members.filter(m => m !== meId()).slice(0, 1)])]; qrFinishD(q); save(); }, 3000); save(); return 'demo' + id.slice(-6); },
+      async qrConfirm(id) { await wait(); const q = db.quedadas.find(x => x.id === id); if ((q.checked || []).length < 2) err('Hace falta que al menos otra persona escanee el QR'); q.absent = q.members.filter(m => !q.checked.includes(m)); q.status = 'done'; pts(10, 'quedada', id); save(); },
+      async checkIn(id, code) { const q = db.quedadas.find(x => x.id === id); if (!q || code !== 'demo' + id.slice(-6)) err('Este QR no es válido'); if (!q.members.includes(meId())) err('No estás apuntado a esta quedada'); q.checked = [...new Set([...(q.checked || []), meId()])]; qrFinishD(q); save(); return q.sport; },
       async myLimits() { const today = new Date().toDateString(), m = db.swipes.filter(x => x.swiper === meId() && x.day === today); return { plus: isPlusD(), swipes: m.length, supers: m.filter(x => x.super).length }; },
       async likesCount() { return likersD().length; },
       async likesMe() { await wait(); if (!isPlusD()) err('SOLO_PLUS'); return likersD(); },

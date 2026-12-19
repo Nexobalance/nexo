@@ -692,3 +692,9 @@ textarea.in{resize:none;min-height:84px}
 .msg.once.done .oic{stroke:currentColor}
 .msg.once:not(.done):not(.me) .one{background:none}
 .plustop{justify-self:start;height:34px;padding:0 12px;border-radius:99px;background:linear-gradient(120deg,#e8b64c,#f3d27a 50%,#d89a3a);color:#3b2a06;font:800 12px Manrope,sans-serif;letter-spacing:.14em;box-shadow:0 4px 12px rgba(216,154,58,.35)}
+.qrdone{display:grid;place-items:center;gap:6px;padding:26px 6px;text-align:center}
+.qrdone span{font-size:56px;line-height:1}
+.qrdone b{font-size:20px}
+.qrdone small{font-size:13px;opacity:.75}
+.qrcount .btn{margin-top:12px}
+.qrnote{display:block;margin-top:6px}
