@@ -83,7 +83,7 @@
   //  DEMO (sin servidor)
   // ---------------------------------------------------------------
   function demoApi() {
-    const KEY = 'nexo-demo-v1';
+    const KEY = 'nexo-demo-v2';
     const SEED = [
       ['lucia', 'Lucía', 29, 'Madrid', 'Chamberí', { 'Pádel': 'Intermedio', 'Running': '10K' }, 1, ['Tardes entre semana', 'Fines de semana'], 'Busco pareja de pádel para los jueves y alguien con quien correr los domingos.'],
       ['alvaro', 'Álvaro', 33, 'Madrid', 'Arganzuela', { 'Escalada': '6b', 'Trekking': 'Montaña' }, 2, ['Fines de semana'], 'Bloque entre semana y vía los sábados. Me falta cordada fija.'],
@@ -93,7 +93,7 @@
       ['marcos', 'Marcos', 26, 'Madrid', 'Lavapiés', { 'Fútbol': 'Fútbol 7', 'Running': 'Media maratón' }, 1, ['Noches'], 'Nos falta uno para el fútbol 7 de los miércoles. ¿Te animas?'],
       ['sara', 'Sara', 30, 'Barcelona', 'Gràcia', { 'Surf': 'Intermedio', 'Yoga': 'Hatha' }, 1, ['Fines de semana'], 'Escapadas cuando hay buenas olas. Comparto coche.'],
       ['hugo', 'Hugo', 28, 'Madrid', 'Salamanca', { 'Tenis': 'Iniciación', 'Pádel': 'Iniciación' }, 0, ['Mañanas', 'Noches'], 'Recién llegado a la ciudad. Busco gente para aprender y pasarlo bien.']
-    ].map(([id, name, age, city, zone, sports, level, schedules, bio]) => ({ id, name, age, city, zone, sports, level, schedules, bio, photo_path: null, demo: true, updated_at: new Date().toISOString() }));
+    ].map(([id, name, age, city, zone, sports, level, schedules, bio]) => ({ id, name, age, city, zone, sports, level, schedules, bio, gender: { lucia: 'Mujer', carmen: 'Mujer', irene: 'Mujer', sara: 'Mujer' }[id] || 'Hombre', photo_path: null, demo: true, updated_at: new Date().toISOString() }));
 
     const fresh = () => ({ user: null, accounts: {}, profiles: Object.fromEntries(SEED.map(p => [p.id, p])), swipes: [], matches: [], messages: [], blocks: [] });
     let db; try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { db = fresh(); }

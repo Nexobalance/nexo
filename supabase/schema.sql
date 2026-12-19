@@ -20,6 +20,10 @@ create table if not exists public.profiles (
   updated_at  timestamptz not null default now()
 );
 
+-- Género (para el filtro «Mostrar»). Se añade así para proyectos que ya tenían la tabla.
+alter table public.profiles add column if not exists gender text
+  check (gender in ('Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'));
+
 -- ---------- 2. LIKES / PASES ----------
 create table if not exists public.swipes (
   swiper     uuid not null references public.profiles(id) on delete cascade,

@@ -67,7 +67,7 @@
   <section class="screen" id="sSports" hidden>
    <div class="logo">NEXO</div>
    <h3>¿Qué deportes te mueven?<br>Así te encontramos tu gente</h3>
-   <p class="sub">Puedes elegir varios</p>
+   <p class="sub">Puedes elegir varios · desliza para ver más o añade el tuyo con «+ Otro»</p>
    <div class="bubbles" id="bubbles"></div>
    <div class="count" id="count"></div>
    <div class="nav">
@@ -95,6 +95,7 @@
      <label class="field"><span>Ciudad</span><input class="in" id="edCity" maxlength="60" required autocomplete="address-level2" placeholder="Madrid"></label>
      <label class="field"><span>Barrio o zona</span><input class="in" id="edZone" maxlength="60" placeholder="Chamberí"></label>
     </div>
+    <div class="field"><span>Género</span><div class="chips" id="edGender"></div></div>
     <div class="field"><span>Tu nivel general</span><div class="chips" id="edLevel"></div></div>
     <div class="field"><span>Cuándo sueles poder</span><div class="chips" id="edSched"></div></div>
     <div id="edSports"></div>
@@ -194,10 +195,24 @@
 
   <div class="sheet" id="shFilter" role="dialog" aria-label="Filtros">
    <h4>Filtros</h4>
+   <label class="l">Mostrar</label><div class="chips" id="fShow"></div>
+   <label class="l">Edad</label>
+   <div class="ages"><input type="number" id="fAgeMin" min="18" max="99" inputmode="numeric" aria-label="Edad mínima"><span>a</span><input type="number" id="fAgeMax" min="18" max="99" inputmode="numeric" aria-label="Edad máxima"><span>años</span></div>
+   <label class="sw">Solo perfiles con foto <input type="checkbox" id="fPhoto"></label>
+   <label class="sw">Solo si coincidimos en horario <input type="checkbox" id="fSched"></label>
    <label class="sw">Solo gente de mi ciudad <input type="checkbox" id="fCity"></label>
    <label class="sw">Solo con algún deporte en común <input type="checkbox" id="fCommon"></label>
    <label class="l">Nivel</label><div class="chips" id="fLvl"></div>
+   <div class="err" id="fErr" role="alert"></div>
    <button class="btn" id="fApply">Aplicar</button>
+  </div>
+
+  <div class="sheet" id="shSport" role="dialog" aria-label="Añadir otro deporte">
+   <h4>Añadir otro deporte</h4>
+   <p>¿No está el tuyo? Escríbelo y aparecerá en tu perfil.</p>
+   <form id="osForm"><input id="osName" maxlength="30" autocomplete="off" placeholder="Ej.: Escalada en hielo" style="width:100%;min-height:48px;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;background:#fff;color:var(--dark)">
+   <div class="err" id="osErr" role="alert"></div>
+   <button class="btn" type="submit">Añadir</button></form>
   </div>
 
   <div class="sheet" id="shPlan" role="dialog" aria-label="Proponer plan">

@@ -5,15 +5,18 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const SPORTS = [
-  ['Ciclismo', 47, 20, 74], ['Running', 24, 30, 84], ['Escalada', 76, 28, 76], ['Pádel', 48, 48, 100], ['Yoga', 16, 52, 62],
-  ['Fútbol', 80, 52, 70], ['Tenis', 32, 71, 70], ['Surf', 63, 71, 76], ['Trekking', 14, 86, 60], ['Natación', 84, 88, 58]];
-const HINT = { 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
+const SPORTS = ['Pádel', 'Running', 'Gimnasio', 'Fútbol', 'Ciclismo', 'Yoga', 'Tenis', 'Natación', 'Escalada', 'Senderismo', 'Pilates', 'Crossfit',
+  'Baloncesto', 'Voleibol', 'Surf', 'Boxeo', 'Baile', 'Triatlón', 'Esquí', 'Snowboard', 'Golf', 'Bádminton', 'Pickleball', 'Calistenia',
+  'Artes marciales', 'Patinaje', 'Kayak', 'Vela', 'Rugby', 'Balonmano'];
+const BIG = ['Pádel', 'Running', 'Gimnasio', 'Fútbol', 'Ciclismo', 'Yoga'];
+const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
+const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
+const SHOW = ['Todas las personas', 'Solo mujeres', 'Solo hombres', 'Solo personas no binarias'];
 const SCHED = ['Mañanas', 'Tardes entre semana', 'Noches', 'Fines de semana'];
 const WHEN = ['Hoy', 'Mañana', 'Este finde', 'Próxima semana'];
 
-const S = { user: null, me: null, sel: [], draftPhoto: null, pool: [], filter: { city: false, common: false, lvl: [0, 1, 2] }, matches: [], chat: null, msgs: [], unread: new Set(), back: null, busy: false };
+const S = { user: null, me: null, sel: [], draftPhoto: null, pool: [], filter: { show: 0, ageMin: 18, ageMax: 99, photo: false, sched: false, city: false, common: false, lvl: [0, 1, 2] }, matches: [], chat: null, msgs: [], unread: new Set(), back: null, busy: false };
 try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) || {}); } catch (e) {}
 
 // ---------- utilidades de pantalla ----------
@@ -97,6 +100,7 @@ async function afterLogin() {
   if (!S.me) { S.sel = []; S.onboarding = true; renderBubbles(); show('sSports'); return; }
   S.onboarding = false;
   startLive(); loadMatches(); loadDeck(); show('sDisc');
+  if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
 }
 
 // ---------- entrar / registro ----------
@@ -137,13 +141,30 @@ $('resetForm').onsubmit = async e => {
 
 // ---------- deportes ----------
 function renderBubbles() {
-  $('bubbles').innerHTML = SPORTS.map(([n, x, y, s]) => `<button type="button" class="bub${S.sel.includes(n) ? ' on' : ''}" data-n="${n}" aria-pressed="${S.sel.includes(n)}" style="left:${x}%;top:${y}%;width:${s * .85}px;height:${s * .85}px;font-size:${s > 80 ? 16 : 13}px">${n}</button>`).join('');
+  const extra = S.sel.filter(n => !SPORTS.includes(n));
+  const size = n => { const w = Math.max(...n.split(' ').map(x => x.length)); return Math.min(104, Math.max(BIG.includes(n) ? 92 : 76, w * 8.6 + 18)); };
+  $('bubbles').innerHTML = [...SPORTS, ...extra].map((n, i) => `<button type="button" class="bub${S.sel.includes(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${S.sel.includes(n)}" style="--s:${size(n)}px;--o:${[0, 16, 6, 20, 2, 12, 22][i % 7]}px">${esc(n)}</button>`).join('')
+    + '<button type="button" class="bub add" id="spAdd" style="--s:80px">+ Otro</button>';
   const k = S.sel.length;
   $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno';
   $('spNext').disabled = !k;
   $('spBack').style.visibility = S.onboarding ? 'hidden' : 'visible';
 }
-$('bubbles').onclick = e => { const b = e.target.closest('.bub'); if (!b) return; const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; renderBubbles(); };
+$('bubbles').onclick = e => {
+  const b = e.target.closest('.bub'); if (!b) return;
+  if (b.id === 'spAdd') { $('osName').value = ''; $('osErr').textContent = ''; openSheet('shSport'); setTimeout(() => $('osName').focus(), 300); return; }
+  const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; renderBubbles();
+};
+$('osForm').onsubmit = e => {
+  e.preventDefault();
+  let n = $('osName').value.trim().replace(/\s+/g, ' ');
+  if (n.length < 2) return $('osErr').textContent = 'Escribe el nombre del deporte.';
+  n = n[0].toUpperCase() + n.slice(1);
+  const known = [...SPORTS, ...S.sel].find(x => x.toLowerCase() === n.toLowerCase());
+  if (S.sel.filter(x => !SPORTS.includes(x)).length >= 5 && !known) return $('osErr').textContent = 'Puedes añadir hasta 5 deportes propios.';
+  n = known || n; if (!S.sel.includes(n)) S.sel = [...S.sel, n];
+  closeSheets(); renderBubbles(); toast(`${n} añadido`);
+};
 $('spBack').onclick = () => show('sMe');
 $('spNext').onclick = () => openEdit();
 
@@ -152,7 +173,7 @@ function openEdit() {
   const p = S.me || {};
   $('edTitle').textContent = S.me ? 'Editar perfil' : 'Tu perfil';
   $('edName').value = p.name || ''; $('edAge').value = p.age || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; $('edBio').value = p.bio || '';
-  chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
+  chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
   const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
   $('edSports').innerHTML = sports.map((s, i) => `<label class="field"><span>${esc(s)} · tu nivel o estilo</span><input class="in" id="edSp${i}" data-s="${esc(s)}" maxlength="30" placeholder="${esc(HINT[s] || '')}" value="${esc(p.sports?.[s] || '')}"></label>`).join('');
   S.draftPhoto = null; showPick(p.photo_path ? api.photoUrl(p.photo_path) : '');
@@ -185,13 +206,15 @@ $('edForm').onsubmit = async e => {
   if (!name) return $('edErr').textContent = 'Escribe tu nombre.';
   if (!(age >= 18 && age <= 99)) return $('edErr').textContent = 'Nexo es solo para mayores de 18 años.';
   if (!city) return $('edErr').textContent = 'Escribe tu ciudad para encontrar gente cerca.';
+  const gi = picked('edGender')[0];
+  if (gi === undefined) return $('edErr').textContent = 'Indica tu género (puedes elegir «Prefiero no decirlo»).';
   const sports = {}; $('edSports').querySelectorAll('input').forEach(i => sports[i.dataset.s] = i.value.trim() || 'Me apunto');
   if (!Object.keys(sports).length) return $('edErr').textContent = 'Elige al menos un deporte.';
   $('edSave').disabled = true;
   try {
     let photo_path = S.me?.photo_path || null;
     if (S.draftPhoto) { const old = photo_path; photo_path = await api.uploadPhoto(S.draftPhoto); if (old && old !== photo_path) api.deletePhoto(old).catch(() => {}); }
-    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path });
+    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path });
     S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
     if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); }
     loadDeck(); renderMe(); show(S.screen === 'sEdit' && !S.onboarding ? 'sDisc' : 'sDisc');
@@ -206,11 +229,16 @@ async function loadDeck() {
   renderDeck();
 }
 function visible() {
+  const F = S.filter, want = [null, 'Mujer', 'Hombre', 'No binario'][F.show || 0];
   return S.pool.filter(p => {
     const c = compat(p);
-    if (S.filter.city && c.zn < 9) return false;
-    if (S.filter.common && !c.com.length) return false;
-    return S.filter.lvl.includes(p.level ?? 1);
+    if (want && p.gender !== want) return false;
+    if (p.age < (F.ageMin || 18) || p.age > (F.ageMax || 99)) return false;
+    if (F.photo && !p.photo_path) return false;
+    if (F.sched && !c.sh.length) return false;
+    if (F.city && c.zn < 9) return false;
+    if (F.common && !c.com.length) return false;
+    return F.lvl.includes(p.level ?? 1);
   }).sort((a, b) => compat(b).t - compat(a).t);
 }
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#f0c7a8"/><circle cx="100" cy="98" r="38" fill="rgba(255,255,255,.55)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(255,255,255,.55)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="40" fill="#d08d62">${initial(p)}</text></svg>`; }
@@ -231,7 +259,7 @@ function renderDeck() {
   if (!list.length) {
     const filtered = S.pool.length > 0;
     d.innerHTML = `<div class="empty"><b>${filtered ? 'Nadie más con estos filtros' : 'Has visto a todo el mundo'}</b><span style="font-size:14px">${filtered ? 'Prueba a quitar algún filtro.' : 'Vuelve más tarde: cada día se une gente nueva.'}</span><button class="btn" style="padding:0 18px;width:auto" id="dRetry">${filtered ? 'Quitar filtros' : 'Actualizar'}</button></div>`;
-    $('dRetry').onclick = () => { if (filtered) { S.filter = { city: false, common: false, lvl: [0, 1, 2] }; saveFilter(); renderDeck(); } else loadDeck(); };
+    $('dRetry').onclick = () => { if (filtered) { S.filter = { show: 0, ageMin: 18, ageMax: 99, photo: false, sched: false, city: false, common: false, lvl: [0, 1, 2] }; saveFilter(); renderDeck(); } else loadDeck(); };
     return;
   }
   d.innerHTML = list.slice(0, 2).reverse().map((p, i, a) => cardHTML(p, i === a.length - 1 ? '' : 'back')).join('');
@@ -267,8 +295,18 @@ addEventListener('keydown', e => { if (S.screen !== 'sDisc' || e.target.closest(
 
 // filtros
 function saveFilter() { try { localStorage.setItem('nexo-filter', JSON.stringify(S.filter)); } catch (e) {} }
-$('dFilter').onclick = () => { $('fCity').checked = S.filter.city; $('fCommon').checked = S.filter.common; chips('fLvl', LV, S.filter.lvl, true); openSheet('shFilter'); };
-$('fApply').onclick = () => { S.filter = { city: $('fCity').checked, common: $('fCommon').checked, lvl: picked('fLvl').length ? picked('fLvl') : [0, 1, 2] }; saveFilter(); closeSheets(); renderDeck(); toast('Filtros aplicados'); };
+$('dFilter').onclick = () => {
+  const F = S.filter;
+  chips('fShow', SHOW, [F.show || 0]); $('fAgeMin').value = F.ageMin || 18; $('fAgeMax').value = F.ageMax || 99;
+  $('fPhoto').checked = !!F.photo; $('fSched').checked = !!F.sched; $('fCity').checked = !!F.city; $('fCommon').checked = !!F.common;
+  chips('fLvl', LV, F.lvl, true); $('fErr').textContent = ''; openSheet('shFilter');
+};
+$('fApply').onclick = () => {
+  const mn = +$('fAgeMin').value || 18, mx = +$('fAgeMax').value || 99;
+  if (mn < 18 || mx > 99 || mn > mx) { $('fErr').textContent = 'Revisa la edad: entre 18 y 99, y la mínima no puede ser mayor que la máxima.'; return; }
+  S.filter = { show: picked('fShow')[0] ?? 0, ageMin: mn, ageMax: mx, photo: $('fPhoto').checked, sched: $('fSched').checked, city: $('fCity').checked, common: $('fCommon').checked, lvl: picked('fLvl').length ? picked('fLvl') : [0, 1, 2] };
+  saveFilter(); closeSheets(); renderDeck(); toast('Filtros aplicados');
+};
 
 // ---------- nuevo nexo ----------
 function showMatch(p, mid) {

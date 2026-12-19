@@ -62,11 +62,13 @@ textarea.in{resize:none;min-height:84px}
 .chip.on{background:#fff;color:var(--dark);border-color:#fff}
 
 /* burbujas */
-.bubbles{position:relative;flex:1;margin:6px -6px;min-height:300px}
-@media(max-height:680px){#sSports h3{font-size:21px;margin-top:8px}.bubbles{min-height:250px;zoom:.82}}
-.bub{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;color:#4b2d22;
- background:rgba(255,235,220,.45);border:1px solid rgba(255,255,255,.4);transform:translate(-50%,-50%);transition:background .25s,transform .25s,box-shadow .25s;padding:4px}
-.bub.on{background:#fff;color:var(--dark);box-shadow:0 10px 30px rgba(90,40,20,.25);transform:translate(-50%,-50%) scale(1.08);font-weight:700}
+.bubbles{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:0 6px;margin:10px -14px 4px;padding:8px 6px 12px;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 92%,transparent)}
+.bubbles::-webkit-scrollbar{display:none}
+.bub{width:var(--s);height:var(--s);flex:none;margin-top:var(--o,0);margin-bottom:-6px;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:12.5px;line-height:1.15;font-weight:600;color:#4b2d22;padding:6px;overflow-wrap:break-word;hyphens:auto;
+ background:rgba(255,235,220,.45);border:1px solid rgba(255,255,255,.4);transition:background .25s,transform .25s,box-shadow .25s}
+.bub.on{background:#fff;color:var(--dark);box-shadow:0 8px 22px rgba(90,40,20,.25);transform:scale(1.06);font-weight:700}
+.bub.add{background:transparent;border:2px dashed rgba(255,255,255,.8);color:#fff;font-weight:700}
+@media(max-height:680px){#sSports h3{font-size:21px;margin-top:8px}}
 .count{text-align:center;font-size:13px;font-weight:600;min-height:20px}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex:none}
 .btn-w{width:50px;height:50px;border-radius:50%;background:#fff;color:var(--dark);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.15)}
@@ -181,6 +183,8 @@ textarea.in{resize:none;min-height:84px}
 .sheet .chip{border:1.5px solid var(--bd);background:#fff;color:var(--dark)}
 .sheet .chip.on{background:var(--o);border-color:var(--o);color:#fff}
 .sheet textarea,.sheet select{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:14px;padding:10px;background:#fff;color:var(--dark);resize:none}
+.ages{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.ages input{width:84px;min-height:44px;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:12px;padding:8px 10px;background:#fff;color:var(--dark)}
 .sheet .btn{background:var(--o);color:#fff;box-shadow:none}
 .sheet .btn.ghost{background:#f1e2d7;color:var(--dark);border:0}
 .sheet .btn.danger{background:#b23a1c;border:0}
