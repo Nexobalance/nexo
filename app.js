@@ -56,6 +56,7 @@ const errText = e => {
   if (/rate limit/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
   if (/Password should/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+  if (e && e.photo) return 'No se ha podido subir la foto. Prueba con otra o guarda el perfil sin foto y añádela después. (' + m.replace(/^No se ha podido subir la foto: /, '') + ')';
   return m;
 };
 const initial = p => esc((p?.name || '?').trim()[0]?.toUpperCase() || '?');

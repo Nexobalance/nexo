@@ -37,7 +37,8 @@
       },
       async uploadPhoto(blob) {
         const path = `${me.id}/${Date.now()}.jpg`;
-        ok(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+        const r = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (r.error) { const e = new Error('No se ha podido subir la foto: ' + r.error.message); e.photo = true; throw e; }
         return path;
       },
       async deletePhoto(path) { if (path) await sb.storage.from('photos').remove([path]); },
