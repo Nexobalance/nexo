@@ -68,6 +68,15 @@ create table if not exists public.reports (
 );
 
 -- =============================================================
+--  PERMISOS BÁSICOS: solo usuarios con sesión (nunca anónimos)
+-- =============================================================
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.swipes, public.matches to authenticated;
+grant select, insert on public.messages, public.blocks to authenticated;
+grant insert on public.reports to authenticated;
+
+-- =============================================================
 --  SEGURIDAD (Row Level Security): cada uno solo toca lo suyo
 -- =============================================================
 alter table public.profiles enable row level security;
@@ -187,9 +196,9 @@ begin
 end $$;
 
 revoke all on function public.discover(), public.swipe(uuid,boolean,boolean), public.respond_plan(uuid,boolean),
-  public.unmatch(uuid), public.delete_my_account() from public, anon;
+  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid) from public, anon;
 grant execute on function public.discover(), public.swipe(uuid,boolean,boolean), public.respond_plan(uuid,boolean),
-  public.unmatch(uuid), public.delete_my_account() to authenticated;
+  public.unmatch(uuid), public.delete_my_account(), public.is_blocked(uuid,uuid) to authenticated;
 
 -- =============================================================
 --  FOTOS (Storage): carpeta "photos", cada uno sube a su carpeta
