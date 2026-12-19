@@ -16,10 +16,14 @@ const GROUPS = [
   ['Contacto', ['Boxeo', 'Artes marciales']]];
 const SPORTS = GROUPS.flatMap(g => g[1]);
 // cada familia de deportes tiene su color (fondo suave + color de acento)
-const TONES = [['#fbf0c4', '#ffd23f'], ['#fde3d9', '#ff8f6b'], ['#ebe4fb', '#a68af0'], ['#dcf1e5', '#52c493'], ['#e5efd7', '#86b85e'], ['#d9ebf8', '#5aaee8'], ['#fde8cf', '#ffa94d'], ['#f9dde1', '#ef7287']];
-const TONE0 = ['#f6efd9', '#ffd23f'];
+// [fondo, acento, acento 2 (degradado), tono oscuro]
+const TONES = [['#fbf0c4', '#ffd23f', '#ffa94d', '#c98a00'], ['#fde3d9', '#ff8f6b', '#ff6fa0', '#d9502c'], ['#ebe4fb', '#a68af0', '#7aa2f7', '#6a4fd0'], ['#dcf1e5', '#52c493', '#3fb6c9', '#1f8f63'],
+  ['#e5efd7', '#86b85e', '#c3d84a', '#4f8a2c'], ['#d9ebf8', '#5aaee8', '#4fd1d9', '#2479bd'], ['#fde8cf', '#ffa94d', '#ffd23f', '#d26a0c'], ['#f9dde1', '#ef7287', '#ff9a6b', '#c43a55']];
+const TONE0 = ['#f6efd9', '#ffd23f', '#ffa94d', '#b8862a'];
+const toneOf = k => { const i = GROUPS.findIndex(g => g[1].includes(k)); return i < 0 ? TONE0 : TONES[i]; };
+const sportTag = ([k, v]) => { const t = toneOf(k); return `<span class="tag sp-t" style="--t1:${t[1]};--t2:${t[2]}">${esc(k)} · ${esc(v)}</span>`; };
 const mainSport = p => Object.keys(p?.sports || {})[0] || '';
-function tone(p) { const k = mainSport(p), i = GROUPS.findIndex(g => g[1].includes(k)); return i < 0 ? TONE0 : TONES[i]; }
+function tone(p) { return toneOf(mainSport(p)); }
 function setTheme(p) { const [bg, acc] = tone(p), ph = $('phone'); ph.style.setProperty('--bg', bg); ph.style.setProperty('--acc', acc); document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
@@ -269,14 +273,14 @@ function visible() {
 }
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
 function cardHTML(p, cls = '') {
-  const c = compat(p), [, acc] = tone(p), w = mainSport(p);
-  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--fs:${w ? Math.round(Math.min(64, 520 / Math.max(w.length, 4))) : 0}px">
+  const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
+  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(66, 560 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo">${face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
     <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
    <div class="name">${esc(p.name)}, ${esc(p.age)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
-   <div class="tags">${Object.entries(p.sports || {}).map(([k, v]) => `<span class="tag">${esc(k)} · ${esc(v)}</span>`).join('')}</div>
+   <div class="tags">${Object.entries(p.sports || {}).map(sportTag).join('')}</div>
    <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</article>`;
 }
@@ -520,7 +524,7 @@ function stopLive() { if (unsub) { unsub(); unsub = null; } }
 function renderMe() {
   const p = S.me; if (!p) return;
   avatar($('meAv'), p); $('meName').textContent = `${p.name}, ${p.age}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
-  $('meTags').innerHTML = Object.entries(p.sports || {}).map(([k, v]) => `<span class="tag">${esc(k)} · ${esc(v)}</span>`).join('');
+  $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
 }
 $('meEdit').onclick = () => { S.sel = []; openEdit(); };
