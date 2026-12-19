@@ -51,12 +51,12 @@ function show(id) {
 }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
 function openSheet(id) { closeSheets(); $(id).classList.add('show'); $('shade').classList.add('show'); }
-function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show')); $('shade').classList.remove('show'); }
+function closeSheets() { if (typeof cancelRec === 'function') cancelRec(); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show')); $('shade').classList.remove('show'); }
 $('shade').onclick = closeSheets;
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
-function confirmBox(title, text, yes) {
+function confirmBox(title, text, yes, safe) {
   return new Promise(r => {
-    $('cfT').textContent = title; $('cfP').textContent = text; $('cfYes').textContent = yes;
+    $('cfT').textContent = title; $('cfP').textContent = text; $('cfYes').textContent = yes; $('cfYes').classList.toggle('danger', !safe);
     openSheet('shConfirm');
     $('cfYes').onclick = () => { closeSheets(); r(true); };
     $('cfNo').onclick = () => { closeSheets(); r(false); };
@@ -218,14 +218,14 @@ $('edPhoto').onchange = async e => {
   catch (err) { $('edErr').textContent = 'No se ha podido leer esa imagen. Prueba con otra (JPG o PNG).'; }
   e.target.value = '';
 };
-function shrink(file) {
+function shrink(file, max = 900, q = .85) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      c.toBlob(b => b ? res(b) : rej(new Error('img')), 'image/jpeg', .85);
+      c.toBlob(b => b ? res(b) : rej(new Error('img')), 'image/jpeg', q);
     };
     img.onerror = rej; img.src = url;
   });
@@ -274,7 +274,7 @@ function visible() {
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
 function cardHTML(p, cls = '') {
   const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
-  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(66, 560 / Math.max(w.length, 4))) : 0}px">
+  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(58, 430 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo">${face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span>
     <span class="pill"><svg viewBox="0 0 34 22"><circle cx="12" cy="11" r="9"/><circle cx="22" cy="11" r="9"/></svg>${c.t}% compatible</span></div>
@@ -369,7 +369,7 @@ function renderList() {
   S.unread = new Set(S.matches.filter(m => m.last ? (m.last.sender !== S.user?.id && m.last.created_at > (seen[m.id] || '')) : !seen[m.id]).map(m => m.id));
   $('dot').textContent = S.unread.size || '';
   $('list').innerHTML = S.matches.length ? S.matches.map(m => {
-    const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + l.body;
+    const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + (l.media ? (l.media.type === 'audio' ? '🎤 Audio' : '📷 Foto') : l.body);
     return `<button class="li" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${S.unread.has(m.id) ? ' ·' : ''}</b><small>${compat(m.other).t}% · ${esc(txt)}</small></div></button>`;
   }).join('') : '<p class="sub" style="margin-top:30px">Aún no tienes nexos.<br>Desliza a la derecha a quien te encaje.</p>';
   $('list').querySelectorAll('.li').forEach(b => avatar(b.querySelector('.av'), S.matches.find(m => m.id === b.dataset.id).other));
@@ -396,14 +396,36 @@ function msgHTML(x) {
 function bubbleHTML(x, mine) {
   if (x.plan) {
     const st = x.plan.status, lab = st === 'accepted' ? '<span class="st ok">Aceptado</span>' : st === 'declined' ? '<span class="st no">Rechazado</span>' : mine ? '<span class="st">Esperando respuesta</span>' : '';
-    return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${!mine && st === 'pending' ? '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>' : ''}</div>`;
+    return `<div class="plan" data-id="${esc(x.id)}"><small>${mine ? 'PROPUESTA ENVIADA' : 'TE PROPONE UN PLAN'}</small><b>${esc(x.plan.sport)} · ${esc(x.plan.when)}</b>${x.plan.place ? `<p class="where">📍 ${esc(x.plan.place)}</p>` : ''}${x.body ? `<p>${esc(x.body)}</p>` : ''}${lab}${!mine && st === 'pending' ? '<div class="pb"><button data-a="no">No puedo</button><button class="y" data-a="yes">¡Me apunto!</button></div>' : ''}${st === 'accepted' && x.plan.at ? '<button type="button" class="calbtn">📅 Añadir al calendario</button>' : ''}</div>`;
   }
+  if (x.media) return mediaHTML(x, mine);
   return `<div class="msg ${mine ? 'me' : 'them'}">${esc(x.body)}<time>${timeTxt(x.created_at)}</time></div>`;
+}
+const fmtDur = sec => { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const PLAY = '<svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg>';
+function mediaHTML(x, mine) {
+  const md = x.media, side = mine ? 'me' : 'them', t = `<time>${timeTxt(x.created_at)}</time>`;
+  if (md.type === 'audio') return `<div class="msg ${side} au" data-path="${esc(md.path)}" data-dur="${+md.dur || 0}"><button type="button" class="play" aria-label="Reproducir audio">${PLAY}</button><span class="wave"><i></i></span><span class="dur">${fmtDur(md.dur)}</span>${t}</div>`;
+  if (md.once) {
+    const lab = mine ? (md.opened ? 'Foto · ya la ha visto' : 'Foto · ver una vez') : (md.opened ? 'Foto vista' : 'Foto · toca para verla una vez');
+    return `<div class="msg ${side} once${md.opened ? ' done' : ''}"><button type="button" class="oncebtn"${mine || md.opened ? ' disabled' : ''}><span class="one">1</span>${lab}</button>${t}</div>`;
+  }
+  return `<div class="msg ${side} pic"><img class="mimg" data-path="${esc(md.path)}" alt="Foto"><span class="ph-load"></span>${t}</div>`;
+}
+const urlCache = new Map();
+async function mediaSrc(path) {
+  const c = urlCache.get(path); if (c && Date.now() - c.t < 45 * 60e3) return c.u;
+  const u = await api.mediaUrl(path); urlCache.set(path, { u, t: Date.now() }); return u;
+}
+function hydrateMedia() {
+  $('msgs').querySelectorAll('img.mimg:not([src])').forEach(img => mediaSrc(img.dataset.path).then(u => { img.src = u; img.onload = () => img.parentElement.classList.add('ok'); }).catch(() => { img.parentElement.classList.add('gone'); }));
+  updAu();
 }
 function renderMsgs(keep) {
   const el = $('msgs'), st = el.scrollTop, atEnd = el.scrollHeight - st - el.clientHeight < 40;
   if (!keep) closePick();
   $('msgs').innerHTML = S.msgs.length ? S.msgs.map(msgHTML).join('') : `<p class="sub" style="margin:auto">Tenéis un ${compat(S.chat.other).t}% de compatibilidad.<br>Rompe el hielo o propón un plan.</p>`;
+  hydrateMedia();
   el.scrollTop = keep && !atEnd ? st : el.scrollHeight;
   if (S.msgs.length && !localStorage.getItem('nexo-rx-tip')) { localStorage.setItem('nexo-rx-tip', '1'); toast('Consejo: toca un mensaje para reaccionar'); }
 }
@@ -437,6 +459,11 @@ $('rxPick').onclick = e => { const b = e.target.closest('button'); if (b && S.pi
 document.addEventListener('pointerdown', e => { if (!$('rxPick').hidden && !e.target.closest('#rxPick, .mw')) closePick(); });
 $('msgs').addEventListener('scroll', () => { if (!$('rxPick').hidden) closePick(); });
 $('msgs').onclick = async e => {
+  const w0 = e.target.closest('.mw');
+  if (e.target.closest('.play')) { togglePlay(e.target.closest('.au')); return; }
+  if (e.target.closest('.oncebtn')) { viewOnce(w0.dataset.id); return; }
+  if (e.target.closest('.calbtn')) { openCal(w0.dataset.id); return; }
+  if (e.target.closest('.pic.ok img')) { closePick(); const img = e.target.closest('img'); showViewer(img.src, '', w0.dataset.id); return; }
   const rb = e.target.closest('.rx button');
   if (rb) { react(rb.closest('.mw').dataset.id, rb.dataset.e); return; }
   if (!e.target.closest('button,a')) { const w = e.target.closest('.mw'); if (w && e.target.closest('.msg,.plan')) { if (S.pickFor === w.dataset.id) closePick(); else openPick(w); } return; }
@@ -460,7 +487,7 @@ function upsertMsg(m) {
   if (i >= 0) S.msgs[i] = { ...m, reactions: m.reactions || S.msgs[i].reactions }; else S.msgs.push(m);
   renderMsgs(); markSeen(S.chat.id);
 }
-$('cBack').onclick = () => { closePick(); S.chat = null; renderList(); show('sList'); };
+$('cBack').onclick = () => { closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
 $('cMenu').onclick = () => openSheet('shChat');
 $('cAv').onclick = $('oView').onclick = () => { closeSheets(); $('vCard').innerHTML = cardHTML(S.chat.other); show('sView'); };
 $('vBack').onclick = () => show('sChat');
@@ -489,16 +516,145 @@ function openPlan() {
   const list = [...new Set([...com, ...sp])];
   $('pTitle').textContent = `Proponer plan a ${o.name}`;
   chips('pSport', list, [0]); chips('pWhen', WHEN, [0]);
+  $('pDate').min = ymd(new Date()); $('pDate').value = whenDate(0); $('pTime').value = '19:00'; $('pPlace').value = '';
   $('pMsg').value = `¿Te apetece ${(list[0] || 'quedar').toLowerCase()}?`;
   openSheet('shPlan');
 }
-$('cPlan').onclick = openPlan;
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+function whenDate(i) {
+  const d = new Date(), wd = d.getDay();
+  if (i === 1) d.setDate(d.getDate() + 1);
+  if (i === 2 && wd !== 6 && wd !== 0) d.setDate(d.getDate() + 6 - wd);
+  if (i === 3) d.setDate(d.getDate() + ((8 - wd) % 7 || 7));
+  return ymd(d);
+}
+const fmtWhen = at => new Date(at).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' · ' + at.slice(11, 16);
+$('pWhen').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) $('pDate').value = whenDate(+b.dataset.i); });
+$('pDate').addEventListener('input', () => $('pWhen').querySelectorAll('.chip').forEach(c => { c.classList.toggle('on', $('pDate').value === whenDate(+c.dataset.i)); c.setAttribute('aria-pressed', c.classList.contains('on')); }));
 $('pSend').onclick = async () => {
-  const sp = [...$('pSport').querySelectorAll('.chip')], s = sp[picked('pSport')[0] ?? 0]?.textContent || 'Deporte', w = WHEN[picked('pWhen')[0] ?? 0];
+  const sp = [...$('pSport').querySelectorAll('.chip')], s = sp[picked('pSport')[0] ?? 0]?.textContent || 'Deporte';
+  const at = `${$('pDate').value}T${$('pTime').value || '19:00'}`;
+  if (!$('pDate').value) { toast('Elige el día del plan'); return; }
+  if (new Date(at) < new Date(Date.now() - 5 * 60e3)) { toast('Esa hora ya ha pasado: elige una fecha futura'); return; }
+  const plan = { sport: s, when: fmtWhen(at), at }, place = $('pPlace').value.trim(); if (place) plan.place = place;
   $('pSend').disabled = true;
-  try { const m = await api.send(S.chat.id, $('pMsg').value.trim(), { sport: s, when: w }); closeSheets(); if (S.screen !== 'sChat') show('sChat'); upsertMsg(m); toast(`Plan enviado a ${S.chat.other.name}`); }
+  try { const m = await api.send(S.chat.id, $('pMsg').value.trim(), plan); closeSheets(); if (S.screen !== 'sChat') show('sChat'); upsertMsg(m); toast(`Plan enviado a ${S.chat.other.name}`); }
   catch (e) { toast(errText(e)); }
   finally { $('pSend').disabled = false; }
+};
+
+// ---------- añadir al chat: plan, foto o audio ----------
+$('cAdd').onclick = () => openSheet('shAdd');
+$('adPlan').onclick = () => { closeSheets(); openPlan(); };
+$('adImg').onclick = () => { closeSheets(); $('cFile').click(); };
+$('adRec').onclick = () => { closeSheets(); recReset(); openSheet('shRec'); };
+$('cFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { S.imgDraft = await shrink(f, 1400, .82); $('imgPrev').src = URL.createObjectURL(S.imgDraft); $('imgOnce').checked = true; openSheet('shImg'); }
+  catch (err) { toast('No se ha podido leer esa imagen. Prueba con otra (JPG o PNG).'); }
+};
+$('imgSend').onclick = async () => {
+  if (!S.imgDraft || !S.chat) return;
+  $('imgSend').disabled = true; $('imgSend').textContent = 'Enviando…';
+  try { const m = await api.sendMedia(S.chat.id, S.imgDraft, { type: 'image', once: $('imgOnce').checked }); S.imgDraft = null; closeSheets(); upsertMsg(m); }
+  catch (e) { toast(errText(e)); }
+  finally { $('imgSend').disabled = false; $('imgSend').textContent = 'Enviar foto'; }
+};
+
+// grabar audio
+let rec = null;
+function recReset() { S.recBlob = null; $('recTime').textContent = '0:00'; $('recPrev').hidden = true; $('recDone').hidden = true; $('recBtn').classList.remove('on'); $('recBtn').hidden = false; $('recBtn').setAttribute('aria-label', 'Empezar a grabar'); $('recHint').textContent = 'Pulsa el botón para empezar. Máximo 2 minutos.'; }
+function cancelRec() { if (rec) { rec.cancel = true; stopRec(); } }
+function stopRec() { if (rec && rec.mr.state !== 'inactive') { clearInterval(rec.iv); rec.mr.stop(); } }
+$('recBtn').onclick = async () => {
+  if (rec) { stopRec(); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Este navegador no permite grabar audio'); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Necesitamos permiso para usar el micrófono'); return; }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const mr = new MediaRecorder(st, type ? { mimeType: type } : {}), chunks = [], r = { mr, t0: Date.now() };
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    st.getTracks().forEach(t => t.stop()); rec = null; $('recBtn').classList.remove('on');
+    if (r.cancel) return;
+    S.recBlob = new Blob(chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] }); S.recDur = (Date.now() - r.t0) / 1000;
+    if (S.recDur < 1) { recReset(); toast('El audio es demasiado corto'); return; }
+    $('recPrev').src = URL.createObjectURL(S.recBlob); $('recPrev').hidden = false; $('recDone').hidden = false; $('recBtn').hidden = true;
+    $('recHint').textContent = 'Escúchalo antes de enviarlo si quieres.';
+  };
+  r.iv = setInterval(() => { const sec = (Date.now() - r.t0) / 1000; $('recTime').textContent = fmtDur(sec); if (sec >= 120) stopRec(); }, 250);
+  rec = r; mr.start(250); $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Parar'); $('recHint').textContent = 'Grabando… pulsa otra vez para parar.';
+};
+$('recAgain').onclick = recReset;
+$('recSend').onclick = async () => {
+  if (!S.recBlob || !S.chat) return;
+  $('recSend').disabled = true; $('recSend').textContent = 'Enviando…';
+  try { const m = await api.sendMedia(S.chat.id, S.recBlob, { type: 'audio', dur: Math.round(S.recDur) }); S.recBlob = null; closeSheets(); upsertMsg(m); }
+  catch (e) { toast(errText(e)); }
+  finally { $('recSend').disabled = false; $('recSend').textContent = 'Enviar audio'; }
+};
+
+// reproducir audios
+async function togglePlay(b) {
+  const path = b.dataset.path;
+  if (S.au && S.au.path === path) { if (S.au.a.paused) S.au.a.play(); else S.au.a.pause(); return; }
+  if (S.au) S.au.a.pause();
+  let u; try { u = await mediaSrc(path); } catch (e) { toast('Este audio ya no está disponible'); return; }
+  const a = new Audio(u); S.au = { a, path, dur: +b.dataset.dur || 0 };
+  a.ontimeupdate = a.onplay = a.onpause = updAu; a.onended = () => { a.currentTime = 0; updAu(); };
+  a.play().catch(() => toast('No se ha podido reproducir el audio'));
+}
+function updAu() {
+  $('msgs').querySelectorAll('.au').forEach(b => {
+    const on = S.au && S.au.path === b.dataset.path, a = on && S.au.a, d = on && (isFinite(a.duration) && a.duration > 0 ? a.duration : S.au.dur);
+    b.classList.toggle('playing', !!(on && !a.paused));
+    b.querySelector('.wave i').style.width = on && d ? Math.min(100, a.currentTime / d * 100) + '%' : '0';
+    b.querySelector('.dur').textContent = fmtDur(on && a.currentTime > 0 ? a.currentTime : +b.dataset.dur);
+  });
+}
+
+// ver fotos en grande (y "ver una vez")
+function showViewer(src, note, id, onClose) {
+  $('vwImg').src = src; $('vwNote').textContent = note || ''; $('viewer').hidden = false; S.vw = { id, onClose };
+  const m = S.msgs.find(x => x.id === id), mineE = m && (m.reactions || []).find(r => r.user_id === S.user.id)?.emoji;
+  $('vwRx').innerHTML = id ? EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === mineE ? 'on' : ''}" aria-label="Reaccionar con ${e}">${e}</button>`).join('') : '';
+}
+function closeViewer() { if ($('viewer').hidden) return; $('viewer').hidden = true; $('vwImg').removeAttribute('src'); const f = S.vw?.onClose; S.vw = null; if (f) f(); }
+$('vwClose').onclick = closeViewer;
+$('vwRx').onclick = e => { const b = e.target.closest('button'); if (!b || !S.vw?.id) return; react(S.vw.id, b.dataset.e); $('vwRx').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b && !x.classList.contains('on'))); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+async function viewOnce(id) {
+  const m = S.msgs.find(x => x.id === id); if (!m || m.media.opened) return;
+  if (!await confirmBox('Foto de ver una vez', 'Solo podrás verla ahora. Cuando la cierres, desaparecerá para siempre.', 'Ver foto', true)) return;
+  try {
+    const u = await api.openOnce(m), path = m.media.path;
+    m.media = { ...m.media, opened: true }; renderMsgs(true);
+    showViewer(u, 'Ver una vez · al cerrar desaparecerá', id, () => api.removeMedia(path).catch(() => {}));
+  } catch (e) { toast(errText(e)); }
+}
+
+// añadir un plan al calendario del móvil
+function calData(id) {
+  const m = S.msgs.find(x => x.id === id); if (!m?.plan?.at) return null;
+  const p = m.plan, s = new Date(p.at), e = new Date(s.getTime() + 90 * 60e3);
+  const f = d => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+  return { title: `${p.sport} con ${S.chat.other.name}`, start: f(s), end: f(e), place: p.place || '', desc: `Plan de Nexo con ${S.chat.other.name}.${m.body ? ' ' + m.body : ''}`, id };
+}
+function openCal(id) { const c = calData(id); if (!c) return; S.cal = c; $('calTxt').textContent = `${c.title} · ${S.msgs.find(x => x.id === id).plan.when}${c.place ? ' · ' + c.place : ''}`; openSheet('shCal'); }
+const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+$('calIcs').onclick = () => {
+  const c = S.cal; if (!c) return;
+  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nexo//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${c.id}@nexo`, `DTSTAMP:${now}`, `DTSTART:${c.start}`, `DTEND:${c.end}`,
+    `SUMMARY:${icsEsc(c.title)}`, ...(c.place ? [`LOCATION:${icsEsc(c.place)}`] : []), `DESCRIPTION:${icsEsc(c.desc)}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(c.title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'plan-nexo.ics'; document.body.appendChild(a); a.click(); a.remove(); closeSheets();
+};
+$('calGoogle').onclick = () => {
+  const c = S.cal; if (!c) return;
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: c.title, dates: `${c.start}/${c.end}`, details: c.desc, location: c.place });
+  window.open('https://calendar.google.com/calendar/render?' + q, '_blank', 'noopener'); closeSheets();
 };
 
 // ---------- tiempo real ----------
@@ -509,7 +665,7 @@ function startLive() {
     if (!m || !m.match_id) return;
     if (S.chat && m.match_id === S.chat.id) upsertMsg(m);
     const mt = S.matches.find(x => x.id === m.match_id);
-    if (mt) { mt.last = m; renderList(); if (m.sender !== S.user.id && S.screen !== 'sChat') toast(`Nuevo mensaje de ${mt.other.name}`); }
+    if (mt) { mt.last = m; renderList(); if (m.sender !== S.user.id && S.screen !== 'sChat' && !(m.media && m.media.opened)) toast(m.media ? `${mt.other.name} te ha enviado ${m.media.type === 'audio' ? 'un audio' : 'una foto'}` : `Nuevo mensaje de ${mt.other.name}`); }
     else loadMatches();
   }, async () => {
     const before = new Set(S.matches.map(m => m.id)); await loadMatches();

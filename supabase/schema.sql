@@ -55,6 +55,8 @@ create table if not exists public.messages (
   created_at timestamptz not null default now()
 );
 create index if not exists messages_match_idx on public.messages(match_id, created_at);
+-- fotos y audios del chat: {"type":"image|audio","path":"<nexo>/<archivo>","once":true,"opened":false,"dur":12}
+alter table public.messages add column if not exists media jsonb;
 
 -- ---------- 5. BLOQUEOS Y DENUNCIAS ----------
 create table if not exists public.blocks (
@@ -121,6 +123,9 @@ drop policy if exists "enviar mensajes" on public.messages;
 create policy "enviar mensajes" on public.messages for insert to authenticated with check (
   sender = auth.uid()
   and (plan is null or plan->>'status' = 'pending')
+  and (media is null or (media->>'type' in ('image', 'audio')
+                         and split_part(media->>'path', '/', 1) = match_id::text
+                         and coalesce((media->>'opened')::boolean, false) = false))
   and exists (select 1 from public.matches m where m.id = match_id and auth.uid() in (m.user_a, m.user_b)
               and not public.is_blocked(m.user_a, m.user_b)));
 
@@ -280,3 +285,55 @@ create policy "quitar reaccion" on public.reactions for delete to authenticated 
 do $$ begin
   alter publication supabase_realtime add table public.reactions;
 exception when duplicate_object then null; end $$;
+
+-- =============================================================
+--  FOTOS Y AUDIOS DEL CHAT (carpeta privada "chat")
+--  Cada archivo va en la carpeta de su nexo: solo los dos lo ven.
+--  Las fotos de "ver una vez" dejan de poder abrirse tras verlas.
+-- =============================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('chat', 'chat', false, 10485760, array['image/jpeg','image/png','image/webp','audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/aac'])
+on conflict (id) do update set public = false, file_size_limit = 10485760,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/aac'];
+
+-- ¿Es un archivo de un nexo mío? (p_write: además, sin bloqueos)
+create or replace function public.chat_member(p_name text, p_write boolean)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from matches m where m.id::text = split_part(p_name, '/', 1)
+                 and auth.uid() in (m.user_a, m.user_b)
+                 and (not p_write or not is_blocked(m.user_a, m.user_b)));
+$$;
+-- ¿Es una foto de "ver una vez" que ya se ha abierto?
+create or replace function public.chat_once_opened(p_name text)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from messages g where g.media->>'path' = p_name
+                 and coalesce((g.media->>'once')::boolean, false) and coalesce((g.media->>'opened')::boolean, false));
+$$;
+-- Abrir una foto de "ver una vez" (solo quien la recibe, y solo una vez)
+create or replace function public.open_once(p_message uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare msg messages; m matches;
+begin
+  select * into msg from messages where id = p_message;
+  select * into m from matches where id = msg.match_id;
+  if msg.id is null or auth.uid() not in (m.user_a, m.user_b) or msg.sender = auth.uid()
+     or msg.media is null or not coalesce((msg.media->>'once')::boolean, false) then
+    raise exception 'no permitido';
+  end if;
+  update messages set media = jsonb_set(media, '{opened}', 'true'::jsonb) where id = p_message;
+end $$;
+revoke all on function public.chat_member(text, boolean), public.chat_once_opened(text), public.open_once(uuid) from public, anon;
+grant execute on function public.chat_member(text, boolean), public.chat_once_opened(text), public.open_once(uuid) to authenticated;
+
+drop policy if exists "chat ver" on storage.objects;
+create policy "chat ver" on storage.objects for select to authenticated
+  using (bucket_id = 'chat' and public.chat_member(name, false) and not public.chat_once_opened(name));
+drop policy if exists "chat subir" on storage.objects;
+create policy "chat subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'chat' and public.chat_member(name, true));
+drop policy if exists "chat borrar" on storage.objects;
+create policy "chat borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'chat' and public.chat_member(name, false));

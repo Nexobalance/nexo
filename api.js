@@ -11,6 +11,9 @@
   // ---------------------------------------------------------------
   //  SUPABASE
   // ---------------------------------------------------------------
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
+  const rid = () => (window.crypto?.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
   function supabaseApi() {
     const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     let me = null;
@@ -72,6 +75,21 @@
         return ok(await sb.from('messages').insert({ match_id: matchId, sender: me.id, body, plan: plan ? { ...plan, status: 'pending' } : null }).select().single());
       },
       async respondPlan(id, accept) { ok(await sb.rpc('respond_plan', { p_message: id, p_accept: accept })); },
+      // fotos y audios del chat (carpeta privada "chat", una subcarpeta por nexo)
+      async sendMedia(matchId, blob, media) {
+        const type = (blob.type || '').split(';')[0], path = `${matchId}/${rid()}.${EXT[type] || 'bin'}`;
+        const r = await sb.storage.from('chat').upload(path, blob, { contentType: type, upsert: false });
+        if (r.error) throw new Error('No se ha podido enviar el archivo: ' + r.error.message);
+        const m = { ...media, path }; if (m.once) m.opened = false;
+        try { return ok(await sb.from('messages').insert({ match_id: matchId, sender: me.id, body: '', media: m }).select().single()); }
+        catch (e) { await sb.storage.from('chat').remove([path]); throw e; }
+      },
+      async mediaUrl(path) {
+        const { data, error } = await sb.storage.from('chat').createSignedUrl(path, 3600);
+        if (error) throw error; return data.signedUrl;
+      },
+      async openOnce(msg) { const u = await this.mediaUrl(msg.media.path); ok(await sb.rpc('open_once', { p_message: msg.id })); return u; },
+      async removeMedia(path) { await sb.storage.from('chat').remove([path]); },
       async unmatch(id) { ok(await sb.rpc('unmatch', { p_match: id })); },
       async block(userId) { ok(await sb.from('blocks').insert({ blocker: me.id, blocked: userId })); },
       async report(userId, reason) { ok(await sb.from('reports').insert({ reporter: me.id, reported: userId, reason })); },
@@ -113,6 +131,7 @@
     const fresh = () => ({ user: null, accounts: {}, profiles: Object.fromEntries(SEED.map(p => [p.id, p])), swipes: [], matches: [], messages: [], blocks: [], reactions: [] });
     let db; try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { db = fresh(); }
     if (!db.reactions) db.reactions = [];
+    if (!db.files) db.files = {};
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
     const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
@@ -198,6 +217,21 @@
         }, 1400);
         return msg;
       },
+      async sendMedia(matchId, blob, media) {
+        const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+        const fid = uid(), me = meId(); db.files[fid] = data;
+        const msg = { id: uid(), match_id: matchId, sender: me, body: '', plan: null, media: { ...media, path: 'demo/' + fid, ...(media.once ? { opened: false } : {}) }, created_at: new Date().toISOString() };
+        db.messages.push(msg); save();
+        const m = db.matches.find(x => x.id === matchId), other = m && (m.user_a === me ? m.user_b : m.user_a);
+        if (db.profiles[other]?.demo) setTimeout(() => {
+          if (msg.media.once) { msg.media.opened = true; delete db.files[fid]; emit('msg', msg); }
+          const e = media.type === 'audio' ? '😂' : '❤️'; db.reactions.push({ message_id: msg.id, user_id: other, emoji: e }); save(); emit('react', { message_id: msg.id, user_id: other, emoji: e });
+        }, 1600);
+        return msg;
+      },
+      async mediaUrl(path) { const u = db.files[String(path).split('/')[1]]; if (!u) throw new Error('Este archivo ya no está disponible.'); return u; },
+      async openOnce(msg) { const u = await this.mediaUrl(msg.media.path), m = db.messages.find(x => x.id === msg.id); if (m) m.media.opened = true; save(); return u; },
+      async removeMedia(path) { delete db.files[String(path).split('/')[1]]; save(); },
       async respondPlan(id, accept) { const m = db.messages.find(x => x.id === id); if (m?.plan) { m.plan.status = accept ? 'accepted' : 'declined'; save(); emit('msg', m); } },
       async unmatch(id) { db.matches = db.matches.filter(m => m.id !== id); db.messages = db.messages.filter(m => m.match_id !== id); db.reactions = db.reactions.filter(r => db.messages.some(m => m.id === r.message_id)); save(); emit('match'); },
       async block(userId) { db.blocks.push({ blocker: meId(), blocked: userId }); db.matches = db.matches.filter(m => !(m.user_a === userId || m.user_b === userId)); save(); },

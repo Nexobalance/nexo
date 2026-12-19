@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Ccircle cx='12' cy='11' r='9' fill='none' stroke='%2317181c' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='11' r='9' fill='none' stroke='%2317181c' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219h">
+<link rel="stylesheet" href="styles.css?v=20261219i">
 </head>
 <body>
 <div class="wrap">
@@ -154,8 +154,15 @@
    </div>
    <div class="msgs" id="msgs" aria-live="polite"></div>
    <div class="rxpick" id="rxPick" role="toolbar" aria-label="Reacciones" hidden></div>
+   <div class="viewer" id="viewer" hidden>
+    <button class="ic glass" id="vwClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img id="vwImg" alt="Foto del chat">
+    <p id="vwNote"></p>
+    <div class="vwrx" id="vwRx"></div>
+   </div>
    <form class="compose" id="cForm">
-    <button type="button" class="ic glass" id="cPlan" aria-label="Proponer plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+    <button type="button" class="ic glass" id="cAdd" aria-label="Añadir: plan, foto o audio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <input type="file" id="cFile" accept="image/*" hidden>
     <textarea class="in" id="cText" rows="1" maxlength="1000" placeholder="Escribe un mensaje"></textarea>
     <button type="submit" class="ic send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
    </form>
@@ -226,9 +233,42 @@
    <h4 id="pTitle">Proponer plan</h4>
    <label class="l">Deporte</label><div class="chips" id="pSport"></div>
    <label class="l">Cuándo</label><div class="chips" id="pWhen"></div>
+   <div class="row2" style="margin-top:10px"><input type="date" id="pDate" class="pin" aria-label="Día"><input type="time" id="pTime" class="pin" value="19:00" aria-label="Hora"></div>
+   <label class="l" for="pPlace">Dónde (opcional)</label>
+   <input id="pPlace" class="pin" maxlength="80" placeholder="Ej.: Club de pádel de Chamberí" autocomplete="off">
    <label class="l" for="pMsg">Mensaje</label>
    <textarea id="pMsg" rows="2" maxlength="300"></textarea>
    <button class="btn" id="pSend">Enviar propuesta</button>
+  </div>
+
+  <div class="sheet" id="shAdd" role="dialog" aria-label="Añadir al chat">
+   <h4>Añadir al chat</h4>
+   <button class="opt" id="adPlan"><span class="oi">📅</span>Proponer un plan</button>
+   <button class="opt" id="adImg"><span class="oi">📷</span>Enviar una foto</button>
+   <button class="opt" id="adRec"><span class="oi">🎤</span>Grabar un audio</button>
+  </div>
+
+  <div class="sheet" id="shImg" role="dialog" aria-label="Enviar foto">
+   <h4>Enviar foto</h4>
+   <img id="imgPrev" class="imgprev" alt="Vista previa">
+   <label class="sw">Ver una sola vez<span style="font-weight:500;font-size:12.5px;opacity:.7;margin-left:auto;margin-right:6px">desaparece al abrirla</span><input type="checkbox" id="imgOnce" checked></label>
+   <button class="btn" id="imgSend">Enviar foto</button>
+  </div>
+
+  <div class="sheet" id="shRec" role="dialog" aria-label="Grabar audio">
+   <h4>Grabar audio</h4>
+   <p id="recHint">Pulsa el botón para empezar. Máximo 2 minutos.</p>
+   <div class="rec"><button type="button" class="recb" id="recBtn" aria-label="Empezar a grabar"><span></span></button><b id="recTime">0:00</b></div>
+   <audio id="recPrev" controls hidden></audio>
+   <div class="two" id="recDone" hidden><button class="btn ghost" id="recAgain">Repetir</button><button class="btn" id="recSend">Enviar audio</button></div>
+  </div>
+
+  <div class="sheet" id="shCal" role="dialog" aria-label="Añadir al calendario">
+   <h4>Añadir al calendario</h4>
+   <p id="calTxt"></p>
+   <button class="btn" id="calIcs">Calendario del móvil</button>
+   <button class="btn ghost" id="calGoogle">Google Calendar</button>
+   <p style="font-size:12.5px;opacity:.7;margin-top:10px">En iPhone se abre el calendario directamente. En Android, abre el archivo descargado o usa Google Calendar.</p>
   </div>
 
   <div class="sheet" id="shChat" role="dialog" aria-label="Opciones del nexo">
@@ -262,10 +302,10 @@
  </main>
 </div>
 
-<script src="config.js?v=20261219h"></script>
+<script src="config.js?v=20261219i"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="api.js?v=20261219h"></script>
-<script src="app.js?v=20261219h"></script>
+<script src="api.js?v=20261219i"></script>
+<script src="app.js?v=20261219i"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

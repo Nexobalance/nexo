@@ -95,7 +95,7 @@ textarea.in{resize:none;min-height:84px}
 .card.back.next{opacity:1!important;transform:none!important}
 .card>.photo{flex:1 1 0;min-height:110px;max-height:270px;width:auto;max-width:72%}
 .photo{position:relative;z-index:1;aspect-ratio:1;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.5);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);flex:none;margin-top:6px}
-.bigw{position:relative;flex:none;max-width:100%;font-size:var(--fs);text-align:center;margin-top:2px;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:700;font-variation-settings:'SOFT' 100,'opsz' 144;line-height:1.08;padding:0 .12em .06em;background:linear-gradient(100deg,var(--deep,var(--ink)),var(--acc2,var(--acc)));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;letter-spacing:-.01em;pointer-events:none;z-index:0}
+.bigw{position:relative;flex:none;max-width:100%;font-size:var(--fs);text-align:center;margin-top:2px;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:700;font-variation-settings:'SOFT' 100,'opsz' 144;line-height:1.08;padding:0 .12em .06em;background:linear-gradient(100deg,var(--deep,var(--ink)),var(--acc2,var(--acc)));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;letter-spacing:.02em;text-transform:uppercase;pointer-events:none;z-index:0}
 .photo>img,.photo>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;stroke:none;pointer-events:none}
 .pill{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);background:var(--acc);color:var(--ink);border:2px solid var(--ink);font-size:12px;font-weight:800;padding:5px 12px;border-radius:99px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .pill svg{width:16px;height:12px}
@@ -231,3 +231,51 @@ textarea.in{resize:none;min-height:84px}
 .rxpick button:hover{transform:scale(1.18)}
 .rxpick button.on{background:var(--acc)}
 @keyframes rxin{from{opacity:0;transform:translateY(6px) scale(.9)}}
+
+/* fotos, audios y "ver una vez" */
+.msg.pic{padding:4px;position:relative;min-width:150px;min-height:120px;background:#fff;border:1px solid var(--line)}
+.msg.pic.me{background:var(--ink)}
+.msg.pic img{display:block;width:100%;max-width:230px;max-height:300px;object-fit:cover;border-radius:14px;opacity:0;transition:opacity .25s;cursor:zoom-in}
+.msg.pic.ok img{opacity:1}
+.msg.pic .ph-load{position:absolute;inset:4px 4px 22px;border-radius:14px;background:linear-gradient(90deg,#eee8dc,#f7f2e8,#eee8dc);background-size:200% 100%;animation:shim 1.2s linear infinite}
+.msg.pic.ok .ph-load{display:none}
+.msg.pic.gone .ph-load{animation:none;background:#eee8dc}
+.msg.pic.gone .ph-load::after{content:"Foto no disponible";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#777}
+.msg.pic time{padding:2px 8px 0}
+@keyframes shim{to{background-position:-200% 0}}
+.msg.au{display:flex;align-items:center;gap:10px;min-width:220px;flex-wrap:wrap}
+.msg.au time{width:100%;margin-top:0}
+.au .play{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--ink);flex:none}
+.au .play svg{width:18px;height:18px}
+.au .i-pause,.au.playing .i-play{display:none}.au.playing .i-pause{display:block}
+.au .wave{flex:1;height:22px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,rgba(140,140,140,.45) 0 3px,transparent 3px 6px);-webkit-mask:linear-gradient(0deg,transparent 20%,#000 20% 80%,transparent 80%);mask:linear-gradient(0deg,transparent 20%,#000 20% 80%,transparent 80%)}
+.au .wave i{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px)}
+.au .dur{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.msg.once{padding:8px 10px}
+.oncebtn{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;text-align:left}
+.oncebtn:disabled{opacity:1;cursor:default}
+.oncebtn .one{width:26px;height:26px;border-radius:50%;border:2px dashed currentColor;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.msg.once:not(.done):not(.me) .one{background:var(--acc);border-style:solid;border-color:var(--ink)}
+.msg.once.done{opacity:.6}
+.plan .where{font-size:13px;font-weight:700;margin:4px 0 0}
+.calbtn{display:block;margin:10px auto 0;min-height:38px;padding:0 14px;border-radius:12px;background:var(--acc);color:var(--ink);font-weight:800;font-size:13px;border:1.5px solid var(--ink)}
+.viewer{position:absolute;inset:0;z-index:7;background:rgba(10,10,12,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 16px 24px;color:#fff}
+.viewer[hidden]{display:none}
+.viewer img{max-width:100%;max-height:72%;border-radius:12px;object-fit:contain}
+.viewer #vwClose{position:absolute;top:22px;right:18px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.viewer p{font-size:13px;opacity:.8;margin:12px 0 0;min-height:18px}
+.vwrx{display:flex;gap:4px;margin-top:12px;background:rgba(255,255,255,.1);border-radius:99px;padding:4px}
+.vwrx:empty{display:none}
+.vwrx button{width:42px;height:42px;border-radius:50%;font-size:22px}
+.vwrx button.on{background:rgba(255,255,255,.25)}
+.sheet .opt .oi{font-size:20px;width:28px;text-align:center}
+.imgprev{display:block;max-width:100%;max-height:300px;margin:10px auto 4px;border-radius:14px;object-fit:contain}
+.pin{width:100%;min-height:46px;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:14px;padding:8px 12px;background:#fff;color:var(--dark)}
+.rec{display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0 6px}
+.rec b{font-size:22px;font-variant-numeric:tabular-nums}
+.recb{width:76px;height:76px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-items:center}
+.recb span{width:30px;height:30px;border-radius:50%;background:#e5484d;transition:all .2s}
+.recb.on span{border-radius:6px;width:26px;height:26px}
+.recb.on{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(229,72,77,.18)}}
+#recPrev{width:100%;margin-top:6px}
