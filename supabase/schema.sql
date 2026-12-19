@@ -442,4 +442,4 @@ language sql stable security definer set search_path = public as $$
   from o, me;
 $$;
 revoke all on function public.mark_seen(uuid), public.distances(uuid[]) from public, anon;
-grant execute on function public.mark_seen(uuid), public.distances(uuid[]
+grant execute on function public.mark_seen(uuid), public.distances(uuid[]) to authenticated;
