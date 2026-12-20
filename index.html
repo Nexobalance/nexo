@@ -3,290 +3,325 @@
 <head>
 <meta charset="utf-8">
 <script>
-// Enlaces de la app (QR, avisos, pagos, emails de confirmación) y la app instalada → van directos a la app
+// Enlaces de la app (código de llegada, sesiones, clubes, emails de confirmación) y la app instalada → directos a la app
 (function () {
   var h = location.hash, s = location.search;
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  if (h.indexOf('=') > -1 || /^#(admin|eventos|coach)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
+  if (h.indexOf('=') > -1 || /^#(clubes|perfil|club-nuevo)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nexo · Encuentra gente para hacer deporte cerca de ti</title>
-<meta name="description" content="Nexo conecta a personas que hacen deporte: gente compatible cerca de ti, quedadas abiertas, eventos de tu ciudad y una liga mensual. Gratis y sin descargas.">
-<meta name="theme-color" content="#fbfaf7">
-<meta property="og:title" content="Nexo · Encuentra gente para hacer deporte cerca de ti">
-<meta property="og:description" content="Gente compatible cerca, quedadas abiertas, eventos de tu ciudad y una liga mensual. Gratis y sin descargas.">
+<title>Nexo · Gestión de clubes de running</title>
+<meta name="description" content="Nexo organiza tu club de running: sesiones semanales con grupos por ritmo, registro de llegada con código, fiabilidad de cada corredor, patrocinio medible y un panel con los datos del club.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Nexo · Gestión de clubes de running">
+<meta property="og:description" content="Sesiones por ritmo, llegada con código, patrocinio medible y panel del club. Gratis y sin descargas.">
 <meta property="og:image" content="https://nexobalance.github.io/nexo/icons/icon-512.png?v=2">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+<link rel="icon" type="image/svg+xml" href="icons/mark.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Nexo">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="web.css?v=12">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web.css?v=20">
 </head>
 <body>
 
-<a class="skip" href="#inicio">Saltar al contenido</a>
-<div class="cur" id="cur" aria-hidden="true"></div><div class="cur-dot" id="curDot" aria-hidden="true"></div>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
 <header class="nav" id="nav">
- <div class="bar in">
-  <a class="brand" href="#inicio" aria-label="Nexo, inicio"><img src="icons/mark.svg" alt="" width="30" height="30">NEXO</a>
+ <div class="wrap bar">
+  <a class="brand" href="#contenido" aria-label="Nexo, inicio"><img src="icons/mark.svg" alt="" width="28" height="28"><span>Nexo</span></a>
   <nav class="links" aria-label="Secciones">
-   <a href="#como">Cómo funciona</a><a href="#producto">Producto</a><a href="#confianza">Confianza</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a>
+   <a href="#producto">Producto</a><a href="#como">Cómo empezar</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
   </nav>
   <div class="nact">
-   <a class="login" href="app/">Entrar</a>
-   <a class="btn sm" href="app/#registro">Crear cuenta</a>
+   <a class="btn ghost sm" href="app/">Entrar</a>
+   <a class="btn sm" href="app/#club-nuevo">Crear mi club</a>
   </div>
   <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnav"><i></i><i></i></button>
  </div>
  <nav class="mnav" id="mnav" aria-label="Menú">
-  <a href="#como">Cómo funciona</a><a href="#producto">Producto</a><a href="#confianza">Confianza</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a>
-  <a href="app/">Entrar</a>
-  <a class="btn" href="app/#registro">Crear cuenta gratis</a>
+  <a href="#producto">Producto</a><a href="#como">Cómo empezar</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
+  <div class="mbtns"><a class="btn ghost" href="app/">Entrar</a><a class="btn" href="app/#club-nuevo">Crear mi club</a></div>
  </nav>
 </header>
 
-<main id="inicio">
+<main id="contenido">
 
  <!-- PORTADA -->
- <section class="hero hero2">
-  <div class="blob b1"></div><div class="blob b2"></div>
-  <div class="in h2grid">
+ <section class="hero">
+  <div class="wrap hgrid">
    <div class="htext">
-    <h1><span class="ln">Encuentra con</span> <span class="ln">quién hacer</span> <span class="ln"><span class="rot" id="rot" aria-live="off">pádel</span></span></h1>
-    <p class="lead">Se acabó entrenar solo o quedarte sin partido. Nexo encuentra a la gente que juega como tú: <b>tu nivel, tus horarios, a minutos de casa</b>. Haz nexo, queda y convierte cada entreno en un plan.</p>
+    <p class="pill"><span class="dot" aria-hidden="true"></span>Para clubes de running</p>
+    <h1>Organiza tu club de running y consigue que la gente venga.</h1>
+    <p class="lead">Nexo reúne en un solo sitio las sesiones semanales, los grupos por ritmo, el registro de llegada y el patrocinio de los locales de tu zona. Sin encuestas de WhatsApp ni hojas de cálculo.</p>
     <div class="ctas">
-     <a class="btn" href="app/#registro">Empezar gratis</a>
-     <a class="btn ghost" href="#como">Ver cómo funciona</a>
+     <a class="btn lg" href="app/#club-nuevo">Crear mi club</a>
+     <a class="btn ghost lg" href="app/?demo">Ver la demo</a>
     </div>
-    <ul class="mini">
-     <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>+90 deportes</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Perfiles verificados</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Sin tarjeta para empezar</li>
+    <ul class="checks">
+     <li>Gratis para clubes y corredores</li>
+     <li>Funciona en el navegador, sin descargas</li>
+     <li>Listo en unos minutos</li>
     </ul>
    </div>
-   <div class="hshot">
-    <div class="phone tilt"><img src="img/descubrir.webp" alt="Pantalla Descubrir de Nexo: perfil de Lucía, muy compatibles, pádel y running" width="780" height="1688" fetchpriority="high"></div>
-    <span class="float f1"><i class="dot"></i>Hoy quiere entrenar</span>
-    <span class="float f2"><img src="icons/mark.svg" alt="" width="18" height="18"> Muy compatibles</span>
-    <span class="float f3"><b class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></svg></b>Buen rollo · Puntual</span>
+   <div class="hvis" aria-hidden="true">
+    <figure class="phone back"><img src="img/club-panel.webp" alt="" width="585" height="1170"></figure>
+    <figure class="phone front"><img src="img/club-session.webp" alt="" width="585" height="1170"></figure>
    </div>
   </div>
  </section>
 
- <!-- CIFRAS -->
- <section class="facts" aria-label="Nexo en cifras">
-  <div class="in fgrid">
-   <div><b>+90</b><span>deportes, de pádel a escalada</span></div>
-   <div><b>4</b><span>criterios de compatibilidad</span></div>
-   <div><b>0 €</b><span>para empezar, sin permanencia</span></div>
-   <div><b>18+</b><span>solo personas mayores de edad</span></div>
+ <!-- QUÉ INCLUYE (resumen) -->
+ <section class="strip" aria-label="Qué incluye Nexo">
+  <div class="wrap sgrid">
+   <div><b>Sesiones</b><span>Semanales o puntuales, con plazas por ritmo</span></div>
+   <div><b>Llegada</b><span>Código QR o de 6 cifras en el punto de salida</span></div>
+   <div><b>Fiabilidad</b><span>Quién viene de verdad, sesión a sesión</span></div>
+   <div><b>Patrocinio</b><span>Cupones que el local valida y el club mide</span></div>
   </div>
  </section>
 
- <!-- CÓMO FUNCIONA -->
- <section class="sec" id="como">
-  <div class="in">
+ <!-- PROBLEMA -->
+ <section class="sec">
+  <div class="wrap">
    <header class="sh">
-    <p class="eye">Cómo funciona</p>
-    <h2>De la app al entreno en tres pasos</h2>
+    <p class="eyebrow">El problema</p>
+    <h2>Llevar un club con un grupo de WhatsApp tiene un límite</h2>
+    <p class="sub">Cuando el club crece, el organizador dedica más tiempo a cuadrar listas que a correr.</p>
    </header>
-   <ol class="steps">
-    <li class="rv"><span class="n">01</span><h3>Crea tu perfil</h3><p>Elige tus deportes, tu nivel en cada uno, tus horarios y tu zona. Marca tu deporte principal. Tardas un minuto.</p></li>
-    <li class="rv"><span class="n">02</span><h3>Descubre gente compatible</h3><p>Cada perfil te dice si sois muy compatibles y por qué: deporte, nivel, horario y cercanía.</p></li>
-    <li class="rv"><span class="n">03</span><h3>Haz nexo y quedad</h3><p>Si los dos decís que sí, hay nexo. Chatead, proponed un plan o apuntaos a una quedada.</p></li>
-   </ol>
+   <div class="cards3">
+    <article class="card">
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5m0-5-5 5"/></svg></span>
+     <h3>Gente que se apunta y no viene</h3>
+     <p>Las plazas se llenan con quien dice «voy» y luego no aparece. Quien sí iba a venir se queda fuera.</p>
+     <p class="fix"><b>Con Nexo:</b> cada corredor tiene una fiabilidad y la lista de espera da prioridad a los que cumplen.</p>
+    </article>
+    <article class="card">
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+     <h3>Grupos descompensados</h3>
+     <p>Veinte personas a 5:00 y dos a 6:30. Nadie sabe cuántos van a cada ritmo hasta que llegan.</p>
+     <p class="fix"><b>Con Nexo:</b> cada sesión tiene grupos por ritmo con sus propias plazas y quien marca el ritmo.</p>
+    </article>
+    <article class="card">
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+     <h3>Patrocinio difícil de justificar</h3>
+     <p>El bar de la esquina invita a algo, pero no sabe cuánta gente del club pasa por allí.</p>
+     <p class="fix"><b>Con Nexo:</b> cada llegada genera un cupón y el local ve cuántos se canjean al mes.</p>
+    </article>
+   </div>
   </div>
  </section>
 
  <!-- PRODUCTO -->
- <div id="producto">
-
- <section class="sec feat">
-  <div class="in fsplit">
-   <figure class="phone rv"><img src="img/nexo.webp" alt="Compatibilidad: muy compatibles, con deporte, nivel, horario y cercanía" loading="lazy" width="780" height="1688"></figure>
-   <div class="ftext rv">
-    <p class="eye">Compatibilidad</p>
-    <h2>No es un porcentaje. Es un motivo para quedar.</h2>
-    <p class="lead">Nexo compara lo que de verdad importa para entrenar juntos y te lo explica claro.</p>
-    <ul class="checks">
-     <li><b>Deporte</b>Qué deportes compartís.</li>
-     <li><b>Nivel</b>Si estáis al mismo nivel en cada uno.</li>
-     <li><b>Horario</b>Si coincidís en mañanas, tardes o fines de semana.</li>
-     <li><b>Cercanía</b>Misma ciudad, mismo barrio o a pocos kilómetros.</li>
-    </ul>
-    <div class="tiers" aria-label="Niveles de compatibilidad">
-     <span class="t3"><i></i><i></i><i></i><i></i><i></i>Muy compatibles</span>
-     <span class="t2"><i></i><i></i><i></i><i></i><i></i>Buena pareja</span>
-     <span class="t1"><i></i><i></i><i></i><i></i><i></i>Algo en común</span>
-    </div>
-   </div>
-  </div>
- </section>
-
- <section class="sec feat alt" id="quedadas">
-  <div class="in fsplit rev">
-   <figure class="phone rv"><img src="img/quedadas.webp" alt="Lista de quedadas abiertas: pádel, running, escalada y surf" loading="lazy" width="780" height="1688"></figure>
-   <div class="ftext rv">
-    <p class="eye">Quedadas</p>
-    <h2>¿Os falta gente para el partido?</h2>
-    <p class="lead">Crea un plan abierto y que se apunte quien quiera, o únete a uno cerca de ti.</p>
-    <ul class="flist">
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>Quedadas relámpago</b>Para hoy mismo: avisa al momento a la gente de tu ciudad que hace ese deporte.</div></li>
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><b>Privadas, con enlace</b>Solo entra quien tenga el enlace, aunque no tenga cuenta en Nexo.</div></li>
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></span><div><b>Alertas a tu medida</b>Elige deporte, días y franja horaria, y te avisamos cuando salga un plan que encaje.</div></li>
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></svg></span><div><b>Mapa, chat y QR</b>Punto exacto en el mapa, chat del grupo y QR para confirmar quién ha ido.</div></li>
-    </ul>
-   </div>
-  </div>
- </section>
-
- <section class="sec feat" id="eventos">
-  <div class="in fsplit">
-   <figure class="phone rv"><img src="img/eventos.webp" alt="Eventos de la ciudad: carrera popular del Retiro y torneo de pádel" loading="lazy" width="780" height="1688"></figure>
-   <div class="ftext rv">
-    <p class="eye">Eventos</p>
-    <h2>Las carreras y torneos de tu ciudad, en un sitio.</h2>
-    <p class="lead">Pulsa «Voy», mira quién más va y crea una quedada para ir en grupo.</p>
-    <ul class="checks">
-     <li><b>Revisados</b>Cualquiera puede sugerir un evento, pero el equipo de Nexo lo revisa antes de publicarlo.</li>
-     <li><b>Con gente</b>Ves quién va y puedes organizar el plan para ir juntos.</li>
-    </ul>
-   </div>
-  </div>
- </section>
-
- <section class="sec feat alt" id="liga">
-  <div class="in fsplit rev">
-   <figure class="phone rv"><img src="img/liga.webp" alt="La Liga de Madrid: puntos, podio del mes y clasificación" loading="lazy" width="780" height="1688"></figure>
-   <div class="ftext rv">
-    <p class="eye">Liga y niveles</p>
-    <h2>Cada quedada cuenta.</h2>
-    <p class="lead">Una liga mensual por ciudad que premia ir de verdad: sumas por asistir y por la constancia, y restas si fallas.</p>
-    <ul class="flist">
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><div><b>Clasificación mensual</b>Se reinicia cada mes y el podio se queda en tu perfil.</div></li>
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4v-5H4zM10 18h4V9h-4zM16 18h4V5h-4z"/></svg></span><div><b>Niveles</b>De Novato a Leyenda según las quedadas que hagas.</div></li>
-     <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span><div><b>Fiabilidad visible</b>Tu porcentaje de asistencia se ve en tu perfil.</div></li>
-    </ul>
-   </div>
-  </div>
- </section>
-
- </div>
-
- <!-- CONFIANZA -->
- <section class="sec" id="confianza">
-  <div class="in">
+ <section class="sec alt" id="producto">
+  <div class="wrap">
    <header class="sh">
-    <p class="eye">Confianza y seguridad</p>
-    <h2>Un espacio para hacer deporte, con gente real</h2>
-    <p class="sub">Nexo no es una app de citas. Está pensada para quedar a entrenar con tranquilidad.</p>
+    <p class="eyebrow">Producto</p>
+    <h2>Todo lo que necesita un club, en una sola herramienta</h2>
    </header>
-   <div class="grid">
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Perfiles verificados</h3><p>Un selfie con un gesto que revisa el equipo de Nexo. Si se aprueba, sale la marca de verificado.</p></article>
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Fiabilidad</h3><p>Cada perfil muestra su porcentaje de asistencia. Quien cumple, se nota.</p></article>
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span><h3>Bloquear y denunciar</h3><p>Bloquea a quien quieras al instante y denuncia fotos fuera de lugar para que las revisemos.</p></article>
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.6-3.4 2.9-5.5 6-5.5s5.4 2.1 6 5.5M16 11h5M18.5 8.5v5"/></svg></span><h3>Solo mayores de 18</h3><p>Pedimos la fecha de nacimiento al crear la cuenta.</p></article>
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><h3>Te hablamos como quieras</h3><p>En femenino, en masculino o en neutro. Lo eliges en tu perfil.</p></article>
-    <article class="card rv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><h3>Contenido revisado</h3><p>Los eventos sugeridos y las denuncias pasan por el equipo antes de publicarse o resolverse.</p></article>
+
+   <div class="feat">
+    <div class="ftext">
+     <p class="tag">01 · Sesiones</p>
+     <h3>Sesiones semanales con grupos por ritmo</h3>
+     <p>Crea la sesión del martes una vez y Nexo publica sola las de las dos próximas semanas. Cada corredor elige su ritmo al apuntarse.</p>
+     <ul class="ticks">
+      <li>Hasta seis ritmos por sesión, cada uno con sus plazas</li>
+      <li>Lista de espera automática cuando un grupo se llena</li>
+      <li>Sesiones de prueba abiertas a quien todavía no es socio</li>
+     </ul>
+    </div>
+    <div class="shot"><figure class="phone"><img src="img/club-session.webp" alt="Ficha de una sesión del club con el ritmo elegido" width="585" height="1170" loading="lazy"></figure></div>
+   </div>
+
+   <div class="feat rev">
+    <div class="ftext">
+     <p class="tag">02 · Llegada</p>
+     <h3>Registro de llegada con un código</h3>
+     <p>En el punto de salida, el organizador enseña un código. Cada corredor lo escanea o escribe las seis cifras. Así se sabe quién ha venido de verdad.</p>
+     <ul class="ticks">
+      <li>Válido desde una hora antes hasta dos horas después</li>
+      <li>Borrarse con menos de 12 horas cuenta como falta</li>
+      <li>La fiabilidad de cada corredor se calcula sola</li>
+     </ul>
+    </div>
+    <div class="shot"><figure class="phone"><img src="img/club-code.webp" alt="Código de llegada con QR y seis cifras" width="585" height="1170" loading="lazy"></figure></div>
+   </div>
+
+   <div class="feat" id="patrocinio">
+    <div class="ftext">
+     <p class="tag">03 · Patrocinio</p>
+     <h3>Patrocinio que se puede medir</h3>
+     <p>Un bar o una tienda de la zona ofrece un descuento al club. Tras registrar su llegada, cada corredor recibe un código personal que el local valida desde su propio panel.</p>
+     <ul class="ticks">
+      <li>Cada código se usa una sola vez y caduca</li>
+      <li>El local ve los canjes del mes y los grupos que vienen</li>
+      <li>El club tiene datos reales para negociar su patrocinio</li>
+     </ul>
+    </div>
+    <div class="shot"><figure class="phone"><img src="img/club-perk.webp" alt="Cupón de descuento del patrocinador tras la sesión" width="585" height="1170" loading="lazy"></figure></div>
+   </div>
+
+   <div class="feat rev">
+    <div class="ftext">
+     <p class="tag">04 · Panel</p>
+     <h3>Los datos del club, de un vistazo</h3>
+     <p>El panel muestra cómo evoluciona el club semana a semana, a partir de las llegadas registradas.</p>
+     <ul class="ticks">
+      <li>Llegadas por semana durante las últimas ocho</li>
+      <li>Porcentaje de nuevos que vuelven a venir</li>
+      <li>Faltas y códigos canjeados en el patrocinador</li>
+     </ul>
+    </div>
+    <div class="shot"><figure class="phone"><img src="img/club-panel.webp" alt="Panel del club con llegadas por semana" width="585" height="1170" loading="lazy"></figure></div>
    </div>
   </div>
  </section>
 
- <!-- PRECIOS -->
- <section class="sec alt" id="precios">
-  <div class="in">
+ <!-- CÓMO EMPEZAR -->
+ <section class="sec" id="como">
+  <div class="wrap">
    <header class="sh">
-    <p class="eye">Precios</p>
-    <h2>Gratis para siempre. Plus si quieres más.</h2>
+    <p class="eyebrow">Cómo empezar</p>
+    <h2>Tu club funcionando en tres pasos</h2>
    </header>
-   <div class="bill" role="radiogroup" aria-label="Forma de pago">
-    <button type="button" role="radio" aria-checked="false" data-b="m">Mensual</button>
-    <button type="button" role="radio" aria-checked="true" data-b="y" class="on">Anual <em>−50%</em></button>
+   <ol class="steps">
+    <li><span class="num">1</span><h3>Crea el club</h3><p>Nombre, ciudad, zona y punto de encuentro habitual. Puedes añadir el Instagram del club.</p></li>
+    <li><span class="num">2</span><h3>Añade las sesiones</h3><p>Día, hora, distancia y ritmos. Las semanales se publican solas cada semana.</p></li>
+    <li><span class="num">3</span><h3>Comparte el enlace</h3><p>Pásalo por el grupo del club. Cada corredor crea su cuenta y se apunta a su ritmo.</p></li>
+   </ol>
+  </div>
+ </section>
+
+ <!-- PARA QUIÉN -->
+ <section class="sec alt">
+  <div class="wrap">
+   <header class="sh">
+    <p class="eyebrow">Para quién</p>
+    <h2>Pensado para las tres partes del club</h2>
+   </header>
+   <div class="cards3 roles">
+    <article class="card">
+     <h3>Organizadores</h3>
+     <ul class="ticks">
+      <li>Sesiones semanales sin repetir el trabajo</li>
+      <li>Responsables de ritmo con su propio acceso</li>
+      <li>Panel con la evolución del club</li>
+     </ul>
+    </article>
+    <article class="card">
+     <h3>Corredores</h3>
+     <ul class="ticks">
+      <li>Todas las sesiones de sus clubes en una pantalla</li>
+      <li>Grupo a su ritmo, con plaza asegurada</li>
+      <li>Descuentos en locales de la zona al llegar</li>
+     </ul>
+    </article>
+    <article class="card">
+     <h3>Bares y tiendas</h3>
+     <ul class="ticks">
+      <li>Clientes que llegan en grupo después de correr</li>
+      <li>Validación del código desde el móvil</li>
+      <li>Canjes del mes contados, sin estimaciones</li>
+     </ul>
+    </article>
    </div>
-   <div class="plans">
-    <div class="plan rv">
-     <h3>Gratis</h3>
-     <p class="price">0 €<small>/siempre</small></p>
-     <p class="alt">Todo lo necesario para empezar</p>
-     <ul>
-      <li>25 perfiles al día</li>
-      <li>1 súper nexo al día</li>
-      <li>Chat, audios y fotos</li>
-      <li>Hasta 3 quedadas abiertas</li>
-      <li>Eventos, alertas y La Liga</li>
-      <li>Todos los filtros</li>
-     </ul>
-     <a class="btn ghost" href="app/#registro">Empezar gratis</a>
+  </div>
+ </section>
+
+ <!-- COMPARATIVA -->
+ <section class="sec" id="comparativa">
+  <div class="wrap narrow">
+   <header class="sh">
+    <p class="eyebrow">Comparativa</p>
+    <h2>Nexo frente a WhatsApp y una hoja de cálculo</h2>
+   </header>
+   <div class="tablewrap">
+    <table class="cmp">
+     <thead><tr><th scope="col">Función</th><th scope="col">WhatsApp + hoja</th><th scope="col" class="us">Nexo</th></tr></thead>
+     <tbody>
+      <tr><th scope="row">Apuntarse a una sesión</th><td><span class="y">Sí</span>, a mano</td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Plazas por ritmo</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Lista de espera automática</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Saber quién vino de verdad</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span>, con código</td></tr>
+      <tr><th scope="row">Fiabilidad de cada corredor</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Cupones del patrocinador medidos</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Estadísticas del club</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+     </tbody>
+    </table>
+   </div>
+  </div>
+ </section>
+
+ <!-- PRECIO -->
+ <section class="sec alt" id="precio">
+  <div class="wrap narrow">
+   <div class="price">
+    <div>
+     <p class="eyebrow">Precio</p>
+     <h2>Gratis para clubes y corredores</h2>
+     <p class="sub">Crea tu club y empieza a usar todas las funciones sin tarjeta.</p>
     </div>
-    <div class="plan pro rv">
-     <h3>Nexo Plus <span class="ptag">Recomendado</span></h3>
-     <p class="price"><span id="pPrice">2,50 €</span><small>/mes</small></p>
-     <p class="alt" id="pAlt">29,99 € al año · ahorras un 50%</p>
-     <ul>
-      <li><b>Perfiles sin límite</b></li>
-      <li>5 súper nexos al día</li>
-      <li>Deshacer el último perfil</li>
-      <li>«Hoy quiero entrenar»: sal antes en Descubrir</li>
-      <li>Quedadas semanales que se repiten solas</li>
-      <li>Hasta 10 quedadas abiertas</li>
-      <li>Marca Plus en tu perfil</li>
-     </ul>
-     <a class="btn" href="app/#registro">Empezar ahora</a>
-     <p class="fine">Se activa desde tu perfil en la app. Pago seguro con Stripe. Cancela cuando quieras.</p>
-    </div>
+    <ul class="ticks">
+     <li>Hasta 3 clubes por organizador</li>
+     <li>Hasta 10 sesiones semanales por club</li>
+     <li>Patrocinadores, panel y registro de llegada incluidos</li>
+    </ul>
+    <a class="btn lg" href="app/#club-nuevo">Crear mi club</a>
    </div>
   </div>
  </section>
 
  <!-- PREGUNTAS -->
  <section class="sec" id="preguntas">
-  <div class="in narrow">
+  <div class="wrap narrow">
    <header class="sh">
-    <p class="eye">Preguntas frecuentes</p>
-    <h2>Lo que más nos preguntan</h2>
+    <p class="eyebrow">Preguntas frecuentes</p>
+    <h2>Preguntas habituales</h2>
    </header>
    <div class="faq">
-    <details><summary>¿Tengo que descargar algo?</summary><p>No. Nexo funciona en el navegador del móvil o del ordenador. Si quieres, puedes añadirla a la pantalla de inicio y se abre como una app.</p></details>
-    <details><summary>¿Es gratis?</summary><p>Sí. Lo básico es gratis para siempre: perfiles, nexos, chat, quedadas, eventos y la liga. Nexo Plus es opcional.</p></details>
-    <details><summary>¿Es para ligar?</summary><p>No. Nexo es para encontrar gente con quien hacer deporte: compañía para el pádel, el running, la escalada…</p></details>
-    <details><summary>¿Cómo se calcula la compatibilidad?</summary><p>Comparamos cuatro cosas: los deportes que compartís, vuestro nivel en cada uno, si coincidís en horarios y lo cerca que estáis. Con eso te decimos si sois muy compatibles, buena pareja o tenéis algo en común, y te enseñamos los motivos.</p></details>
-    <details><summary>¿Puede venir a una quedada alguien sin cuenta?</summary><p>Sí, en las quedadas privadas. Quien organiza comparte un enlace y la otra persona se apunta solo con su nombre. Si luego se crea una cuenta, conserva su plaza.</p></details>
-    <details><summary>¿Quién publica los eventos?</summary><p>Cualquiera puede sugerir un evento. El equipo de Nexo lo revisa y, si encaja, lo publica para toda la ciudad.</p></details>
-    <details><summary>¿Cómo funciona el QR de las quedadas?</summary><p>Quien organiza enseña un QR al empezar. Cada persona lo escanea con el móvil y así queda confirmado quién ha ido. Eso cuenta para la liga.</p></details>
-    <details><summary>¿Puedo cancelar Nexo Plus?</summary><p>Sí, cuando quieras, desde tu perfil. Mantienes Plus hasta el final del periodo que pagaste.</p></details>
+    <details><summary>¿Hay que descargar algo?</summary><p>No. Nexo funciona en el navegador del móvil o del ordenador. Si quieres, puedes añadirla a la pantalla de inicio y se abre como una app.</p></details>
+    <details><summary>¿Cómo funciona el código de llegada?</summary><p>Desde una hora antes de la sesión, el organizador o un responsable de ritmo pulsa «Mostrar código de llegada». Cada corredor escanea el QR o escribe las seis cifras. El código vale hasta dos horas después de terminar.</p></details>
+    <details><summary>¿Cómo se calcula la fiabilidad?</summary><p>Es el porcentaje de sesiones a las que una persona vino de las que se apuntó. Cuenta como falta no venir sin avisar o borrarse con menos de 12 horas. Quien no tiene historial todavía no tiene fiabilidad.</p></details>
+    <details><summary>¿Qué pasa cuando un grupo se llena?</summary><p>Quien se apunta pasa a la lista de espera. Si alguien se borra, entra el primero de la lista, con prioridad para los corredores más fiables.</p></details>
+    <details><summary>¿Puede venir alguien que no es socio?</summary><p>Sí. Cualquier persona con cuenta puede apuntarse a una sesión como prueba. Después de un par de sesiones, Nexo le propone unirse al club.</p></details>
+    <details><summary>¿Cómo se suma un bar o una tienda?</summary><p>El organizador lo añade como patrocinador con el descuento y el email de la persona responsable, que necesita una cuenta en Nexo. Desde su perfil, esa persona valida los códigos y ve los canjes del mes.</p></details>
+    <details><summary>¿Puedo tener más de un organizador?</summary><p>Sí. Puedes nombrar responsables de ritmo entre los socios. Pueden mostrar el código de llegada en las sesiones.</p></details>
+    <details><summary>¿Qué datos se guardan?</summary><p>Los mínimos para que funcione: nombre, ciudad, ritmo habitual y las sesiones a las que te apuntas. Puedes borrar tu cuenta desde el perfil. Más detalle en <a href="legal.html">privacidad y condiciones</a>.</p></details>
    </div>
   </div>
  </section>
 
  <!-- FINAL -->
  <section class="end">
-  <div class="in">
-   <h2>Tu próximo entreno empieza con un nexo.</h2>
-   <p>Crea tu perfil en un minuto. Gratis y sin tarjeta.</p>
-   <div class="ctas"><a class="btn light" href="app/#registro">Crear cuenta gratis</a><a class="btn line" href="app/">Ya tengo cuenta</a></div>
+  <div class="wrap endin">
+   <div>
+    <h2>Empieza a organizar tu club hoy</h2>
+    <p>Crea el club, añade tu primera sesión y comparte el enlace con tu grupo.</p>
+   </div>
+   <div class="ctas"><a class="btn light lg" href="app/#club-nuevo">Crear mi club</a><a class="btn outline lg" href="app/?demo">Ver la demo</a></div>
   </div>
  </section>
 
 </main>
 
 <footer class="foot">
- <div class="in fcols">
+ <div class="wrap fcols">
   <div class="fbrand">
-   <a class="brand" href="#inicio"><img src="icons/mark.svg" alt="" width="26" height="26">NEXO</a>
-   <p>Encuentra a tu gente para moverte.</p>
+   <a class="brand" href="#contenido"><img src="icons/mark.svg" alt="" width="24" height="24"><span>Nexo</span></a>
+   <p>Gestión de clubes de running.</p>
   </div>
-  <nav aria-label="Producto"><h4>Producto</h4><a href="#como">Cómo funciona</a><a href="#quedadas">Quedadas</a><a href="#eventos">Eventos</a><a href="#liga">La Liga</a><a href="#precios">Precios</a></nav>
-  <nav aria-label="Ayuda"><h4>Ayuda</h4><a href="#preguntas">Preguntas frecuentes</a><a href="#confianza">Confianza y seguridad</a><a href="app/#registro">Crear cuenta</a><a href="app/">Entrar</a></nav>
+  <nav aria-label="Producto"><h4>Producto</h4><a href="#producto">Funciones</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#precio">Precio</a></nav>
+  <nav aria-label="Empezar"><h4>Empezar</h4><a href="app/#club-nuevo">Crear mi club</a><a href="app/?demo">Ver la demo</a><a href="app/">Entrar</a><a href="#preguntas">Preguntas</a></nav>
   <nav aria-label="Legal"><h4>Legal</h4><a href="legal.html">Privacidad</a><a href="legal.html">Condiciones</a></nav>
  </div>
- <div class="in fbot"><p>© 2026 Nexo. Todos los derechos reservados.</p><p>Hecho para gente que se mueve.</p></div>
+ <div class="wrap fbot"><p>© 2026 Nexo</p></div>
 </footer>
 
-<script src="web.js?v=10"></script>
+<script src="web.js?v=20"></script>
 </body>
 </html>
