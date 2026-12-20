@@ -1748,26 +1748,22 @@ async function drawYear(d, y) {
   const gold = g.createLinearGradient(0, 700, 0, 1000); gold.addColorStop(0, '#fff6d6'); gold.addColorStop(1, '#f0b94a'); g.fillStyle = gold;
   const big = String(d.done ?? 0); fit(big, 800, 330, 900); g.letterSpacing = '-12px'; g.textAlign = 'center'; g.fillText(big, cx - 6, 980); g.letterSpacing = '0px';
   g.fillStyle = '#fff'; g.font = F(800, 46); track(pl(d.done, 'QUEDADA', 'QUEDADAS'), cx, 1052, 16);
-  // pegatinas con los datos (como las de las historias)
+  // cuatro datos en tarjetas de cristal, rectas
   const stats = [[d.people, pl(d.people, 'persona nueva', 'personas nuevas')], [d.streak, pl(d.streak, 'semana de racha', 'semanas de racha')], [d.pts, pl(d.pts, 'punto en la liga', 'puntos en la liga')], d.kudos != null ? [d.kudos, pl(d.kudos, 'valoración', 'valoraciones')] : [d.sports, pl(d.sports, 'deporte', 'deportes')]];
-  const rots = [-3.5, 2.5, 2, -2.5];
   stats.forEach(([v, lab], k) => {
-    const w = 430, h = 200, x = 85 + (k % 2) * 480 + w / 2, yy = 1130 + Math.floor(k / 2) * 240 + h / 2;
-    g.save(); g.translate(x, yy); g.rotate(rots[k] * Math.PI / 180);
-    g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
-    g.fillStyle = k % 3 ? '#ffffff' : t[0]; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.fill(); g.shadowColor = 'transparent';
-    const ng = g.createLinearGradient(-w / 2, 0, w / 2, 0); ng.addColorStop(0, t[3]); ng.addColorStop(1, '#4b4f86'); g.fillStyle = ng;
-    g.font = F(800, 104); g.textAlign = 'left'; g.letterSpacing = '-4px'; g.fillText(String(v ?? 0), -w / 2 + 40, 22); g.letterSpacing = '0px';
-    g.fillStyle = '#2a2d5c'; fit(lab, 700, 34, w - 80); g.fillText(lab, -w / 2 + 42, 72);
-    g.restore();
+    const w = 435, h = 190, x = 90 + (k % 2) * 465, yy = 1130 + Math.floor(k / 2) * 215;
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.roundRect(x, yy, w, h, 32); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = t[1]; g.fillRect(x + 40, yy + 38, 36, 4);
+    g.fillStyle = '#fff'; g.font = F(800, 92); g.textAlign = 'left'; g.letterSpacing = '-3px'; g.fillText(String(v ?? 0), x + 38, yy + 132); g.letterSpacing = '0px';
+    g.fillStyle = 'rgba(255,255,255,.7)'; fit(lab.toUpperCase(), 700, 24, w - 80); g.letterSpacing = '3px'; g.fillText(lab.toUpperCase(), x + 40, yy + 168); g.letterSpacing = '0px';
   });
-  // deporte del año en la letra de Nexo
+  // deporte del año, recto y sobrio
   if (d.sport) {
-    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = F(700, 32); track('MI DEPORTE DEL AÑO', cx, 1640, 9);
-    const sp = d.sport.toUpperCase(), z = fit(sp, 'italic 700', 170, 860, SERIF);
-    const sg = g.createLinearGradient(cx - 400, 0, cx + 400, 0); sg.addColorStop(0, '#ffffff'); sg.addColorStop(.5, t[1]); sg.addColorStop(1, t[2]);
-    g.save(); g.translate(cx, 1668 + z * .76); g.rotate(-4 * Math.PI / 180); g.fillStyle = sg; g.font = F('italic 700', z, SERIF); g.textAlign = 'center'; g.fillText(sp, 0, 0); g.restore();
-  } else { g.fillStyle = '#fff'; g.font = F('italic 700', 110, SERIF); g.textAlign = 'center'; g.fillText('¿Quedamos?', cx, 1790); }
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.font = F(700, 28); track('DEPORTE DEL AÑO', cx, 1612, 9);
+    const sp = d.sport.toUpperCase(), z = fit(sp, 800, 120, 860);
+    g.fillStyle = '#fff'; g.font = F(800, z); track(sp, cx, 1700 + z * .8, Math.round(z * .12));
+  } else { g.fillStyle = '#fff'; g.font = F(800, 72); track('¿QUEDAMOS?', cx, 1770, 10); }
   // pie
   g.fillStyle = 'rgba(255,255,255,.62)'; g.font = F(700, 28); track('nexobalance.github.io/nexo', cx, 1880, 2);
   return cv;
