@@ -21,10 +21,11 @@
   const rot = document.getElementById('rot');
   const setW = ([g, w]) => { rot.textContent = w; rot.style.setProperty('--c1', ROT[g][0]); rot.style.setProperty('--c2', ROT[g][1]); };
   setW(words[0]);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let i = 0;
-    setInterval(() => { rot.classList.add('out'); setTimeout(() => { i = (i + 1) % words.length; setW(words[i]); rot.classList.remove('out'); }, 350); }, 2200);
-  }
+  let wi = 0, busy = false, timer;
+  const next = () => { if (busy) return; busy = true; rot.classList.add('out'); setTimeout(() => { wi = (wi + 1) % words.length; setW(words[wi]); rot.classList.remove('out'); busy = false; }, 350); };
+  const auto = () => { clearInterval(timer); timer = setInterval(next, 2200); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { auto(); rot.addEventListener('mouseenter', () => { next(); auto(); }); }
+  rot.addEventListener('click', () => { next(); auto(); });
 
   // barra con línea al bajar
   const nav = document.getElementById('nav');
@@ -47,6 +48,30 @@
     addEventListener('mouseup', () => R.classList.remove('cur-down'));
     const loop = () => { rx += (x - rx) * .18; ry += (y - ry) * .18; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); };
     loop();
+    // inclinación 3D de móviles y tarjetas
+    document.querySelectorAll('[data-tilt]').forEach(el => {
+      const max = +el.dataset.tilt || 8, base = el.classList.contains('tilt') ? ' rotate(3deg)' : '', lift = el.classList.contains('card') ? ' translateY(-6px)' : '';
+      el.addEventListener('mousemove', e => {
+        const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+        el.classList.add('tilting'); el.style.transform = `perspective(900px) rotateX(${-py * max}deg) rotateY(${px * max}deg)${lift}${base}`;
+      });
+      el.addEventListener('mouseleave', () => { el.classList.remove('tilting'); el.style.transform = ''; });
+    });
+    // foco de luz dentro de tarjetas
+    document.querySelectorAll('.glow').forEach(el => el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }));
+    // portada: luz y etiquetas flotantes que se mueven con el ratón
+    const hero = document.querySelector('.hero'), floats = [...document.querySelectorAll('.hshot .float')];
+    hero.addEventListener('mousemove', e => {
+      const r = hero.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+      hero.style.setProperty('--hx', (e.clientX - r.left) + 'px'); hero.style.setProperty('--hy', (e.clientY - r.top) + 'px');
+      floats.forEach((f, k) => { const d = [28, -22, 18][k]; f.style.translate = `${px * d}px ${py * d}px`; });
+    });
+    hero.addEventListener('mouseleave', () => floats.forEach(f => f.style.translate = ''));
+    // final: burbuja de luz
+    const end = document.querySelector('.end .in');
+    end.addEventListener('mousemove', e => { const r = end.getBoundingClientRect(); end.style.setProperty('--ex', (e.clientX - r.left) + 'px'); end.style.setProperty('--ey', (e.clientY - r.top) + 'px'); });
     // botones «imán»: se acercan un poco al puntero
     document.querySelectorAll('.btn').forEach(b => {
       b.addEventListener('mousemove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .3}px)`; });
