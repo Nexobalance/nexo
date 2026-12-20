@@ -465,7 +465,7 @@ function leagueLine(id) {
 }
 function cardHTML(p, cls = '') {
   const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
-  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(44, 300 / Math.max(w.length, 4))) : 0}px">
+  return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(56, 400 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo"${pics(p).length > 1 ? ` data-n="${pics(p).length}" data-i="0"` : ''}>${pics(p).length > 1 ? pics(p).map((u, i) => `<img class="${i ? '' : 'on'}" alt="Foto ${i + 1} de ${esc(p.name)}" src="${esc(u)}" draggable="false">`).join('') + `<span class="dots">${pics(p).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span></div>
    <span class="pill"><svg viewBox="0 0 34 22"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>${c.t}% compatible</span>
