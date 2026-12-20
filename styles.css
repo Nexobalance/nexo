@@ -812,3 +812,6 @@ textarea.in{resize:none;min-height:84px}
 .swr.go{background:var(--grad);color:#fff}
 [data-theme=dark] .swr{color:#c9c6ff}
 .settl{margin:0;text-align:center;font-size:19px;font-weight:800;letter-spacing:0}
+.psic{width:64px;height:64px;margin:4px auto 10px;border-radius:20px;display:grid;place-items:center;background:var(--grad);color:#fff;box-shadow:0 12px 26px -10px rgba(110,120,170,.6)}
+.psic svg{width:30px;height:30px}
+#shPush{text-align:center}#shPush h4{margin-bottom:4px}#shPush .btn{margin-top:10px}

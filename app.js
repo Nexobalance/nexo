@@ -1004,6 +1004,18 @@ async function pushOff(quiet) {
 }
 $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
+// al entrar, si aún no tienes avisos, te lo pedimos una vez (y como mucho una vez por semana si dices «Ahora no»)
+async function maybePushAsk() {
+  if (!S.user || api.mode === 'demo' || tourI >= 0 || document.querySelector('.sheet.show') || S.screen === 'sChat') return;
+  if (Date.now() - (+localStorage.getItem('nexo-pushask') || 0) < 7 * 864e5) return;
+  const ios = isIOS && !standalone();
+  if (!ios && (!pushOK() || Notification.permission !== 'default')) { if (pushOK() && Notification.permission === 'granted' && !(await currentSub().catch(() => null))) pushOn(); return; }
+  $('psTxt').textContent = ios ? 'En iPhone los avisos llegan cuando Nexo está instalada en tu pantalla de inicio. Te enseñamos cómo en un momento.' : 'Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Nexo cerrado.';
+  $('psYes').textContent = ios ? 'Instalar Nexo' : 'Activar avisos';
+  $('shPush').classList.add('show'); $('shade').classList.add('show');
+}
+$('psYes').onclick = () => { localStorage.setItem('nexo-pushask', Date.now()); closeSheets(); pushOn().then(refreshPush); };
+$('psNo').onclick = () => { localStorage.setItem('nexo-pushask', Date.now()); closeSheets(); toast('Puedes activarlos cuando quieras en Ajustes ⚙️'); };
 $('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
 // ---------- álbumes por deporte (fotos de quedadas) ----------
 function albumsHTML(list, mine) {
@@ -1096,8 +1108,8 @@ const TOUR = [
   { el: '.tabbar [data-t="sMe"]', t: 'Tu perfil', x: 'Tus fotos por deporte y tus logros. En la rueda de arriba tienes los ajustes: editar perfil, apariencia, avisos y más.', b: '¡A moverse!' }];
 let tourI = -1;
 function startTour() { if (S.screen !== 'sDisc') show('sDisc'); closeSheets(); tourI = 0; $('tour').hidden = false; $('tDots').innerHTML = TOUR.map(() => '<i></i>').join(''); tourStep(); $('tNext').focus(); }
-function maybeTour() { if (!localStorage.getItem('nexo-tour-v1')) setTimeout(() => { if (S.screen === 'sDisc' && tourI < 0) startTour(); }, 1100); }
-function endTour() { tourI = -1; $('tour').hidden = true; localStorage.setItem('nexo-tour-v1', '1'); }
+function maybeTour() { if (!localStorage.getItem('nexo-tour-v1')) setTimeout(() => { if (S.screen === 'sDisc' && tourI < 0) startTour(); }, 1100); else setTimeout(maybePushAsk, 2500); }
+function endTour() { tourI = -1; $('tour').hidden = true; localStorage.setItem('nexo-tour-v1', '1'); setTimeout(maybePushAsk, 700); }
 function tourStep() {
   const st = TOUR[tourI], ph = $('phone').getBoundingClientRect(), el = st.el && document.querySelector(st.el), spot = $('tSpot'), card = $('tCard');
   $('tTitle').textContent = st.t; $('tText').textContent = st.x; $('tNext').textContent = st.b || 'Siguiente';

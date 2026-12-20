@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261220w">
+<link rel="stylesheet" href="../styles.css?v=20261220x">
 </head>
 <body>
 <div class="wrap">
@@ -467,6 +467,13 @@
    <button class="btn" id="kdSend">Enviar valoración</button>
   </div>
 
+  <div class="sheet" id="shPush" role="dialog" aria-labelledby="psT">
+   <div class="psic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+   <h4 id="psT">No te pierdas nada</h4>
+   <p class="sub" id="psTxt">Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Nexo cerrado.</p>
+   <button type="button" class="btn" id="psYes">Activar avisos</button>
+   <button type="button" class="btn ghost" id="psNo">Ahora no</button>
+  </div>
   <div class="sheet" id="shPlus" role="dialog" aria-label="Nexo Plus">
    <div class="plushead"><span class="plustag big">PLUS</span><h4>Nexo Plus</h4><p id="plWhy"></p></div>
    <ul class="pluslist">
@@ -516,10 +523,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261220w"></script>
+<script src="../config.js?v=20261220x"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261220w"></script>
-<script src="../app.js?v=20261220w"></script>
+<script src="../api.js?v=20261220x"></script>
+<script src="../app.js?v=20261220x"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {
