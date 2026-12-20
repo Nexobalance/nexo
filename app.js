@@ -37,6 +37,15 @@ function setTheme(p) { let [bg, acc] = tone(p); const ph = $('phone'); if (docum
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
 const SPLV = ['Iniciación', 'Intermedio', 'Avanzado', 'Competición'];   // nivel en cada deporte
+// niveles escritos a mano antes de los botones («pro», «avanzado», «iniciacion»…) → su botón
+function lvIndex(v) {
+  const t = norm(String(v || '')); if (!t) return -1;
+  if (/compet|pro\b|federad|elite|torneo/.test(t)) return 3;
+  if (/avanz|alto|experto/.test(t)) return 2;
+  if (/inter|medio|normal/.test(t)) return 1;
+  if (/inici|princip|novat|basico|empez|bajo/.test(t)) return 0;
+  return -1;
+}
 const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
 const SHOW = ['Todas las personas', 'Solo mujeres', 'Solo hombres'];
 const EMOJIS = ['👍', '❤️', '😂', '😮', '🔥', '💪'];
@@ -261,7 +270,7 @@ function openEdit() {
     + sports.map((s, i) => `<div class="field"><span class="sphd">${esc(s)} · tu nivel${sports.length > 1 ? `<button type="button" class="mainst${s === S.edMain ? ' on' : ''}" data-main="${esc(s)}" aria-pressed="${s === S.edMain}">${s === S.edMain ? '⭐ Principal' : '☆ Principal'}</button>` : ''}</span><div class="chips splv" id="edSp${i}" data-s="${esc(s)}"></div></div>`).join('');
   $('edSports').onclick = e => { const b = e.target.closest('[data-main]'); if (!b) return; e.preventDefault(); S.edMain = b.dataset.main;
     $('edSports').querySelectorAll('[data-main]').forEach(x => { const on = x.dataset.main === S.edMain; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = (on ? '⭐' : '☆') + ' Principal'; }); };
-  sports.forEach((s, i) => { const v = (p.sports?.[s] || '').toLowerCase(), k = SPLV.findIndex(x => x.toLowerCase() === v); chips('edSp' + i, SPLV, k >= 0 ? [k] : []); });
+  sports.forEach((s, i) => { const k = lvIndex(p.sports?.[s]); chips('edSp' + i, SPLV, k >= 0 ? [k] : []); });
   S.draftPhoto = null; showPick(p.photo_path ? api.photoUrl(p.photo_path) : '');
   S.draftMore = (p.photos || []).map(path => ({ path, url: api.photoUrl(path) })); renderThumbs(); renderLoc();
   $('edErr').textContent = '';
