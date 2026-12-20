@@ -125,16 +125,28 @@ function avatar(el, p) {
 const timeTxt = iso => { const d = new Date(iso), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
 
 // ---------- compatibilidad ----------
+// Compatibilidad sobre 100 puntos:
+//   deportes en común 40 · nivel en esos deportes 20 · horarios 20 · cercanía 20.
+//   Sin ningún deporte en común, como mucho 30 %.
 function compat(p) {
-  const mine = Object.keys(S.me?.sports || {}), theirs = Object.keys(p.sports || {});
+  const me = S.me || {}, mine = Object.keys(me.sports || {}), theirs = Object.keys(p.sports || {});
   const com = theirs.filter(s => mine.includes(s));
-  const sc = com.length >= 2 ? 10 : com.length === 1 ? 8 : 3;
-  const nv = 10 - 3 * Math.abs((S.me?.level ?? 1) - (p.level ?? 1));
-  const sh = (p.schedules || []).filter(s => (S.me?.schedules || []).includes(s));
-  const hr = sh.length >= 2 ? 10 : sh.length === 1 ? 8 : 4;
-  const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase() && (a || '').trim();
-  const zn = same(p.city, S.me?.city) ? (same(p.zone, S.me?.zone) ? 10 : 9) : 4;
-  return { com, sh, sc, nv, hr, zn, t: Math.round((sc * 1.4 + nv + hr + zn * .6) / 40 * 100) };
+  // deportes (0-10): 1 en común = 7, 2 = 8,5, 3 o más = 10; +1 si es el principal de alguno
+  let sc = com.length ? Math.min(10, 7 + (com.length - 1) * 1.5 + (com.some(x => x === mainSport(p) || x === mainSport(me)) && com.length < 3 ? 1 : 0)) : 0;
+  // nivel (0-10): se compara el nivel de cada deporte en común
+  const lvl = com.map(x => [lvIndex(me.sports[x]), lvIndex(p.sports[x])]).filter(([a, b]) => a >= 0 && b >= 0);
+  const nv = !com.length ? 0 : lvl.length ? lvl.reduce((t, [a, b]) => t + [10, 7, 3, 0][Math.abs(a - b)], 0) / lvl.length : [10, 6, 2][Math.abs((me.level ?? 1) - (p.level ?? 1))];
+  // horarios (0-10): proporción de franjas que coinciden; si alguien no los indicó, neutro
+  const sh = (p.schedules || []).filter(x => (me.schedules || []).includes(x));
+  const hr = !(p.schedules || []).length || !(me.schedules || []).length ? 5 : Math.max(1, sh.length / Math.min(p.schedules.length, me.schedules.length) * 10);
+  // cercanía (0-10): por kilómetros si los sabemos; si no, por ciudad y zona
+  const city = sameCity(p.city, me.city) && !!(p.city || '').trim(), km = S.km?.[p.id];
+  const zn = km != null ? (km <= 3 ? 10 : km <= 8 ? 9 : km <= 15 ? 7 : km <= 30 ? 5 : km <= 60 ? 3 : 1)
+    : city ? (sameCity(p.zone, me.zone) && (p.zone || '').trim() ? 10 : 8) : 2;
+  let t = Math.round(sc * 4 + nv * 2 + hr * 2 + zn * 2);
+  if (!com.length) t = Math.min(t, 30);
+  const r1 = x => Math.round(x * 10) / 10;
+  return { com, sh, city, km, sc: r1(sc), nv: r1(nv), hr: r1(hr), zn: r1(zn), t: Math.max(1, Math.min(100, t)) };
 }
 
 // ---------- arranque y sesión ----------
@@ -451,7 +463,7 @@ function visible() {
     if (p.age < (F.ageMin || 18) || p.age > (F.ageMax || 99)) return false;
     if (F.photo && !p.photo_path) return false;
     if (F.sched && !c.sh.length) return false;
-    if (F.city && c.zn < 9) return false;
+    if (F.city && !c.city) return false;
     if (F.common && !c.com.length) return false;
     if (F.dist && !(S.km[p.id] <= DIST[F.dist])) return false;
     return F.lvl.includes(p.level ?? 1)
@@ -566,10 +578,10 @@ function showMatch(p, mid) {
   const sp = Object.entries(p.sports || {}).map(([k, v]) => `${k.toLowerCase()} (${v})`).join(' y ');
   const rows = [
     ['Deportes en común', c.sc, c.com.length ? `${c.com.join(' y ')}. ${p.name} hace ${sp}.` : `Aún no compartís deporte, pero ${p.name} hace ${sp}. ¡Buena excusa para probar!`],
-    ['Nivel', c.nv, `${p.name} tiene nivel ${LV[p.level ?? 1].toLowerCase()} y tú ${LV[S.me.level ?? 1].toLowerCase()}.`],
+    ['Nivel', c.nv, c.com.length ? c.com.map(x => `En ${x.toLowerCase()}: ${p.name} ${String(p.sports[x] || '—').toLowerCase()}, tú ${String(S.me.sports[x] || '—').toLowerCase()}`).join('. ') + '.' : 'Sin deportes en común no podemos comparar el nivel.'],
     ['Horarios', c.hr, c.sh.length ? `Coincidís en: ${c.sh.join(', ').toLowerCase()}.` : `Sus horarios: ${(p.schedules || []).join(', ').toLowerCase() || 'sin indicar'}.`],
-    ['Zona', c.zn, c.zn >= 9 ? `Los dos estáis en ${p.city}${c.zn === 10 ? ', en la misma zona' : ''}.` : `${p.name} está en ${p.city}.`]];
-  $('mBd').innerHTML = rows.map(([t, v, d], i) => `<div class="rowb${i ? '' : ' open'}"><button type="button" aria-expanded="${!i}">${t}<span>${v} <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="bar"><i style="width:0" data-w="${v * 10}"></i></div><p>${esc(d)}</p></div>`).join('');
+    ['Cercanía', c.zn, c.km != null ? `Estáis a unos ${c.km} km.` : c.city ? `Los dos estáis en ${p.city}${c.zn === 10 ? ', en la misma zona' : ''}.` : `${p.name} está en ${p.city}.`]];
+  $('mBd').innerHTML = rows.map(([t, v, d], i) => `<div class="rowb${i ? '' : ' open'}"><button type="button" aria-expanded="${!i}">${t}<span>${Math.round(v)}/10 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="bar"><i style="width:0" data-w="${v * 10}"></i></div><p>${esc(d)}</p></div>`).join('');
   show('sMatch'); setTimeout(() => $('mBd').querySelectorAll('i').forEach(i => i.style.width = i.dataset.w + '%'), 60);
 }
 $('mBd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = b.parentElement; r.classList.toggle('open'); b.setAttribute('aria-expanded', r.classList.contains('open')); };
