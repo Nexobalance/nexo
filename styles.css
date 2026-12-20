@@ -1375,3 +1375,6 @@ svg{stroke-width:1.8}
 .qct{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;text-align:left}
 [data-theme=dark] .qc .qf,[data-theme=dark] .qm,[data-theme=dark] .sorinfo p{border-color:var(--line)}
 [data-theme=dark] #sLiga :is(.lgme,.lgtab){background:#171a21}
+/* marca Quórum */
+.logo{display:flex;align-items:center;justify-content:center;gap:8px}
+.logo::before{display:inline-block;content:"";width:1.3em;height:1.3em;margin:0;border-radius:.3em;background:url(icons/quorum.svg) center/cover;vertical-align:middle}

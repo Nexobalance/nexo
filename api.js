@@ -118,7 +118,7 @@
       // avisos al móvil (push)
       async pushKey() {
         let r; try { r = await fetch(cfg.SUPABASE_URL + '/functions/v1/nexo-push'); } catch (e) { r = null; }
-        if (!r || !r.ok) throw new Error('Los avisos todavía no están activados en el servidor de Nexo.');
+        if (!r || !r.ok) throw new Error('Los avisos todavía no están activados en el servidor de Quórum.');
         return (await r.json()).publicKey;
       },
       async pushSave(sub) { const j = sub.toJSON(); ok(await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: me.id, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' })); },

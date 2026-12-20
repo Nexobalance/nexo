@@ -17,26 +17,26 @@
       var k = innerWidth / sw, d = document.createElement('div');
       d.setAttribute('role', 'alert');
       d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#17181c;color:#fff;font:600 ' + Math.round(15 * k) + 'px/1.4 Manrope,system-ui,sans-serif;padding:' + Math.round(18 * k) + 'px ' + Math.round(20 * k) + 'px';
-      d.innerHTML = '<b>Nexo se ve en «versión para ordenador».</b><br>En Chrome toca <b>⋮</b> (arriba a la derecha) y desmarca <b>«Sitio de escritorio»</b>. Si usas Nexo instalada: Ajustes de Chrome → Configuración de sitios → Sitio de escritorio → desactívalo.<br><button type="button" style="margin-top:' + Math.round(10 * k) + 'px;font:inherit;padding:' + Math.round(8 * k) + 'px ' + Math.round(16 * k) + 'px;border:0;border-radius:' + Math.round(12 * k) + 'px;background:#fff;color:#17181c">Entendido</button>';
+      d.innerHTML = '<b>Quórum se ve en «versión para ordenador».</b><br>En Chrome toca <b>⋮</b> (arriba a la derecha) y desmarca <b>«Sitio de escritorio»</b>. Si usas Quórum instalada: Ajustes de Chrome → Configuración de sitios → Sitio de escritorio → desactívalo.<br><button type="button" style="margin-top:' + Math.round(10 * k) + 'px;font:inherit;padding:' + Math.round(8 * k) + 'px ' + Math.round(16 * k) + 'px;border:0;border-radius:' + Math.round(12 * k) + 'px;background:#fff;color:#17181c">Entendido</button>';
       d.querySelector('button').onclick = function () { sessionStorage.setItem('nexo-desk', '1'); d.remove(); };
       document.body.appendChild(d);
     }, 400);
   });
 })();
 </script>
-<title>Nexo · Planes con gente que viene</title>
+<title>Quórum · Planes de deporte con gente que viene</title>
 <meta name="description" content="Planes de deporte cerca de ti con gente que de verdad viene: fiabilidad visible, llegada con QR y descuento en el sitio de después.">
 <meta name="theme-color" content="#f5f6f8">
-<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/quorum-32.png?v=1">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="../icons/quorum-180.png?v=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Nexo">
+<meta name="apple-mobile-web-app-title" content="Quórum">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Anton&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261222sb">
+<link rel="stylesheet" href="../styles.css?v=20261222qr">
 </head>
 <body>
 <div class="wrap">
@@ -46,14 +46,14 @@
   <!-- CARGANDO -->
   <section class="screen" id="sLoad" style="justify-content:center;text-align:center;gap:14px">
    <div class="spin" style="margin:0 auto"></div>
-   <p class="sub" id="loadMsg" hidden style="font-size:15px">No hemos podido cargar Nexo. Revisa tu conexión y vuelve a intentarlo.<br>Si sigue igual, recarga la página con Ctrl + F5.</p>
+   <p class="sub" id="loadMsg" hidden style="font-size:15px">No hemos podido cargar Quórum. Revisa tu conexión y vuelve a intentarlo.<br>Si sigue igual, recarga la página con Ctrl + F5.</p>
    <div id="loadBtns" hidden><button class="btn" type="button" onclick="location.reload()">Reintentar</button></div>
   </section>
 
   <!-- ENTRAR / REGISTRO -->
   <section class="screen" id="sAuth" hidden>
    <div class="scroll-y">
-    <div class="logo" style="font-size:30px;margin-top:40px">Nexo</div>
+    <div class="logo" style="font-size:30px;margin-top:40px">Quórum</div>
     <h3>Planes de deporte<br>con gente que viene</h3>
     <p class="sub">Rodajes, pádel, escalada… con día, hora y sitio.</p>
     <div class="seg" role="tablist">
@@ -83,7 +83,7 @@
   <!-- INVITACIÓN A UNA QUEDADA (con enlace, también sin cuenta) -->
   <section class="screen" id="sInv" hidden>
    <div class="scroll-y">
-    <div class="logo" style="margin-top:30px">Nexo</div>
+    <div class="logo" style="margin-top:30px">Quórum</div>
     <p class="invk">Te han invitado a una quedada</p>
     <div class="invcard" id="invCard"></div>
     <div class="invact" id="invAct"></div>
@@ -92,7 +92,7 @@
 
   <!-- NUEVA CONTRASEÑA -->
   <section class="screen" id="sReset" hidden>
-   <div class="logo" style="margin-top:40px">Nexo</div>
+   <div class="logo" style="margin-top:40px">Quórum</div>
    <h3>Nueva contraseña</h3>
    <form id="resetForm">
     <label class="field"><span>Contraseña nueva</span><input class="in" id="rPass" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -103,7 +103,7 @@
 
   <!-- DEPORTES -->
   <section class="screen" id="sSports" hidden>
-   <div class="logo">Nexo</div>
+   <div class="logo">Quórum</div>
    <h3>¿Qué deportes te mueven?</h3>
    <p class="sub">Elige todos los que quieras. Así te encontramos tu gente.</p>
    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="spSearch" type="search" placeholder="Buscar deporte" autocomplete="off" aria-label="Buscar deporte"></label>
@@ -120,7 +120,7 @@
   <section class="screen" id="sEdit" hidden>
    <div class="top">
     <button class="ic" id="edBack" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="logo">Nexo</div><span></span>
+    <div class="logo">Quórum</div><span></span>
    </div>
    <form id="edForm" class="scroll-y" novalidate>
     <h3 id="edTitle">Tu perfil</h3>
@@ -150,13 +150,13 @@
   <!-- DESCUBRIR -->
   <section class="screen tabs" id="sDisc" hidden>
    <div class="top">
-    <button type="button" class="plustop" id="dPlus" aria-label="Eres Nexo Plus" style="visibility:hidden">PLUS</button>
-    <div class="logo">Nexo</div>
+    <button type="button" class="plustop" id="dPlus" aria-label="Eres Quórum Plus" style="visibility:hidden">PLUS</button>
+    <div class="logo">Quórum</div>
     <button class="ic glass" id="dFilter" aria-label="Filtros"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
    </div>
    <div class="deck" id="deck"></div>
    <div class="acts" id="acts">
-    <button class="a1 sm" id="dUndo" aria-label="Deshacer el último (Nexo Plus)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="a1 sm" id="dUndo" aria-label="Deshacer el último (Quórum Plus)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="a1" id="dNo" aria-label="Pasar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="a2" id="dYes" aria-label="Me interesa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="a1" id="dSuper" aria-label="Súper nexo"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
@@ -166,7 +166,7 @@
   <!-- NUEVO NEXO -->
   <section class="screen" id="sMatch" hidden>
    <div class="top"><span></span><div></div><button class="ic glass" id="mClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-   <div class="logo" style="font-size:24px;margin-top:-6px">Nexo</div>
+   <div class="logo" style="font-size:24px;margin-top:-6px">Quórum</div>
    <p class="sub" id="mTitle"></p>
    <div class="duo"><div class="av" id="mMe"></div><div class="av" id="mOther"></div></div>
    <div id="mPct"></div>
@@ -176,7 +176,7 @@
 
   <!-- MIS NEXOS -->
   <section class="screen tabs" id="sList" hidden>
-   <div class="logo">Nexo</div>
+   <div class="logo">Quórum</div>
    <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
    <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
    <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
@@ -214,7 +214,7 @@
   <section class="screen" id="sView" hidden>
    <div class="top">
     <button class="ic" id="vBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="logo">Nexo</div><span></span>
+    <div class="logo">Quórum</div><span></span>
    </div>
    <div class="deck" id="vCard"></div>
   </section>
@@ -293,7 +293,7 @@
     </div>
     <div class="menu">
      <div class="lvcard" id="meLvl"></div>
-     <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
+     <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Quórum</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
      <div class="achv" id="meAch"></div>
     </div>
    </div>
@@ -318,7 +318,7 @@
      <h5 class="seth">Apariencia y avisos</h5>
      <div class="thm"><span>Apariencia</span><div class="seg3" id="meTheme" role="group" aria-label="Apariencia"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Claro</button><button type="button" data-v="dark">Oscuro</button></div></div>
      <button class="btn ghost" id="mePush" hidden>Activar avisos</button>
-     <button class="btn ghost" id="meInstall" hidden>Instalar Nexo en el móvil</button>
+     <button class="btn ghost" id="meInstall" hidden>Instalar Quórum en el móvil</button>
      <h5 class="seth">Privacidad y cuenta</h5>
      <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
      <button class="btn ghost" id="meOut">Cerrar sesión</button>
@@ -406,9 +406,9 @@
    <button class="btn" id="imgSend">Enviar foto</button>
   </div>
 
-  <div class="sheet" id="shInstall" role="dialog" aria-label="Instalar Nexo">
-   <h4>Instala Nexo en tu móvil</h4>
-   <p>Tendrás Nexo con su icono en la pantalla de inicio, a pantalla completa, como cualquier app.</p>
+  <div class="sheet" id="shInstall" role="dialog" aria-label="Instalar Quórum">
+   <h4>Instala Quórum en tu móvil</h4>
+   <p>Tendrás Quórum con su icono en la pantalla de inicio, a pantalla completa, como cualquier app.</p>
    <ol class="howto" id="insSteps"></ol>
    <button class="btn" id="insOk">Entendido</button>
   </div>
@@ -455,7 +455,7 @@
    <div class="qnmap" id="qnMap" hidden></div>
    <p class="lochint" id="qnPinTxt" hidden></p>
    <label class="sw"><span>🔁 Repetir cada semana</span><input type="checkbox" id="qnWeekly"></label>
-   <label class="sw"><span>🔒 Privada: solo con enlace<small class="swsub">No sale en la lista. Solo entra quien tenga tu enlace, aunque no tenga Nexo.</small></span><input type="checkbox" id="qnPrivate"></label>
+   <label class="sw"><span>🔒 Privada: solo con enlace<small class="swsub">No sale en la lista. Solo entra quien tenga tu enlace, aunque no tenga Quórum.</small></span><input type="checkbox" id="qnPrivate"></label>
    <label class="sw"><span>Relámpago: empieza en menos de 3 h<small class="swsub">Avisamos al móvil a la gente de tu ciudad que hace este deporte. Una al día.</small></span><input type="checkbox" id="qnFlash"></label>
    <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
    <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
@@ -483,7 +483,7 @@
 
   <div class="sheet" id="shAdmPlan" role="dialog" aria-label="Locales y plan sorpresa">
    <h4>Locales y plan sorpresa</h4>
-   <p>Solo lo ve el equipo de Nexo.</p>
+   <p>Solo lo ve el equipo de Quórum.</p>
    <h5 class="seth">Locales asociados</h5>
    <div id="apVenues"></div>
    <details class="apnew"><summary>+ Añadir local</summary>
@@ -595,12 +595,12 @@
   <div class="sheet" id="shPush" role="dialog" aria-labelledby="psT">
    <div class="psic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
    <h4 id="psT">No te pierdas nada</h4>
-   <p class="sub" id="psTxt">Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Nexo cerrado.</p>
+   <p class="sub" id="psTxt">Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Quórum cerrado.</p>
    <button type="button" class="btn" id="psYes">Activar avisos</button>
    <button type="button" class="btn ghost" id="psNo">Ahora no</button>
   </div>
-  <div class="sheet" id="shPlus" role="dialog" aria-label="Nexo Plus">
-   <div class="plushead"><span class="plustag big">PLUS</span><h4>Nexo Plus</h4><p id="plWhy"></p></div>
+  <div class="sheet" id="shPlus" role="dialog" aria-label="Quórum Plus">
+   <div class="plushead"><span class="plustag big">PLUS</span><h4>Quórum Plus</h4><p id="plWhy"></p></div>
    <ul class="pluslist">
     <li><span>♾️</span><b>Perfiles sin límite</b><small>Gratis: 25 al día</small></li>
     <li><span>⚡</span><b>5 súper nexos al día</b><small>Gratis: 1</small></li>
@@ -630,7 +630,7 @@
 
   <div class="sheet" id="shScanHelp" role="dialog" aria-label="Escanear el QR">
    <h4>Escanea el QR 📷</h4>
-   <ol class="scanhelp"><li>Pide a quien organiza que abra el QR de la quedada.</li><li>Abre <b>la cámara de tu móvil</b> y apunta al QR.</li><li>Toca el enlace que aparece: se abrirá Nexo y quedará confirmado.</li></ol>
+   <ol class="scanhelp"><li>Pide a quien organiza que abra el QR de la quedada.</li><li>Abre <b>la cámara de tu móvil</b> y apunta al QR.</li><li>Toca el enlace que aparece: se abrirá Quórum y quedará confirmado.</li></ol>
    <button class="btn" id="scanHelpOk">Entendido</button>
   </div>
 
@@ -643,15 +643,15 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <div class="yr" id="yr" hidden role="dialog" aria-label="Tu año en Nexo"><div class="yrbars" id="yrBars"></div><button type="button" class="ic yrx" id="yrX" aria-label="Cerrar">✕</button><div class="yrs" id="yrSlide"></div></div>
+  <div class="yr" id="yr" hidden role="dialog" aria-label="Tu año en Quórum"><div class="yrbars" id="yrBars"></div><button type="button" class="ic yrx" id="yrX" aria-label="Cerrar">✕</button><div class="yrs" id="yrSlide"></div></div>
   <button type="button" class="notif" id="notif" hidden><span class="av" id="ntAv"></span><span class="ntx"><b id="ntT"></b><small id="ntB"></small></span></button>
  </main>
 </div>
 
-<script src="../config.js?v=20261222sb"></script>
+<script src="../config.js?v=20261222qr"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261222sb"></script>
-<script src="../app.js?v=20261222sb"></script>
+<script src="../api.js?v=20261222qr"></script>
+<script src="../app.js?v=20261222qr"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

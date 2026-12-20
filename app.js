@@ -228,7 +228,7 @@ $('authForm').onsubmit = async e => {
     if (!birth) return $('aErr').textContent = 'Pon tu fecha de nacimiento.';
     const age = ageFrom(birth);
     if (!(age >= 0 && age < 120)) return $('aErr').textContent = 'Revisa tu fecha de nacimiento.';
-    if (age < 18) return $('aErr').textContent = 'Nexo es solo para mayores de 18 años.';
+    if (age < 18) return $('aErr').textContent = 'Quórum es solo para mayores de 18 años.';
     if (pass !== $('aPass2').value) return $('aErr').textContent = 'Las contraseñas no coinciden.';
     if (!$('aTerms').checked) return $('aErr').textContent = 'Tienes que aceptar las condiciones y la política de privacidad.';
     meta = { first_name: name, last_name: last, birthdate: birth };
@@ -429,7 +429,7 @@ $('edForm').onsubmit = async e => {
   e.preventDefault(); $('edErr').textContent = '';
   const name = $('edName').value.trim(), age = +$('edAge').value, city = $('edCity').value.trim();
   if (!name) return $('edErr').textContent = 'Escribe tu nombre.';
-  if (!(age >= 18 && age <= 99)) return $('edErr').textContent = 'Nexo es solo para mayores de 18 años.';
+  if (!(age >= 18 && age <= 99)) return $('edErr').textContent = 'Quórum es solo para mayores de 18 años.';
   if (!city) return $('edErr').textContent = 'Escribe tu ciudad para encontrar gente cerca.';
   if (!AC.city.ok) { $('edCity').focus(); return $('edErr').textContent = 'Elige tu ciudad de la lista de sugerencias.'; }
   if ($('edZone').value.trim() && !AC.zone.ok) { $('edZone').focus(); return $('edErr').textContent = 'Elige tu barrio o zona de la lista, o déjalo vacío.'; }
@@ -894,10 +894,10 @@ $('cAv').onclick = $('oView').onclick = () => { const o = S.chat.other; closeShe
 $('vBack').onclick = () => show('sChat');
 $('oUnmatch').onclick = async () => {
   if (!await confirmBox(`¿Deshacer el nexo con ${S.chat.other.name}?`, 'Desaparecerá la conversación para los dos.', 'Deshacer nexo')) return;
-  try { await api.unmatch(S.chat.id); toast('Nexo deshecho'); S.chat = null; await loadMatches(); show('sList'); } catch (e) { toast(errText(e)); }
+  try { await api.unmatch(S.chat.id); toast('Quórum deshecho'); S.chat = null; await loadMatches(); show('sList'); } catch (e) { toast(errText(e)); }
 };
 $('oBlock').onclick = async () => {
-  if (!await confirmBox(`¿Bloquear a ${S.chat.other.name}?`, 'No volveréis a veros en Nexo ni podrá escribirte.', 'Bloquear')) return;
+  if (!await confirmBox(`¿Bloquear a ${S.chat.other.name}?`, 'No volveréis a veros en Quórum ni podrá escribirte.', 'Bloquear')) return;
   await doBlock(S.chat.other.id);
 };
 async function doBlock(id) {
@@ -1095,14 +1095,14 @@ function calData(id) {
   const m = S.msgs.find(x => x.id === id); if (!m?.plan?.at) return null;
   const p = m.plan, s = new Date(p.at), e = new Date(s.getTime() + 90 * 60e3);
   const f = d => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
-  return { title: `${p.sport} con ${S.chat.other.name}`, start: f(s), end: f(e), place: p.place || '', desc: `Plan de Nexo con ${S.chat.other.name}.${m.body ? ' ' + m.body : ''}`, id };
+  return { title: `${p.sport} con ${S.chat.other.name}`, start: f(s), end: f(e), place: p.place || '', desc: `Plan de Quórum con ${S.chat.other.name}.${m.body ? ' ' + m.body : ''}`, id };
 }
 function openCal(id) { const c = calData(id); if (!c) return; S.cal = c; $('calTxt').textContent = `${c.title} · ${S.msgs.find(x => x.id === id).plan.when}${c.place ? ' · ' + c.place : ''}`; openSheet('shCal'); }
 const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 $('calIcs').onclick = () => {
   const c = S.cal; if (!c) return;
   const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nexo//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${c.id}@nexo`, `DTSTAMP:${now}`, `DTSTART:${c.start}`, `DTEND:${c.end}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quórum//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${c.id}@nexo`, `DTSTAMP:${now}`, `DTSTART:${c.start}`, `DTEND:${c.end}`,
     `SUMMARY:${icsEsc(c.title)}`, ...(c.place ? [`LOCATION:${icsEsc(c.place)}`] : []), `DESCRIPTION:${icsEsc(c.desc)}`,
     'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(c.title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
@@ -1124,15 +1124,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'open') { try { history.replaceState(null, '', new URL(e.data.url).hash); } catch (_) {} openFromHash(); } });
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
-addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('¡Nexo instalado! Ya lo tienes en tu pantalla de inicio'); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('¡Quórum instalado! Ya lo tienes en tu pantalla de inicio'); });
 function renderInstall() { $('meInstall').hidden = standalone(); }
 $('meInstall').onclick = async () => {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; return; }
   const steps = isIOS
-    ? ['Abre Nexo en <b>Safari</b> (en otros navegadores de iPhone no se puede).', 'Toca el botón <b>Compartir</b> <span class="kbd">⎋↑</span> de la barra de abajo.', 'Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>Añadir</b>.']
+    ? ['Abre Quórum en <b>Safari</b> (en otros navegadores de iPhone no se puede).', 'Toca el botón <b>Compartir</b> <span class="kbd">⎋↑</span> de la barra de abajo.', 'Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>Añadir</b>.']
     : /android/i.test(navigator.userAgent)
       ? ['Abre el menú <b>⋮</b> del navegador (arriba a la derecha).', 'Toca <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.', 'Confirma con <b>Instalar</b>.']
-      : ['En Chrome o Edge, pulsa el icono de <b>instalar</b> en la barra de direcciones (una pantalla con una flecha).', 'O abre el menú <b>⋮</b> y elige <b>«Instalar Nexo»</b>.', 'Para tenerla en el móvil, abre esta misma web desde el móvil.'];
+      : ['En Chrome o Edge, pulsa el icono de <b>instalar</b> en la barra de direcciones (una pantalla con una flecha).', 'O abre el menú <b>⋮</b> y elige <b>«Instalar Quórum»</b>.', 'Para tenerla en el móvil, abre esta misma web desde el móvil.'];
   $('insSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join(''); openSheet('shInstall');
 };
 $('insOk').onclick = closeSheets;
@@ -1149,12 +1149,12 @@ async function refreshPush() {
 }
 async function pushOn(quiet) {
   if (!pushOK()) {
-    if (isIOS && !standalone()) { toast('En iPhone, primero instala Nexo en tu pantalla de inicio y ábrelo desde ahí'); $('meInstall').click(); }
+    if (isIOS && !standalone()) { toast('En iPhone, primero instala Quórum en tu pantalla de inicio y ábrelo desde ahí'); $('meInstall').click(); }
     else toast('Este navegador no permite avisos. Prueba con Chrome, Edge, Firefox o Safari.');
     return;
   }
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { toast(perm === 'denied' ? 'Los avisos están bloqueados. Actívalos para Nexo en los ajustes del navegador.' : 'No se han activado los avisos'); return; }
+  if (perm !== 'granted') { toast(perm === 'denied' ? 'Los avisos están bloqueados. Actívalos para Quórum en los ajustes del navegador.' : 'No se han activado los avisos'); return; }
   try {
     const key = await api.pushKey(), reg = await navigator.serviceWorker.ready;
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4)), c => c.charCodeAt(0));
@@ -1181,8 +1181,8 @@ async function maybePushAsk() {
   if (Date.now() - (+localStorage.getItem('nexo-pushask') || 0) < 7 * 864e5) return;
   const ios = isIOS && !standalone();
   if (!ios && (!pushOK() || Notification.permission !== 'default')) return;
-  $('psTxt').textContent = ios ? 'En iPhone los avisos llegan cuando Nexo está instalada en tu pantalla de inicio. Te enseñamos cómo en un momento.' : 'Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Nexo cerrado.';
-  $('psYes').textContent = ios ? 'Instalar Nexo' : 'Activar avisos';
+  $('psTxt').textContent = ios ? 'En iPhone los avisos llegan cuando Quórum está instalada en tu pantalla de inicio. Te enseñamos cómo en un momento.' : 'Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Quórum cerrado.';
+  $('psYes').textContent = ios ? 'Instalar Quórum' : 'Activar avisos';
   $('shPush').classList.add('show'); $('shade').classList.add('show');
 }
 $('psYes').onclick = () => { localStorage.setItem('nexo-pushask', Date.now()); closeSheets(); pushOn().then(refreshPush); };
@@ -1229,7 +1229,7 @@ $('albFile').onchange = async () => {
     const blob = await shrink(f, 1400, .85); await api.addQPhoto(qid, blob);
     toast('📸 Foto añadida a tu álbum'); renderMe(); if (S.q?.id === qid) loadQPh();
   } catch (e) {
-    if (/LIMITE_FOTOS/.test(e.message)) { if (isPlus(S.me)) toast('Ya tienes 30 fotos de este deporte. Borra alguna para subir más'); else openPlus('Ya tienes 10 fotos de este deporte. Con Nexo Plus guardas hasta 30.'); }
+    if (/LIMITE_FOTOS/.test(e.message)) { if (isPlus(S.me)) toast('Ya tienes 30 fotos de este deporte. Borra alguna para subir más'); else openPlus('Ya tienes 10 fotos de este deporte. Con Quórum Plus guardas hasta 30.'); }
     else toast(errText(e));
   }
 };
@@ -1271,7 +1271,7 @@ addEventListener('keydown', e => { if ($('story').hidden) return; if (e.key === 
 
 // ---------- guía interactiva (primera vez) ----------
 const TOUR = [
-  { t: '¡Te damos la bienvenida a Nexo! 👋', x: 'Planes de deporte con gente que de verdad viene. Te lo enseñamos en medio minuto.', b: 'Empezar' },
+  { t: '¡Te damos la bienvenida a Quórum! 👋', x: 'Planes de deporte con gente que de verdad viene. Te lo enseñamos en medio minuto.', b: 'Empezar' },
   { el: '#qdList', t: 'Planes cerca', x: 'Cada plan tiene día, hora y sitio. Ves cuántas plazas quedan y si después hay descuento en algún local.' },
   { el: '#qdSor', t: 'Plan sorpresa 🎁', x: 'Uno cada semana: te apuntas a ciegas con las pistas y se desvela la víspera.' },
   { el: '.tabbar [data-t="new"]', t: 'Crea tu plan', x: 'Deporte, hora, sitio y plazas. Si quieres, elige un sitio para después.' },
@@ -1299,7 +1299,7 @@ function tourStep() {
   if (below) { card.style.top = Math.max(16, Math.min(y + h + 14, room)) + 'px'; card.style.bottom = ''; }
   else { card.style.bottom = Math.max(16, Math.min(ph.height - y + 14, room)) + 'px'; card.style.top = ''; }
 }
-$('tNext').onclick = () => { if (tourI >= TOUR.length - 1) { endTour(); toast('¡Listo! Ya sabes moverte por Nexo'); return; } tourI++; tourStep(); };
+$('tNext').onclick = () => { if (tourI >= TOUR.length - 1) { endTour(); toast('¡Listo! Ya sabes moverte por Quórum'); return; } tourI++; tourStep(); };
 $('tSkip').onclick = endTour;
 $('meTour').onclick = startTour;
 addEventListener('resize', () => { if (tourI >= 0) tourStep(); });
@@ -1319,7 +1319,7 @@ function openFromHash() {
   else loadMatches().then(() => { const m2 = S.matches.find(x => x.id === id); if (m2) openChat(m2); });
 }
 
-// un enlace de Nexo abierto con la app ya en marcha (invitación, quedada, chat)
+// un enlace de Quórum abierto con la app ya en marcha (invitación, quedada, chat)
 window.addEventListener('hashchange', () => {
   const inv = (location.hash.match(/inv=([0-9a-z]+)/i) || [])[1];
   if (inv && !S.user) { openInvite(inv); return; }
@@ -1372,7 +1372,7 @@ function renderMe() {
       <p>${r === null ? 'Se calcula a partir de tu primer plan completado.' : `Asististe a ${x.done} de ${x.done + x.flaky} planes`}</p><i><b style="width:${r || 0}%"></b></i>
       <p class="relnote">${r === null || r >= 85 ? 'Con un 85 % o más puedes acceder al plan sorpresa.' : 'Necesitas un 85 % para acceder al plan sorpresa.'} Cancelar con más de 24 h de antelación no cuenta como ausencia.</p>
       <div class="relst"><span><b>${x?.streak || 0}</b>Semanas seguidas</span><span><b>${x?.pos ? x.pos + 'º' : '—'}</b>Posición en la liga</span><span><b>${x?.month || 0}</b>Puntos del mes</span></div>`;
-    $('meLvl').innerHTML = `<div class="lvh"><span>${G('Nivel de jugadora', 'Nivel de jugador', 'Tu nivel en Nexo')}</span><small>${d === 1 ? '1 quedada hecha' : d + ' quedadas hechas'}</small></div>
+    $('meLvl').innerHTML = `<div class="lvh"><span>${G('Nivel de jugadora', 'Nivel de jugador', 'Tu nivel en Quórum')}</span><small>${d === 1 ? '1 quedada hecha' : d + ' quedadas hechas'}</small></div>
       <ol class="lvsteps">${LEVELS.map(([, m], i) => `<li class="${i < l.i ? 'done' : i === l.i ? 'now' : ''}"><i></i><b>${G(...LVN[i])}</b><small>${m ? m + '+' : 'Inicio'}</small></li>`).join('')}</ol>
       <p class="lvnext">${l.next ? `${l.need === 1 ? 'Te falta <b>1 quedada</b>' : `Te faltan <b>${l.need} quedadas</b>`} para ser <b>${l.next}</b>` : 'Has llegado al nivel máximo'}</p>`;
   }).catch(() => {});
@@ -1380,11 +1380,11 @@ function renderMe() {
 }
 function renderToday() {
   const on = isAvail(S.me); $('meToday').classList.toggle('on', on); $('meToday').setAttribute('aria-pressed', on);
-  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : `Nexo Plus · actívalo y sal ${G('la primera', 'el primero', 'antes que nadie')} en Descubrir hoy`;
+  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : `Quórum Plus · actívalo y sal ${G('la primera', 'el primero', 'antes que nadie')} en Descubrir hoy`;
 }
 $('meToday').onclick = async () => {
   const on = !isAvail(S.me), t = new Date(); t.setHours(23, 59, 0, 0);
-  if (on && !isPlus(S.me)) { openPlus('Activa «Hoy quiero entrenar» y aparece primero en Descubrir con el 🟢: es de Nexo Plus.'); return; }
+  if (on && !isPlus(S.me)) { openPlus('Activa «Hoy quiero entrenar» y aparece primero en Descubrir con el 🟢: es de Quórum Plus.'); return; }
   try { const p = await api.setAvailable(on ? t.toISOString() : null); S.me = { ...S.me, available_until: p?.available_until ?? (on ? t.toISOString() : null) }; renderToday(); toast(on ? '🟢 ¡A entrenar! Hoy apareces antes en Descubrir' : 'Modo "hoy quiero entrenar" desactivado'); }
   catch (e) { toast(errText(e)); }
 };
@@ -1680,7 +1680,7 @@ async function shareQ() {
   const q = S.q; let code;
   try { code = await api.qInvite(q.id); } catch (e) { toast(errText(e)); return; }
   const url = location.origin + location.pathname + '#inv=' + code;
-  const text = `¡Únete a mi quedada de ${q.sport}! 📅 ${q.when_label} · 📍 ${q.place}. Quedan ${Math.max(0, q.slots - q.members)} plazas. Puedes apuntarte aunque no tengas Nexo:`;
+  const text = `¡Únete a mi quedada de ${q.sport}! 📅 ${q.when_label} · 📍 ${q.place}. Quedan ${Math.max(0, q.slots - q.members)} plazas. Puedes apuntarte aunque no tengas Quórum:`;
   if (navigator.share) { try { await navigator.share({ title: `Quedada de ${q.sport}`, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); }
   catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`), '_blank', 'noopener'); }
@@ -1784,7 +1784,7 @@ async function openEvent(e) {
   let ppl = []; try { ppl = await api.eventPeople(e.id); } catch (err) {}
   if (S.evCur !== e) return;
   $('evPpl').innerHTML = ppl.length ? ppl.map(p => `<span class="qm"><span class="av" data-p="${esc(p.id)}"></span><small>${esc(p.name)}${p.verified ? VB : ''}</small></span>`).join('')
-    : `<p class="qinfo">${e.i_go ? 'De momento solo vas tú. ¡Crea una quedada para que se una más gente!' : 'Aún no va nadie de Nexo.'}</p>`;
+    : `<p class="qinfo">${e.i_go ? 'De momento solo vas tú. ¡Crea una quedada para que se una más gente!' : 'Aún no va nadie de Quórum.'}</p>`;
   $('evPpl').querySelectorAll('.av[data-p]').forEach(a => avatar(a, ppl.find(p => p.id === a.dataset.p)));
 }
 // crear una quedada ya rellena para ir juntas al evento
@@ -1802,7 +1802,7 @@ function openEvNew() {
   ['enTitle', 'enPlace', 'enUrl', 'enNote', 'enTime'].forEach(i => $(i).value = ''); $('enDate').min = ymd(new Date()); $('enDate').value = ''; $('enErr').textContent = '';
   $('enCity').textContent = S.me?.city || 'tu ciudad';
   $('enT').textContent = S.isAdmin ? 'Crear evento' : 'Sugerir evento';
-  $('enInfo').textContent = S.isAdmin ? G('Como administradora, se publica al momento.', 'Como administrador, se publica al momento.', 'Tienes permisos de administración: se publica al momento.') : 'El equipo de Nexo lo revisa antes de publicarlo. Mientras, solo lo ves tú.';
+  $('enInfo').textContent = S.isAdmin ? G('Como administradora, se publica al momento.', 'Como administrador, se publica al momento.', 'Tienes permisos de administración: se publica al momento.') : 'El equipo de Quórum lo revisa antes de publicarlo. Mientras, solo lo ves tú.';
   $('enSend').textContent = S.isAdmin ? 'Publicar evento' : 'Enviar sugerencia';
   openSheet('shEvNew');
 }
@@ -1851,7 +1851,7 @@ function pendingInvite() {
 async function openInvite(code) {
   show('sInv'); $('invAct').innerHTML = ''; $('invCard').innerHTML = '<div class="spin" style="margin:40px auto"></div>';
   let x = null; try { x = await api.inviteInfo(code); } catch (e) {}
-  if (!x) { $('invCard').innerHTML = '<div class="invbad"><b>Este enlace ya no es válido</b><p>Puede que la quedada se haya borrado. Pide a quien te lo mandó uno nuevo.</p></div>'; $('invAct').innerHTML = '<button type="button" class="btn" id="invGo">Ir a Nexo</button>'; $('invGo').onclick = leaveInvite; return; }
+  if (!x) { $('invCard').innerHTML = '<div class="invbad"><b>Este enlace ya no es válido</b><p>Puede que la quedada se haya borrado. Pide a quien te lo mandó uno nuevo.</p></div>'; $('invAct').innerHTML = '<button type="button" class="btn" id="invGo">Ir a Quórum</button>'; $('invGo').onclick = leaveInvite; return; }
   if (S.user && S.me) {   // con cuenta: si ya estás dentro, directo a la quedada
     if (!S.qd.some(q => q.id === x.id)) { try { S.qd = await api.quedadas(); } catch (e) {} }
     if (S.qd.find(q => q.id === x.id)?.mine) { try { history.replaceState(null, '', '#q=' + x.id); } catch (e) {} openQ(x.id); return; }
@@ -1865,9 +1865,9 @@ async function openInvite(code) {
     <p class="invn">👥 ${x.taken} de ${x.slots} plazas${x.people?.length ? ': ' + x.people.slice(0, 8).map(esc).join(', ') + (x.people.length > 8 ? '…' : '') : ''}</p>`;
   avatar($('invAv'), hostP);
   const g = guests()[code];
-  if (closed) { $('invAct').innerHTML = `<p class="qinfo no">${x.status === 'cancelled' ? 'Este plan se ha cancelado.' : 'Esta quedada ya ha pasado.'}</p><button type="button" class="btn ghost" id="invGo">Ir a Nexo</button>`; $('invGo').onclick = leaveInvite; return; }
+  if (closed) { $('invAct').innerHTML = `<p class="qinfo no">${x.status === 'cancelled' ? 'Este plan se ha cancelado.' : 'Esta quedada ya ha pasado.'}</p><button type="button" class="btn ghost" id="invGo">Ir a Quórum</button>`; $('invGo').onclick = leaveInvite; return; }
   if (S.user && S.me) {
-    $('invAct').innerHTML = full ? '<p class="qinfo no">Está completa.</p><button type="button" class="btn ghost" id="invGo">Ir a Nexo</button>' : '<button type="button" class="btn" id="invJoin">¡Me apunto!</button><button type="button" class="btn ghost" id="invGo">Ahora no</button>';
+    $('invAct').innerHTML = full ? '<p class="qinfo no">Está completa.</p><button type="button" class="btn ghost" id="invGo">Ir a Quórum</button>' : '<button type="button" class="btn" id="invJoin">¡Me apunto!</button><button type="button" class="btn ghost" id="invGo">Ahora no</button>';
     $('invGo').onclick = leaveInvite;
     if ($('invJoin')) $('invJoin').onclick = async () => { $('invJoin').disabled = true;
       try { const id = await api.joinByCode(code, g?.token); setGuest(code, null); toast('¡Te has apuntado! Ya puedes hablar con el grupo'); await loadQd(); openQ(id); }
@@ -2360,7 +2360,7 @@ $('meTheme').onclick = e => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); setTheme(S.screen === 'sDisc' ? null : S.me); });
 applyTheme();
 
-// ---------- tu año en Nexo ----------
+// ---------- tu año en Quórum ----------
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 $('meYear').onclick = openYear;
 async function openYear() {
@@ -2368,7 +2368,7 @@ async function openYear() {
   let d; try { d = await api.myYear(y); } catch (e) { toast(errText(e)); return; }
   const n = S.me?.name || '', sp = d.sport;
   const slides = [
-    { c: 'g1', h: `<small>${y}</small><h2>Tu año<br>en Nexo</h2><p>${esc(n)}, esto es lo que has movido este año.</p><span class="tap">Toca para seguir →</span>` },
+    { c: 'g1', h: `<small>${y}</small><h2>Tu año<br>en Quórum</h2><p>${esc(n)}, esto es lo que has movido este año.</p><span class="tap">Toca para seguir →</span>` },
     d.done ? { c: 'g2', h: `<p>Has hecho</p><div class="yn">${d.done}</div><h3>quedada${d.done === 1 ? '' : 's'}</h3><p>con <b>${d.people}</b> persona${d.people === 1 ? '' : 's'} distinta${d.people === 1 ? '' : 's'}.</p>` }
            : { c: 'g2', h: `<h3>Tu aventura empieza ahora</h3><p>Aún no tienes quedadas confirmadas este año. ¡Propón un plan y estrena tu ${y}!</p>` },
     sp ? { c: 'g3', h: `<p>Tu deporte del año</p><h2 class="ysp">${esc(sp)}</h2><p>${d.sports > 1 ? `y has probado <b>${d.sports}</b> deportes distintos` : 'fiel a tu deporte 💪'}</p>` } : null,
@@ -2394,7 +2394,7 @@ async function yearBlob() {
 async function yearPreview() {
   const Y = S.yr, blob = await yearBlob(); if (S.yr !== Y || !$('yPost')) return;
   Y.url = Y.url || URL.createObjectURL(blob);
-  $('yPost').innerHTML = `<img alt="Tu año en Nexo, listo para compartir" src="${Y.url}">`;
+  $('yPost').innerHTML = `<img alt="Tu año en Quórum, listo para compartir" src="${Y.url}">`;
 }
 function saveYear() {
   yearBlob().then(blob => { const a = document.createElement('a'); a.href = S.yr.url || URL.createObjectURL(blob); a.download = `nexo-${S.yr.y}.png`; a.click(); toast('Imagen guardada: súbela a tu historia de Instagram'); });
@@ -2403,14 +2403,14 @@ $('yrSlide').onclick = e => { if (!S.yr || e.target.closest('button')) return; c
 $('yrX').onclick = () => { clearTimeout(S.yr?.t); $('yr').hidden = true; };
 async function shareYear() {
   const { y } = S.yr, blob = await yearBlob(), file = new File([blob], `nexo-${y}.png`, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${y} en Nexo` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${y} en Quórum` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   saveYear();
 }
 // la historia (1080×1920): la misma imagen que se ve en pantalla es la que se comparte
 async function drawYear(d, y) {
   const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   try { await Promise.all(['800 100px Manrope', '700 40px Manrope', 'italic 700 100px Fraunces'].map(f => document.fonts.load(f))); } catch (e) {}
-  const t = ['#ebe4fb', '#a898c4', '#7f9cc0', '#5d6b94'], me = S.me || {};   // colores de Nexo, sin dorado
+  const t = ['#ebe4fb', '#a898c4', '#7f9cc0', '#5d6b94'], me = S.me || {};   // colores de Quórum, sin dorado
   const F = (w, z, fam = 'Manrope, system-ui, sans-serif') => `${w} ${z}px ${fam}`, SERIF = 'Fraunces, Georgia, serif';
   const fit = (txt, w, z, max, fam) => { g.font = F(w, z, fam); while (g.measureText(txt).width > max && z > 20) { z -= 4; g.font = F(w, z, fam); } return z; };
   const track = (txt, x, yy, sp, align = 'center') => { g.letterSpacing = sp + 'px'; g.textAlign = align; g.fillText(txt, x + (align === 'center' ? sp / 2 : 0), yy); g.letterSpacing = '0px'; };
@@ -2470,9 +2470,9 @@ async function drawYear(d, y) {
   return cv;
 }
 
-// ---------- Nexo Plus ----------
+// ---------- Quórum Plus ----------
 const isPlus = p => !!(p?.plus_until && new Date(p.plus_until) > Date.now());
-const plusTag = p => isPlus(p) ? '<span class="plustag" title="Nexo Plus">PLUS</span>' : '';
+const plusTag = p => isPlus(p) ? '<span class="plustag" title="Quórum Plus">PLUS</span>' : '';
 S.plan = 'year';
 function setPlan(k) { S.plan = k; $('plPlans').querySelectorAll('button').forEach(b => { const on = b.dataset.p === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
 // se abre por encima de lo que haya abierto (por ejemplo, la hoja de crear quedada)
@@ -2500,13 +2500,13 @@ async function plusReturn(kind) {
   }
   renderMe();
   if (kind === 'fin') toast('Suscripción cancelada (demo)');
-  else toast(isPlus(S.me) ? '¡Ya eres Nexo Plus! ⭐ Gracias por apoyar Nexo' : 'Pago recibido. Tu Plus se activará en unos minutos');
+  else toast(isPlus(S.me) ? '¡Ya eres Quórum Plus! ⭐ Gracias por apoyar Quórum' : 'Pago recibido. Tu Plus se activará en unos minutos');
 }
 function renderPlusBtn() {
   const b = $('mePlus'), on = isPlus(S.me);
   b.classList.toggle('on', on);
-  b.innerHTML = on ? `<b>Eres Nexo Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
-    : '<b>Hazte Nexo Plus</b><small>Perfiles sin límite, súper nexos, deshacer y mucho más</small>';
+  b.innerHTML = on ? `<b>Eres Quórum Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
+    : '<b>Hazte Quórum Plus</b><small>Perfiles sin límite, súper nexos, deshacer y mucho más</small>';
 }
 $('mePlus').onclick = async () => {
   if (!isPlus(S.me)) { openPlus(); return; }
