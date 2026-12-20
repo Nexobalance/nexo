@@ -47,7 +47,7 @@ h1,h2,h3{line-height:1.08;margin:0;letter-spacing:-.02em}
 .b2{width:420px;height:420px;background:#ffe28a;left:-160px;bottom:-120px;opacity:.45}
 .pill{display:inline-block;margin:0 0 20px;padding:7px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--mute)}
 .hero h1{font-size:clamp(42px,6.2vw,76px);font-weight:800}
-.rot{display:inline-block;font-family:Fraunces,serif;font-style:italic;font-weight:800;padding-right:.08em;background:linear-gradient(120deg,var(--c1,#ffd23f),var(--c2,#ffa94d));-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity .35s,transform .35s}
+.rot{display:inline-block;font-family:Fraunces,serif;font-style:italic;font-weight:800;padding:.04em .12em .2em .06em;margin:-.04em -.12em -.2em -.06em;line-height:1.1;background:linear-gradient(120deg,var(--c1,#ffd23f),var(--c2,#ffa94d));-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity .35s,transform .35s}
 .rot.out{opacity:0;transform:translateY(.25em)}
 .lead{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:34em;margin:22px 0 30px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
