@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexo · Encuentra a tu gente para hacer deporte</title>
+<meta name="description" content="Nexo conecta personas que hacen deporte. Elige tus deportes, encuentra gente compatible cerca y proponed un plan.">
+<meta name="theme-color" content="#f6efd9">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=20261220l">
+</head>
+<body>
+<div class="wrap">
+ <section class="intro">
+  <h1><a href="../" style="text-decoration:none">NEXO</a></h1>
+  <h2>Encuentra a tu gente para moverte</h2>
+  <p>Nexo conecta personas que hacen deporte. Eliges lo que te mueve, ves quién juega a tu nivel y en tus horarios, y cuando hay nexo, proponéis un plan.</p>
+  <ol class="steps">
+   <li><b>1</b>Elige tus deportes</li>
+   <li><b>2</b>Desliza perfiles compatibles</li>
+   <li><b>3</b>Haz nexo, chatea y propón un plan</li>
+  </ol>
+  <p class="foot"><a href="../legal.html">Privacidad y condiciones</a></p>
+ </section>
+
+ <main class="phone" id="phone">
+
+  <!-- CARGANDO -->
+  <section class="screen" id="sLoad" style="justify-content:center;text-align:center;gap:14px">
+   <div class="spin" style="margin:0 auto"></div>
+   <p class="sub" id="loadMsg" hidden style="font-size:15px">No hemos podido cargar Nexo. Revisa tu conexión y vuelve a intentarlo.<br>Si sigue igual, recarga la página con Ctrl + F5.</p>
+   <div id="loadBtns" hidden><button class="btn" type="button" onclick="location.reload()">Reintentar</button></div>
+  </section>
+
+  <!-- ENTRAR / REGISTRO -->
+  <section class="screen" id="sAuth" hidden>
+   <div class="scroll-y">
+    <div class="logo" style="font-size:30px;margin-top:40px">NEXO</div>
+    <h3>Encuentra a tu gente<br>para hacer deporte</h3>
+    <p class="sub">Pádel, running, escalada… y quien te acompañe.</p>
+    <div class="seg" role="tablist">
+     <button id="tabIn" class="on" role="tab">Entrar</button>
+     <button id="tabUp" role="tab">Crear cuenta</button>
+    </div>
+    <form id="authForm" novalidate>
+     <label class="field"><span>Email</span><input class="in" id="aEmail" type="email" autocomplete="email" required placeholder="tu@email.com"></label>
+     <label class="field"><span>Contraseña</span><input class="in" id="aPass" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo 6 caracteres"></label>
+     <label class="check" id="aTermsRow" hidden><input type="checkbox" id="aTerms"><span>Tengo 18 años o más y acepto las <a href="../legal.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
+     <div class="err" id="aErr" role="alert"></div>
+     <button class="btn" id="aBtn" type="submit">Entrar</button>
+    </form>
+    <button class="link" id="aForgot" type="button">¿Has olvidado tu contraseña?</button>
+    <div class="banner" id="demoBanner" hidden><b>Modo demo.</b> Aún no está conectada a Supabase: lo que hagas se guarda solo en este navegador y los perfiles son de ejemplo. Crea una cuenta inventada para probarla.</div>
+   </div>
+  </section>
+
+  <!-- NUEVA CONTRASEÑA -->
+  <section class="screen" id="sReset" hidden>
+   <div class="logo" style="margin-top:40px">NEXO</div>
+   <h3>Nueva contraseña</h3>
+   <form id="resetForm">
+    <label class="field"><span>Contraseña nueva</span><input class="in" id="rPass" type="password" autocomplete="new-password" minlength="6" required></label>
+    <div class="err" id="rErr" role="alert"></div>
+    <button class="btn" type="submit">Guardar</button>
+   </form>
+  </section>
+
+  <!-- DEPORTES -->
+  <section class="screen" id="sSports" hidden>
+   <div class="logo">NEXO</div>
+   <h3>¿Qué deportes te mueven?</h3>
+   <p class="sub">Elige todos los que quieras. Así te encontramos tu gente.</p>
+   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="spSearch" type="search" placeholder="Buscar deporte" autocomplete="off" aria-label="Buscar deporte"></label>
+   <div class="sports" id="sports"></div>
+   <div class="count" id="count"></div>
+   <div class="nav">
+    <button class="ic glass" id="spBack" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <svg class="rings" viewBox="0 0 34 22"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>
+    <button class="btn-w" id="spNext" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+   </div>
+  </section>
+
+  <!-- PERFIL (formulario) -->
+  <section class="screen" id="sEdit" hidden>
+   <div class="top">
+    <button class="ic" id="edBack" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="logo">NEXO</div><span></span>
+   </div>
+   <form id="edForm" class="scroll-y" novalidate>
+    <h3 id="edTitle">Tu perfil</h3>
+    <p class="sub">Así te verán los demás</p>
+    <label class="pick" id="edPick"><span id="edPickTxt">Añadir<br>foto</span><input type="file" id="edPhoto" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <div class="more"><span>Más fotos <small>(hasta 4)</small></span><div class="thumbs" id="edThumbs"></div><input type="file" id="edMore" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
+    <div class="row2">
+     <label class="field"><span>Nombre</span><input class="in" id="edName" maxlength="40" required autocomplete="given-name"></label>
+     <label class="field"><span>Edad</span><input class="in" id="edAge" type="number" min="18" max="99" inputmode="numeric" required></label>
+    </div>
+    <div class="row2">
+     <label class="field"><span>Ciudad</span><input class="in" id="edCity" maxlength="60" required autocomplete="address-level2" placeholder="Madrid"></label>
+     <label class="field"><span>Barrio o zona</span><input class="in" id="edZone" maxlength="60" placeholder="Chamberí"></label>
+    </div>
+    <div class="field"><span>Género</span><div class="chips" id="edGender"></div></div>
+    <div class="field"><span>Tu nivel general</span><div class="chips" id="edLevel"></div></div>
+    <div class="field"><span>Cuándo sueles poder</span><div class="chips" id="edSched"></div></div>
+    <div id="edSports"></div>
+    <div class="field"><span>Distancia</span><button type="button" class="locbtn" id="edLoc">📍 Usar mi ubicación</button><small class="lochint" id="edLocTxt">Sirve para ver a cuántos km está cada persona. Guardamos solo una ubicación aproximada y nadie la ve.</small></div>
+    <label class="field"><span>Sobre ti</span><textarea class="in" id="edBio" maxlength="300" placeholder="Busco pareja de pádel para los jueves…"></textarea></label>
+    <div class="err" id="edErr" role="alert"></div>
+    <button class="btn" id="edSave" type="submit">Guardar perfil</button>
+   </form>
+  </section>
+
+  <!-- DESCUBRIR -->
+  <section class="screen tabs" id="sDisc" hidden>
+   <div class="top">
+    <button type="button" class="plustop" id="dPlus" aria-label="Eres Nexo Plus" style="visibility:hidden">PLUS</button>
+    <div class="logo">NEXO</div>
+    <button class="ic glass" id="dFilter" aria-label="Filtros"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
+   </div>
+   <div class="deck" id="deck"></div>
+   <div class="acts" id="acts">
+    <button class="a1 sm" id="dUndo" aria-label="Deshacer el último (Nexo Plus)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="a1" id="dNo" aria-label="Pasar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="a2" id="dYes" aria-label="Me interesa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <button class="a1" id="dSuper" aria-label="Súper nexo"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+   </div>
+  </section>
+
+  <!-- NUEVO NEXO -->
+  <section class="screen" id="sMatch" hidden>
+   <div class="top"><span></span><div></div><button class="ic glass" id="mClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <div class="logo" style="font-size:24px;margin-top:-6px">NEXO</div>
+   <p class="sub" id="mTitle"></p>
+   <div class="duo"><div class="av" id="mMe"></div><div class="av" id="mOther"></div></div>
+   <div class="big" id="mPct"></div>
+   <p class="sub">Compatibilidad deportiva</p>
+   <div class="bd" id="mBd"></div>
+   <div class="two"><button class="btn ghost" id="mKeep">Seguir buscando</button><button class="btn" id="mPlan">Proponer plan</button></div>
+  </section>
+
+  <!-- MIS NEXOS -->
+  <section class="screen tabs" id="sList" hidden>
+   <div class="logo">NEXO</div>
+   <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
+   <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
+   <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="screen" id="sChat" hidden>
+   <div class="chat-h">
+    <button class="ic" id="cBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="av" id="cAv" aria-label="Ver perfil"></button>
+    <div class="ctit"><b id="cName"></b><small id="cTyping" hidden>escribiendo…</small></div>
+    <button class="ic glass" id="cMenu" aria-label="Opciones"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+   </div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <div class="rxpick" id="rxPick" role="toolbar" aria-label="Reacciones" hidden></div>
+   <div class="viewer" id="viewer" hidden>
+    <button class="ic glass" id="vwClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img id="vwImg" alt="Foto del chat">
+    <p id="vwNote"></p>
+    <div class="vwrx" id="vwRx"></div>
+   </div>
+   <div class="replybar" id="replyBar" hidden><div><b id="rbWho"></b><small id="rbTxt"></small></div><button type="button" id="rbX" aria-label="Cancelar respuesta">✕</button></div>
+   <form class="compose" id="cForm">
+    <button type="button" class="ic glass" id="cAdd" aria-label="Añadir: plan, foto o audio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <input type="file" id="cFile" accept="image/*" hidden>
+    <textarea class="in" id="cText" rows="1" maxlength="1000" placeholder="Escribe un mensaje"></textarea>
+    <div class="recbar" id="recBar" hidden><span class="rdot"></span><b id="recTime">0:00</b><span class="rslide" id="recSlide">‹ Desliza para cancelar</span></div>
+    <button type="submit" class="ic send" id="cSend" aria-label="Enviar" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button type="button" class="ic send mic" id="cMic" aria-label="Mantén pulsado para grabar un audio"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+   </form>
+  </section>
+
+  <!-- PERFIL DE OTRA PERSONA -->
+  <section class="screen" id="sView" hidden>
+   <div class="top">
+    <button class="ic" id="vBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="logo">NEXO</div><span></span>
+   </div>
+   <div class="deck" id="vCard"></div>
+  </section>
+
+  <!-- QUEDADAS -->
+  <section class="screen tabs" id="sQd" hidden>
+   <div class="top"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><div class="logo">NEXO</div><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+   <p class="sub">Planes abiertos: apúntate o crea el tuyo</p>
+   <div class="chips qfil" id="qdFil"></div>
+   <div class="scroll-y" id="qdScroll"><div class="list" id="qdList"></div></div>
+   <div class="qmap" id="qdMap" hidden></div>
+  </section>
+
+  <!-- UNA QUEDADA -->
+  <section class="screen" id="sQ" hidden>
+   <div class="top">
+    <button class="ic" id="qBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="logo">NEXO</div>
+    <span></span>
+   </div>
+   <div class="scroll-y" id="qScroll">
+    <div class="qhead" id="qHead"></div>
+    <div class="qmem" id="qMem"></div>
+    <div class="wxq" id="qWx"></div>
+    <div id="qAct"></div>
+    <h5 class="qct" id="qChatT" hidden>Chat del grupo</h5>
+    <div class="msgs qmsgs" id="qMsgs" aria-live="polite"></div>
+   </div>
+   <form class="compose" id="qForm" hidden>
+    <textarea class="in" id="qText" rows="1" maxlength="1000" placeholder="Escribe al grupo"></textarea>
+    <button type="submit" class="ic send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   </form>
+  </section>
+
+  <!-- LIGA -->
+  <section class="screen tabs" id="sLiga" hidden>
+   <div class="logo">NEXO</div>
+   <div class="scroll-y">
+    <h3>LA LIGA</h3>
+    <p class="sub" id="lgSub"></p>
+    <div class="lgme" id="lgMe"></div>
+    <div class="lgbadges" id="lgBadges"></div>
+    <h5 class="lgh">Clasificación del mes</h5>
+    <ol class="lgtab" id="lgTab"></ol>
+    <details class="lgrules">
+     <summary>¿Cómo se puntúa?</summary>
+     <ul>
+      <li><b>+10</b> por cada quedada hecha (las dos personas confirman, o nadie lo niega en 48 h)</li>
+      <li><b>+5</b> la primera vez que quedas con alguien</li>
+      <li><b>+5</b> si mantienes la racha (quedaste también la semana anterior)</li>
+      <li><b>−15</b> por cancelar o desapuntarte con menos de 24 h</li>
+      <li><b>−20</b> si no te presentas</li>
+      <li>Máximo 7 quedadas puntuables por semana, y 2 con la misma persona</li>
+      <li>Cada mes empieza de cero. El podio de cada ciudad gana una insignia 🥇🥈🥉 para su perfil. <b>Solo insignias: no hay premios.</b></li>
+     </ul>
+    </details>
+   </div>
+  </section>
+
+  <!-- MI PERFIL -->
+  <section class="screen tabs" id="sMe" hidden>
+   <div class="logo">NEXO</div>
+   <div class="scroll-y">
+    <div class="me-card">
+     <div class="av" id="meAv"></div>
+     <div class="name" id="meName"></div>
+     <div class="loc" id="meLoc"></div>
+     <div class="tags" id="meTags"></div>
+     <p class="bio" id="meBio"></p>
+    </div>
+    <div class="menu">
+     <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
+     <button type="button" class="plusbtn" id="mePlus"></button>
+     <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
+     <div class="achv" id="meAch"></div>
+     <button class="btn" id="meEdit">Editar perfil</button>
+     <button class="btn ghost" id="meSports">Cambiar deportes</button>
+     <button class="btn ghost" id="meVerify">Verificar mi perfil</button>
+     <button class="btn ghost" id="meAdmin" hidden>🛡️ Panel de verificación</button>
+     <div class="thm"><span>Apariencia</span><div class="seg3" id="meTheme" role="group" aria-label="Apariencia"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">☀️ Claro</button><button type="button" data-v="dark">🌙 Oscuro</button></div></div>
+     <button class="btn ghost" id="mePush" hidden>🔔 Activar avisos</button>
+     <button class="btn ghost" id="meInstall" hidden>📲 Instalar Nexo en el móvil</button>
+     <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
+     <button class="btn ghost" id="meOut">Cerrar sesión</button>
+     <button class="btn danger" id="meDel">Borrar mi cuenta</button>
+     <a class="link" href="../legal.html">Privacidad y condiciones</a>
+    </div>
+   </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar" hidden>
+   <button data-t="sLiga"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3.5 3.5 0 0 0 3.8 4M16 6h3.5a3.5 3.5 0 0 1-3.8 4M12 13v4M8 21h8M9.5 17h5v4h-5z"/></svg>Liga</button>
+   <button data-t="sQd"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c.6-3.4 2.9-5.5 6-5.5s5.4 2.1 6 5.5M13.5 15c.8-.4 1.6-.5 2.5-.5 3.1 0 5.4 2.1 6 5.5"/></svg>Quedadas</button>
+   <button data-t="sDisc" class="on"><svg viewBox="0 0 34 22" style="width:28px"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>Descubrir</button>
+   <button data-t="sList"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nexos<span class="dot" id="dot"></span></button>
+   <button data-t="sMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</button>
+  </nav>
+
+  <div class="shade" id="shade"></div>
+
+  <div class="sheet" id="shFilter" role="dialog" aria-label="Filtros">
+   <h4>Filtros</h4>
+   <label class="l">Mostrar</label><div class="chips" id="fShow"></div>
+   <label class="l">Edad</label>
+   <div class="ages"><input type="number" id="fAgeMin" min="18" max="99" inputmode="numeric" aria-label="Edad mínima"><span>a</span><input type="number" id="fAgeMax" min="18" max="99" inputmode="numeric" aria-label="Edad máxima"><span>años</span></div>
+   <label class="sw">Solo perfiles con foto <input type="checkbox" id="fPhoto"></label>
+   <label class="sw">Solo si coincidimos en horario <input type="checkbox" id="fSched"></label>
+   <label class="sw">Solo gente de mi ciudad <input type="checkbox" id="fCity"></label>
+   <label class="sw">Solo con algún deporte en común <input type="checkbox" id="fCommon"></label>
+   <label class="sw">🟢 Solo quien quiere entrenar hoy <input type="checkbox" id="fToday"></label>
+   <label class="l">Distancia máxima</label><div class="chips" id="fDist"></div>
+   <button type="button" class="locbtn" id="fLoc" hidden>📍 Activar mi ubicación para filtrar por distancia</button>
+   <label class="l">Nivel</label><div class="chips" id="fLvl"></div>
+   <div class="err" id="fErr" role="alert"></div>
+   <button class="btn" id="fApply">Aplicar</button>
+  </div>
+
+  <div class="sheet" id="shSport" role="dialog" aria-label="Añadir otro deporte">
+   <h4>Añadir otro deporte</h4>
+   <p>¿No está el tuyo? Escríbelo y aparecerá en tu perfil.</p>
+   <form id="osForm"><input id="osName" maxlength="30" autocomplete="off" placeholder="Ej.: Escalada en hielo" style="width:100%;min-height:48px;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;background:#fff;color:var(--dark)">
+   <div class="err" id="osErr" role="alert"></div>
+   <button class="btn" type="submit">Añadir</button></form>
+  </div>
+
+  <div class="sheet" id="shPlan" role="dialog" aria-label="Proponer plan">
+   <h4 id="pTitle">Proponer plan</h4>
+   <label class="l">Deporte</label><div class="chips" id="pSport"></div>
+   <label class="l">Cuándo</label><div class="chips" id="pWhen"></div>
+   <div class="row2" style="margin-top:10px"><input type="date" id="pDate" class="pin" aria-label="Día"><input type="time" id="pTime" class="pin" value="19:00" aria-label="Hora"></div>
+   <label class="l" for="pPlace">Dónde (opcional)</label>
+   <input id="pPlace" class="pin" maxlength="80" placeholder="Ej.: Club de pádel de Chamberí" autocomplete="off">
+   <label class="l" for="pMsg">Mensaje</label>
+   <textarea id="pMsg" rows="2" maxlength="300"></textarea>
+   <button class="btn" id="pSend">Enviar propuesta</button>
+  </div>
+
+  <div class="sheet" id="shAdd" role="dialog" aria-label="Añadir al chat">
+   <h4>Añadir al chat</h4>
+   <button class="opt" id="adPlan"><span class="oi">📅</span>Proponer un plan</button>
+   <button class="opt" id="adImg"><span class="oi">📷</span>Enviar una foto</button>
+   <p class="lochint" style="margin:10px 0 0">🎤 Para enviar un audio, <b>mantén pulsado el micrófono</b> junto al cuadro de texto.</p>
+  </div>
+
+  <div class="sheet" id="shImg" role="dialog" aria-label="Enviar foto">
+   <h4>Enviar foto</h4>
+   <img id="imgPrev" class="imgprev" alt="Vista previa">
+   <p class="oncenote"><span class="one">1</span><span>Se podrá ver <b>una sola vez</b>: desaparece al abrirla.</span></p>
+   <button class="btn" id="imgSend">Enviar foto</button>
+  </div>
+
+  <div class="sheet" id="shInstall" role="dialog" aria-label="Instalar Nexo">
+   <h4>Instala Nexo en tu móvil</h4>
+   <p>Tendrás Nexo con su icono en la pantalla de inicio, a pantalla completa, como cualquier app.</p>
+   <ol class="howto" id="insSteps"></ol>
+   <button class="btn" id="insOk">Entendido</button>
+  </div>
+
+  <div class="sheet" id="shCal" role="dialog" aria-label="Añadir al calendario">
+   <h4>Añadir al calendario</h4>
+   <p id="calTxt"></p>
+   <button class="btn" id="calIcs">Calendario del móvil</button>
+   <button class="btn ghost" id="calGoogle">Google Calendar</button>
+   <p style="font-size:12.5px;opacity:.7;margin-top:10px">En iPhone se abre el calendario directamente. En Android, abre el archivo descargado o usa Google Calendar.</p>
+  </div>
+
+  <div class="sheet" id="shChat" role="dialog" aria-label="Opciones del nexo">
+   <button class="opt" id="oView">Ver perfil</button>
+   <button class="opt" id="oUnmatch">Deshacer nexo</button>
+   <button class="opt red" id="oBlock">Bloquear</button>
+   <button class="opt red" id="oReport">Denunciar</button>
+  </div>
+
+  <div class="sheet" id="shReport" role="dialog" aria-label="Denunciar">
+   <h4>Denunciar perfil</h4>
+   <p>Cuéntanos qué ha pasado. Lo revisaremos y no se lo diremos a esa persona.</p>
+   <textarea id="rpText" rows="3" maxlength="500"></textarea>
+   <label class="sw">Bloquear también <input type="checkbox" id="rpBlock" checked></label>
+   <button class="btn danger" id="rpSend">Enviar denuncia</button>
+  </div>
+
+  <div class="sheet" id="shBlocks" role="dialog" aria-label="Personas bloqueadas">
+   <h4>Personas bloqueadas</h4>
+   <p>No te ven ni las ves. Si desbloqueas a alguien, podréis volver a encontraros en Descubrir.</p>
+   <div id="blkList"></div>
+  </div>
+
+  <div class="sheet" id="shQNew" role="dialog" aria-label="Crear quedada">
+   <h4>Crear quedada</h4>
+   <p>Un plan abierto para que se apunte quien quiera.</p>
+   <label class="l">Deporte</label><div class="chips" id="qnSport"></div>
+   <label class="l">Cuándo</label><div class="chips" id="qnWhen"></div>
+   <div class="row2" style="margin-top:10px"><input type="date" id="qnDate" class="pin" aria-label="Día"><input type="time" id="qnTime" class="pin" value="19:00" aria-label="Hora"></div>
+   <label class="l">Duración</label><div class="chips" id="qnDur"></div>
+   <label class="l" for="qnPlace">Dónde</label>
+   <div class="sugw"><input id="qnPlace" class="pin" maxlength="80" placeholder="Busca un sitio: Parque del Retiro, Polideportivo…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qnSug" aria-expanded="false"><div class="sugs" id="qnSug" role="listbox" hidden></div></div>
+   <button type="button" class="locbtn" id="qnPin">🗺️ Ver el mapa y marcar el punto exacto</button>
+   <div class="qnmap" id="qnMap" hidden></div>
+   <p class="lochint" id="qnPinTxt" hidden></p>
+   <label class="sw"><span>🔁 Repetir cada semana <span class="plustag">PLUS</span></span><input type="checkbox" id="qnWeekly"></label>
+   <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
+   <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
+   <label class="l" for="qnNote">Detalles (opcional)</label>
+   <textarea id="qnNote" rows="2" maxlength="300" placeholder="Ritmo, material, si hay que reservar pista…"></textarea>
+   <div class="err" id="qnErr" role="alert"></div>
+   <button class="btn" id="qnSend">Publicar quedada</button>
+  </div>
+
+  <div class="sheet" id="shQDone" role="dialog" aria-label="Confirmar quedada">
+   <h4>¿Cómo fue la quedada?</h4>
+   <p>Marca a quien <b>no vino</b>. Quien vino suma +10 en la liga; quien no vino, −20. Sé justo: es su reputación.</p>
+   <div id="qdoneList"></div>
+   <button class="btn" id="qdoneOk">Confirmar</button>
+  </div>
+
+  <div class="sheet" id="shVerify" role="dialog" aria-label="Verificar perfil">
+   <h4>Verifica tu perfil ✅</h4>
+   <p>Hazte un selfie haciendo este gesto. Lo revisamos a mano y, si coincide con tus fotos, tendrás la marca de verificado. <b>El selfie no se publica</b> y se borra tras revisarlo.</p>
+   <div class="gesture" id="vfGesture"></div>
+   <input type="file" id="vfFile" accept="image/*" capture="user" hidden>
+   <img id="vfPrev" class="imgprev" alt="" hidden>
+   <div class="err" id="vfErr" role="alert" hidden></div>
+   <div class="two"><button class="btn ghost" id="vfShot">📷 Hacer selfie</button><button class="btn" id="vfSend" disabled>Enviar</button></div>
+  </div>
+
+  <div class="sheet" id="shAdmin" role="dialog" aria-label="Panel de verificación">
+   <h4>Panel de verificación</h4>
+   <p>Compara el selfie con la foto de perfil y comprueba que hace el gesto pedido.</p>
+   <div id="admList"></div>
+  </div>
+
+  <div class="sheet" id="shKudos" role="dialog" aria-label="Valorar">
+   <h4 id="kdTitle">¿Qué tal fue?</h4>
+   <p>Elige hasta 3 cosas buenas de cada persona. Solo hay etiquetas positivas.</p>
+   <div id="kdList"></div>
+   <button class="btn" id="kdSend">Enviar valoración</button>
+  </div>
+
+  <div class="sheet" id="shPlus" role="dialog" aria-label="Nexo Plus">
+   <div class="plushead"><span class="plustag big">PLUS</span><h4>Nexo Plus</h4><p id="plWhy"></p></div>
+   <ul class="pluslist">
+    <li><span>♾️</span><b>Perfiles sin límite</b><small>Gratis: 25 al día</small></li>
+    <li><span>⚡</span><b>5 súper nexos al día</b><small>Gratis: 1</small></li>
+    <li><span>↩️</span><b>Deshacer</b><small>¿Pasaste a alguien sin querer? Vuelve atrás</small></li>
+    <li><span>🔁</span><b>Quedadas semanales</b><small>Crea el plan una vez y se repite solo</small></li>
+    <li><span>📅</span><b>Hasta 10 quedadas abiertas</b><small>Gratis: 3</small></li>
+    <li><span>🟢</span><b>Hoy quiero entrenar</b><small>Sal la primera en Descubrir con el 🟢</small></li>
+    <li><span>⭐</span><b>Marca Plus en tu perfil</b><small>Para que se note</small></li>
+   </ul>
+   <div class="plans" id="plPlans" role="radiogroup" aria-label="Elige tu plan">
+    <button type="button" role="radio" data-p="year"><em>Ahorra 50%</em><small>Anual</small><b>29,99 €</b><span>2,50 € al mes</span></button>
+    <button type="button" role="radio" data-p="month"><small>Mensual</small><b>4,99 €</b><span>al mes</span></button>
+   </div>
+   <button class="btn" id="plGo">Hazte Plus</button>
+   <button class="btn ghost" id="plNo">Ahora no</button>
+   <p class="plfine">Pago seguro con Stripe. Se renueva solo y puedes cancelarlo cuando quieras desde tu perfil.</p>
+  </div>
+
+  <div class="sheet" id="shQR" role="dialog" aria-label="QR de asistencia">
+   <h4>QR de asistencia 📲</h4>
+   <p>Que cada persona lo escanee con <b>la cámara de su móvil</b>. Así queda confirmado quién ha venido.</p>
+   <div class="qrbox" id="qrBox"></div>
+   <p class="qrcount" id="qrCount" aria-live="polite"></p>
+   <button class="btn ghost" id="qrClose">Cerrar</button>
+  </div>
+
+  <div class="sheet" id="shScanHelp" role="dialog" aria-label="Escanear el QR">
+   <h4>Escanea el QR 📷</h4>
+   <ol class="scanhelp"><li>Pide a quien organiza que abra el QR de la quedada.</li><li>Abre <b>la cámara de tu móvil</b> y apunta al QR.</li><li>Toca el enlace que aparece: se abrirá Nexo y quedará confirmado.</li></ol>
+   <button class="btn" id="scanHelpOk">Entendido</button>
+  </div>
+
+  <div class="scan" id="scan" hidden role="dialog" aria-label="Escáner de QR"><video id="scanV" playsinline muted></video><div class="scanframe"></div><p>Apunta al QR de quien organiza</p><button type="button" class="btn ghost" id="scanX">Cancelar</button></div>
+
+  <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">
+   <h4 id="cfT"></h4><p id="cfP"></p>
+   <button class="btn danger" id="cfYes"></button>
+   <button class="btn ghost" id="cfNo">Cancelar</button>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="yr" id="yr" hidden role="dialog" aria-label="Tu año en Nexo"><div class="yrbars" id="yrBars"></div><button type="button" class="ic yrx" id="yrX" aria-label="Cerrar">✕</button><div class="yrs" id="yrSlide"></div></div>
+  <button type="button" class="notif" id="notif" hidden><span class="av" id="ntAv"></span><span class="ntx"><b id="ntT"></b><small id="ntB"></small></span></button>
+ </main>
+</div>
+
+<script src="../config.js?v=20261220l"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../api.js?v=20261220l"></script>
+<script src="../app.js?v=20261220l"></script>
+<script>
+// Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
+setTimeout(function () {
+  var l = document.getElementById('sLoad'), m = document.getElementById('loadMsg');
+  if (l && !l.hidden && m && m.hidden) { m.hidden = false; document.getElementById('loadBtns').hidden = false; }
+}, 12000);
+</script>
+</body>
+</html>

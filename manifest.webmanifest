@@ -3,7 +3,7 @@
   "short_name": "Nexo",
   "description": "Conecta con personas que hacen deporte cerca de ti y quedad para entrenar.",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "app/",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

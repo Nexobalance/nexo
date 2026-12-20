@@ -890,7 +890,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol !== 'file:';
 let installEvt = null;
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'open') { try { history.replaceState(null, '', new URL(e.data.url).hash); } catch (_) {} openFromHash(); } });
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
@@ -1323,9 +1323,9 @@ let leafletP = null;
 function loadLeaflet() {
   if (window.L) return Promise.resolve();
   if (!leafletP) leafletP = new Promise((res, rej) => {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../vendor/leaflet/leaflet.css'; document.head.appendChild(l);
     const css = new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 4000); });
-    const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.js'; s.onload = () => css.then(res); s.onerror = () => { leafletP = null; rej(new Error('No se ha podido cargar el mapa')); }; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = '../vendor/leaflet/leaflet.js'; s.onload = () => css.then(res); s.onerror = () => { leafletP = null; rej(new Error('No se ha podido cargar el mapa')); }; document.head.appendChild(s);
   });
   return leafletP;
 }
@@ -1615,7 +1615,7 @@ function qrActions(q) {
   return '<button class="btn" id="qScan">📷 Escanear QR al llegar</button>';
 }
 let qrLib = null;
-const loadQR = () => window.qrcode ? Promise.resolve() : (qrLib = qrLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/qrcode/qrcode.js'; s.onload = res; s.onerror = () => { qrLib = null; rej(new Error('No se ha podido cargar el QR')); }; document.head.appendChild(s); }));
+const loadQR = () => window.qrcode ? Promise.resolve() : (qrLib = qrLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../vendor/qrcode/qrcode.js'; s.onload = res; s.onerror = () => { qrLib = null; rej(new Error('No se ha podido cargar el QR')); }; document.head.appendChild(s); }));
 async function showQR() {
   const q = S.q; $('qrBox').innerHTML = '<div class="spin"></div>'; $('qrCount').textContent = ''; openSheet('shQR');
   let code; try { [code] = await Promise.all([api.qrCode(q.id), loadQR()]); } catch (e) { $('qrBox').innerHTML = `<p class="qinfo no">${esc(errText(e))}</p>`; return; }
