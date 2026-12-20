@@ -201,6 +201,17 @@
       async adminCoachReview(kind, id, okk) { ok(await sb.rpc('admin_coach_review', { p_kind: kind, p_id: id, p_ok: okk })); },
       // ---- quedadas de grupo ----
       async quedadas() { return ok(await sb.rpc('list_quedadas')); },
+      // ---- planes: locales del «después», códigos y plan sorpresa ----
+      async listVenues(city) { return ok(await sb.rpc('list_venues', { p_city: city || '' })) || []; },
+      async planAfters(ids) { if (!ids.length) return {}; const r = await sb.rpc('plan_afters', { p_ids: ids }); if (r.error) return {}; return Object.fromEntries((r.data || []).map(x => [x.id, x])); },
+      async setAfterVenue(id, venue) { ok(await sb.rpc('set_after_venue', { p_q: id, p_venue: venue || null })); },
+      async myPerk(id) { const r = await sb.rpc('my_perk', { p_q: id }); return r.error ? null : r.data; },
+      async myVenues() { const r = await sb.rpc('my_venues'); return r.error ? [] : (r.data || []); },
+      async venueRedeem(code) { return ok(await sb.rpc('venue_redeem', { p_code: code })); },
+      async adminVenues() { return ok(await sb.rpc('admin_venues')) || []; },
+      async adminSaveVenue(v) { return ok(await sb.rpc('admin_save_venue', { p_id: v.id || null, p_name: v.name, p_city: v.city, p_address: v.address, p_offer: v.offer, p_discount: v.discount, p_owner_email: v.owner_email || '', p_active: v.active !== false })); },
+      async surpriseWeek() { const r = await sb.rpc('surprise_week'); return r.error ? null : r.data; },
+      async adminCreateSurprise(x) { return ok(await sb.rpc('admin_create_surprise', { p_city: x.city, p_at: x.at_utc, p_when: x.when_label, p_slots: x.slots, p_zone: x.zone, p_intensity: x.intensity, p_hours: x.hours, p_price_max: x.price_max, p_hint: x.hint, p_reveal_at: x.reveal_at, p_title: x.title, p_sport: x.sport, p_place: x.place, p_note: x.note, p_venue: x.venue || null, p_min_reliab: 85 })); },
       async createQuedada(q) {
         const args = { p_sport: q.sport, p_at: q.at_utc, p_when: q.when_label, p_place: q.place, p_city: q.city, p_slots: q.slots, p_level: q.level, p_note: q.note, p_lat: q.lat ?? null, p_lon: q.lon ?? null, p_weekly: !!q.weekly, p_duration: q.duration ?? 60 };
         const r = await sb.rpc('create_quedada', args);
@@ -284,7 +295,7 @@
   //  DEMO (sin servidor)
   // ---------------------------------------------------------------
   function demoApi() {
-    const KEY = 'nexo-demo-v2';
+    const KEY = 'nexo-demo-v3';
     const SEED = [
       ['lucia', 'Lucía', 29, 'Madrid', 'Chamberí', { 'Pádel': 'Intermedio', 'Running': '10K' }, 1, ['Tardes entre semana', 'Fines de semana'], 'Busco pareja de pádel para los jueves y alguien con quien correr los domingos.'],
       ['alvaro', 'Álvaro', 33, 'Madrid', 'Arganzuela', { 'Escalada': '6b', 'Trekking': 'Montaña' }, 2, ['Fines de semana'], 'Bloque entre semana y vía los sábados. Me falta cordada fija.'],
@@ -354,6 +365,30 @@
     }
     const qphD = fn => (db.qphotos || []).filter(fn).map(f => { const q = db.quedadas.find(x => x.id === f.quedada_id) || {}; const me = meId();
       return { ...f, name: db.profiles[f.user_id]?.name || 'Tú', place: q.place || f.place, at_utc: q.at_utc || f.at_utc, mine: f.user_id === me, can_remove: f.user_id === me || (q.members || []).includes(me) }; });
+    // locales asociados y plan sorpresa de ejemplo
+    const venD = () => {
+      if (!db.venues) db.venues = [
+        { id: 'v-tostadora', name: 'La Tostadora', city: 'Madrid', address: 'C/ Ponzano 5 · Chamberí', offer: 'Café + tostada', discount: 15, owner: '@me', active: true },
+        { id: 'v-ponzano', name: 'Bar Ponzano', city: 'Madrid', address: 'C/ Ponzano 30 · Chamberí', offer: 'Caña + tapa', discount: 10, owner: null, active: true },
+        { id: 'v-rio', name: 'Kiosko Madrid Río', city: 'Madrid', address: 'Puente de Toledo', offer: 'Brunch', discount: 20, owner: null, active: true }];
+      if (!db.surprises) {
+        const sat = new Date(); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7 || 7)); sat.setHours(10, 0, 0, 0);
+        const fri = new Date(sat); fri.setDate(fri.getDate() - 1); fri.setHours(20, 0, 0, 0);
+        const lab = sat.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' · 10:00';
+        db.quedadas.push({ id: 'q-sorpresa', host: 'lucia', sport: 'Plan sorpresa', at_utc: sat.toISOString(), when_label: lab, place: 'Se desvela el viernes a las 20:00', city: 'Madrid', slots: 12, level: null, note: '', status: 'open',
+          members: ['lucia', 'alvaro', 'carmen', 'diego', 'irene', 'marcos', 'hugo'], absent: [], msgs: [], after_venue: 'v-rio', duration_min: 120 });
+        db.surprises = [{ id: 'q-sorpresa', zone: 'Centro', intensity: 2, hours: 2, price_max: 12, hint: 'Vas a acabar con los pies mojados… y desayunando.', reveal_at: fri.toISOString(),
+          real_title: 'Paddle surf en Madrid Río + brunch', real_sport: 'Paddle surf', real_place: 'Madrid Río · embarcadero del Puente de Toledo', real_note: 'Trae ropa que se pueda mojar y una toalla. Tablas y monitor incluidos: 12 € con brunch.', revealed: false }];
+      }
+      if (!db.quedadas.some(q => q.id === 'q-rodaje')) {
+        const t = new Date(); t.setHours(19, 30, 0, 0); if (t < Date.now() + 45 * 60e3) t.setDate(t.getDate() + 1);
+        const lab = t.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' · 19:30';
+        db.quedadas.push({ id: 'q-rodaje', host: 'lucia', sport: 'Running', at_utc: t.toISOString(), when_label: lab, place: 'Canal de Isabel II · Chamberí', city: 'Madrid', slots: 8, level: 1, note: 'Rodaje de 6 km a 5:45 el km. Después, café.', status: 'open',
+          members: ['lucia', 'carmen', 'irene', 'marcos', 'hugo', 'diego'], absent: [], msgs: [], after_venue: 'v-tostadora', duration_min: 60, lat: 40.4405, lon: -3.7035, host_verified: true, perks: { carmen: { code: 'NX-48210', at: new Date().toISOString() } } });
+        const p = db.quedadas.find(q => q.id === 'q-demo0'); if (p) p.after_venue = 'v-ponzano';
+      }
+      save();
+    };
     const qrFinishD = q => { if (q.status === 'open' && q.members.length >= 2 && q.members.every(m => (q.checked || []).includes(m))) { q.status = 'done'; q.absent = []; pts(10, 'quedada', q.id); } };
     const isPlusD = () => { const u = db.profiles[meId()]?.plus_until; return !!(u && new Date(u) > Date.now()); };
     // perfiles de ejemplo que «te han dado like» y a los que aún no has contestado
@@ -513,7 +548,7 @@
         rows.sort((a, b) => b.pts - a.pts); let pos = 0, last = null;
         return rows.map((x, i) => { if (x.pts !== last) { pos = i + 1; last = x.pts; } return { ...x, pos }; });
       },
-      async leagueStats(ids) { return Object.fromEntries(ids.map((id, i) => [id, { id, done: [12, 5, 0, 21, 3, 8, 1, 0][i % 8], flaky: [0, 1, 0, 2, 0, 0, 1, 0][i % 8], badges: i % 4 === 3 ? [{ month: '2026-11-01', place: 1 }] : [] }])); },
+      async leagueStats(ids) { const L = db.league, mine = { done: L.filter(x => x.reason === 'quedada').length, flaky: L.filter(x => x.reason === 'cancelacion' || x.reason === 'planton').length }; return Object.fromEntries(ids.map((id, i) => [id, id === meId() ? { id, ...mine, badges: [] } : { id, done: [12, 5, 0, 21, 3, 8, 1, 0][i % 8], flaky: [0, 1, 0, 2, 0, 0, 1, 0][i % 8], badges: i % 4 === 3 ? [{ month: '2026-11-01', place: 1 }] : [] }])); },
       async partners(ids) { const n = { lucia: 4, diego: 1, marcos: 3 }; return Object.fromEntries(ids.map(id => [id, n[id] || 0])); },
       // quedadas privadas e invitaciones (demo)
       async setPrivate(id, on) { const q = db.quedadas.find(x => x.id === id); q.private = on; save(); },
@@ -574,9 +609,56 @@
         c.drops.push({ id, coach: r.coach_id, kind: 'noshow' }); r.status = 'cancelled'; save(); },
       async adminCoachPending() { return { boxes: [], coaches: [] }; },
       async adminCoachReview() {},
+      // ---- planes (demo): locales, códigos y plan sorpresa ----
+      async listVenues(city) { venD(); return db.venues.filter(v => v.active && (v.city || '').toLowerCase() === (city || '').trim().toLowerCase()).map(({ id, name, address, offer, discount }) => ({ id, name, address, offer, discount })); },
+      async planAfters(ids) { venD(); return Object.fromEntries(ids.map(id => [id, db.quedadas.find(q => q.id === id)?.after_venue]).filter(x => x[1]).map(([id, v]) => { const x = db.venues.find(y => y.id === v); return [id, { id, venue_id: x.id, name: x.name, address: x.address, offer: x.offer, discount: x.discount }]; })); },
+      async setAfterVenue(id, venue) { const q = db.quedadas.find(x => x.id === id); if (!q || q.host !== meId()) err('Solo quien organiza puede elegir el sitio de después'); q.after_venue = venue || null; save(); },
+      async myPerk(id) {
+        venD(); const q = db.quedadas.find(x => x.id === id), me = meId(); if (!q?.after_venue || !q.members.includes(me)) return null;
+        const v = db.venues.find(x => x.id === q.after_venue), base = { name: v.name, discount: v.discount, offer: v.offer, address: v.address };
+        const checked = (q.checked || []).includes(me) || (q.status === 'done' && !(q.absent || []).includes(me));
+        if (!checked) return { locked: true, ...base };
+        q.perks = q.perks || {}; if (!q.perks[me]) { q.perks[me] = { code: 'NX-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0'), at: new Date().toISOString() }; save(); }
+        return { locked: false, ...base, code: q.perks[me].code, redeemed_at: q.perks[me].redeemed_at || null, checked_at: q.perks[me].at, expires_at: new Date(new Date(q.at_utc).getTime() + 18 * 36e5).toISOString() };
+      },
+      async myVenues() {
+        venD(); const t0 = Date.now() - 12 * 36e5, t1 = Date.now() + 36 * 36e5, m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+        const all = db.quedadas.flatMap(q => Object.values(q.perks || {}).map(p => ({ ...p, v: q.after_venue, q: q.id })));
+        return db.venues.filter(v => v.owner === '@me').map(v => ({ id: v.id, name: v.name, address: v.address, offer: v.offer, discount: v.discount,
+          today: db.quedadas.filter(q => q.after_venue === v.id && q.status !== 'cancelled' && new Date(q.at_utc) >= t0 && new Date(q.at_utc) <= t1).sort((a, b) => a.at_utc < b.at_utc ? -1 : 1).map(q => ({ id: q.id, sport: q.sport, when_label: q.when_label, at_utc: q.at_utc, people: q.members.length })),
+          month_codes: 31 + all.filter(p => p.v === v.id && p.redeemed_at && new Date(p.redeemed_at) >= m0).length, month_groups: 9 + new Set(all.filter(p => p.v === v.id && p.redeemed_at).map(p => p.q)).size }));
+      },
+      async venueRedeem(code) {
+        await wait(); venD(); const c = (code || '').trim().toUpperCase();
+        for (const q of db.quedadas) for (const [u, p] of Object.entries(q.perks || {})) {
+          const v = db.venues.find(x => x.id === q.after_venue); if (p.code !== c || !v || v.owner !== '@me') continue;
+          if (p.redeemed_at) err('Este código ya se usó a las ' + new Date(p.redeemed_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+          p.redeemed_at = new Date().toISOString(); save(); return { name: db.profiles[u]?.name || 'Cliente', discount: v.discount, offer: v.offer, sport: q.sport, when_label: q.when_label };
+        }
+        err('Este código no es de tu local');
+      },
+      async adminVenues() { venD(); return db.venues.map(v => ({ ...v, owner_email: v.owner === '@me' ? 'tu cuenta (demo)' : '' })); },
+      async adminSaveVenue(v) { venD(); const x = v.id ? db.venues.find(y => y.id === v.id) : null; const o = { name: v.name.trim(), city: v.city.trim(), address: v.address.trim(), offer: v.offer.trim(), discount: +v.discount, active: v.active !== false };
+        if (x) Object.assign(x, o); else db.venues.push({ id: 'v-' + uid(), owner: null, ...o }); save(); return x ? x.id : db.venues[db.venues.length - 1].id; },
+      async surpriseWeek() {
+        venD(); const me = meId(), city = (db.profiles[me]?.city || 'Madrid').toLowerCase();
+        const s = db.surprises.filter(x => { const q = db.quedadas.find(y => y.id === x.id); return q && q.status === 'open' && (q.city || '').toLowerCase() === city && new Date(q.at_utc) > Date.now() - 3 * 36e5; })[0];
+        if (!s) return null; const q = db.quedadas.find(y => y.id === s.id);
+        if (!s.revealed && Date.now() >= new Date(s.reveal_at)) { s.revealed = true; q.sport = s.real_sport; q.place = s.real_place; q.note = s.real_note; save(); }
+        const L = db.league, d = L.filter(x => x.reason === 'quedada').length, f = L.filter(x => x.reason === 'cancelacion' || x.reason === 'planton').length;
+        return { id: q.id, at_utc: q.at_utc, when_label: q.when_label, city: q.city, slots: q.slots, members: q.members.length, mine: q.members.includes(me), zone: s.zone, intensity: s.intensity, hours: s.hours, price_max: s.price_max, hint: s.hint,
+          reveal_at: s.reveal_at, min_reliab: 85, revealed: !!s.revealed, my_reliab: d + f ? Math.round(d * 100 / (d + f)) : null,
+          title: s.revealed ? s.real_title : null, sport: s.revealed ? s.real_sport : null, place: s.revealed ? s.real_place : null, note: s.revealed ? s.real_note : null, after: s.revealed && q.after_venue ? db.venues.find(v => v.id === q.after_venue)?.name : null };
+      },
+      async demoReveal(id) { const s = db.surprises.find(x => x.id === id); if (s) { s.reveal_at = new Date(Date.now() - 1000).toISOString(); save(); } },
+      async adminCreateSurprise(x) {
+        venD(); const id = 'q-sor-' + uid();
+        db.quedadas.push({ id, host: meId(), sport: 'Plan sorpresa', at_utc: x.at_utc, when_label: x.when_label, place: 'Se desvela antes del plan', city: x.city, slots: x.slots, level: null, note: '', status: 'open', members: [meId()], absent: [], msgs: [], after_venue: x.venue || null, duration_min: Math.round((x.hours || 2) * 60) });
+        db.surprises.unshift({ id, zone: x.zone, intensity: x.intensity, hours: x.hours, price_max: x.price_max, hint: x.hint, reveal_at: x.reveal_at, real_title: x.title, real_sport: x.sport, real_place: x.place, real_note: x.note, revealed: false }); save(); return id;
+      },
       // ---- quedadas (demo) ----
       async quedadas() {
-        await wait(); const me = meId();
+        await wait(); venD(); const me = meId();
         return db.quedadas.filter(q => (q.status !== 'cancelled' && !q.private) || q.members.includes(me)).map(q => ({ ...q, host_name: db.profiles[q.host]?.name || 'Tú', host_photo: db.profiles[q.host]?.photo_path,
           members: q.members.length + (q.guests || []).length, private: !!q.private, mine: q.members.includes(me), hosting: q.host === me })).sort((a, b) => a.at_utc < b.at_utc ? -1 : 1);
       },
