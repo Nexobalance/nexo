@@ -3,7 +3,7 @@
 //
 //  - GET  → devuelve la clave pública de avisos (la crea la primera vez).
 //  - POST → la llama la base de datos cuando hay un mensaje, un nexo o
-//           una quedada relámpago ({ table, id }) y envía el aviso al
+//           una quedada relámpago o un evento sugerido ({ table, id }) y envía el aviso al
 //           móvil de quien corresponda.
 //
 //  No hace falta configurar ninguna clave: las claves de avisos se
@@ -130,6 +130,26 @@ async function alertNotes(qid: string, isFlash: boolean): Promise<Note[]> {
     body: cut(`${host?.name || 'Alguien'} ${isFlash ? 'busca gente ya' : 'ha creado una quedada'} en ${q.place}. Encaja con tu alerta.`),
     tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }));
 }
+// eventos: sugerencia nueva → administradoras; publicado → quien lo sugirió
+async function eventNotes(id: string): Promise<{ kind: string; notes: Note[] }> {
+  const { data: e } = await sb.from('events').select('*').eq('id', id).maybeSingle();
+  if (!e) return { kind: '', notes: [] };
+  const cuando = new Date(e.at_utc).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  if (e.status === 'pending') {
+    const { data: ad } = await sb.from('admins').select('user_id');
+    const { data: by } = await sb.from('profiles').select('name').eq('id', e.created_by).maybeSingle();
+    return { kind: 'evnew', notes: (ad || []).filter(a => a.user_id !== e.created_by).map(a => ({ user: a.user_id, title: '📝 Evento por revisar',
+      body: cut(`${by?.name || 'Alguien'} sugiere «${e.title}» (${e.sport}) · ${cuando} · ${e.city}`), tag: 'adm-ev', url: `${APP}#admin` })) };
+  }
+  if (e.status === 'ok' && e.created_by) {
+    const { data: isAd } = await sb.from('admins').select('user_id').eq('user_id', e.created_by).maybeSingle();
+    if (isAd) return { kind: '', notes: [] };   // lo creó una administradora: ya está publicado
+    return { kind: 'evok', notes: [{ user: e.created_by, title: '🎉 Tu evento ya está publicado',
+      body: cut(`«${e.title}» ya sale en Eventos de ${e.city}. ¡Comparte y a ver quién se apunta!`), tag: 'ev-' + e.id, url: `${APP}#eventos` }] };
+  }
+  return { kind: '', notes: [] };
+}
+
 // una sola notificación por persona y quedada (aunque encaje por varios motivos)
 async function onceEach(qid: string, notes: Note[]) {
   let sent = 0; const done = new Set<string>();
@@ -203,6 +223,13 @@ Deno.serve(async req => {
       if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
       if (!(await once('qnew', id))) return json({ sent: 0, reason: 'ya avisado' });
       sent = await onceEach(id, await alertNotes(id, false));
+      return json({ sent });
+    }
+    if (table === 'events') {
+      if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
+      const r = await eventNotes(id);
+      if (!r.kind || !(await once(r.kind, id))) return json({ sent: 0 });
+      for (const n of r.notes) sent += await deliver(n);
       return json({ sent });
     }
     if (table === 'quedada_members') {

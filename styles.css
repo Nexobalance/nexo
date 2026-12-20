@@ -1117,3 +1117,5 @@ html,body{height:100%;overflow:hidden}
 @media(max-height:780px){#deck .card :is(.sch,.bio,.kdl){display:none}#deck .card .tags{margin:6px 0 0}}
 @media(max-height:600px){#deck .card :is(.avail,.lgl){display:none}#deck .card>.bigw{font-size:min(var(--fs),28px);margin:0 0 4px}}
 #deck .card .kdl{display:none}
+.sdot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.sdot[hidden]{display:none}

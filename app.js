@@ -1300,6 +1300,8 @@ function openFromHash() {
   const pl = (location.hash.match(/plus=(ok|no|fin)/) || [])[1]; if (pl) { plusReturn(pl); return; }
   const inv = (location.hash.match(/inv=([0-9a-z]+)/i) || [])[1]; if (inv && S.user) { openInvite(inv); return; }
   if (S.user && pendingInvite()) return;
+  if (/^#admin\b/.test(location.hash) && S.user) { try { history.replaceState(null, '', location.pathname); } catch (e) {} checkAdmin().then(() => { if (S.isAdmin) { show('sSet'); openAdmin(); loadAdmPh(); loadAdmEv(); } }); return; }
+  if (/^#eventos\b/.test(location.hash) && S.user) { try { history.replaceState(null, '', location.pathname); } catch (e) {} S.qf = 3; show('sQd'); loadQd(); return; }
   const qid = (location.hash.match(/q=([0-9a-z-]+)/i) || [])[1]; if (qid && S.user) { openQ(qid); return; }
   const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
   const m = S.matches.find(x => x.id === id);
@@ -1712,6 +1714,7 @@ $('enForm').onsubmit = async ev => {
 };
 // panel del equipo: eventos por revisar
 async function loadAdmEv() {
+  loadAdmTodo();
   let l = []; try { l = await api.adminEvents(); } catch (e) { $('admEv').innerHTML = ''; return; }
   $('admEv').innerHTML = l.length ? l.map(x => { const d = evDay(x.at_utc); return `<div class="adm admev" data-id="${esc(x.id)}"><p><b>${esc(x.title)}</b> · ${esc(x.sport)}<br><small>${d.d} ${esc(d.m)} · ${d.h} · ${esc(x.place)}, ${esc(x.city)} · propuesto por ${esc(x.by_name || '—')}</small>${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ''}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</p><div class="two"><button class="btn ghost" data-eok="0">Rechazar</button><button class="btn" data-eok="1">Publicar</button></div></div>`; }).join('') : '<p>No hay eventos por revisar.</p>';
   $('admEv').onclick = async e => { const b = e.target.closest('[data-eok]'); if (!b) return; const row = b.closest('.admev'); row.querySelectorAll('button').forEach(x => x.disabled = true);
@@ -1861,6 +1864,7 @@ async function loadQUnread() {
   try { S.qun = await api.qUnread(base > since ? base : since); } catch (e) { S.qun = []; }
   if (S.q && S.screen === 'sQ') S.qun = S.qun.filter(m => m.quedada_id !== S.q.id);
   paintQUnread(); if (S.screen === 'sQd') renderQd();
+  checkAdmin();
 }
 function onQEvent(kind, x) {
   if (!x) return;
@@ -1917,9 +1921,25 @@ const vbadge = p => p?.verified || p?.host_verified ? VB : '';
 
 // ---------- verificar perfil (selfie con gesto) ----------
 const GESTURES = ['✌️ Haz el signo de la paz con una mano', '👍 Pon el pulgar hacia arriba', '🤚 Enseña la palma de la mano junto a la cara', '☝️ Señala hacia arriba con un dedo', '👌 Haz el gesto de OK'];
+// administradoras: botón del panel y numerito con lo que hay por revisar
+async function checkAdmin() {
+  let a = false; try { a = await api.isAdmin(); } catch (e) {}
+  S.isAdmin = a; $('meAdmin').hidden = !a;
+  if (a) loadAdmTodo(); else paintAdmTodo(0);
+}
+async function loadAdmTodo() {
+  if (!S.isAdmin) return;
+  let t = null; try { t = await api.adminTodo(); } catch (e) {}
+  paintAdmTodo(t ? (+t.events || 0) + (+t.verif || 0) + (+t.photos || 0) : 0);
+}
+function paintAdmTodo(n) {
+  $('meAdmin').textContent = n ? `Panel de verificación (${n})` : 'Panel de verificación';
+  $('medot').textContent = n ? (n > 99 ? '99+' : n) : '';
+  $('setdot').hidden = !n;
+}
 async function renderVerify() {
   const b = $('meVerify');
-  api.isAdmin().then(a => { $('meAdmin').hidden = !a; S.isAdmin = a; }).catch(() => {});
+  checkAdmin();
   if (S.me?.verified) { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; return; }
   b.disabled = false; b.textContent = 'Verificar mi perfil';
   try { const v = await api.myVerification(); S.verif = v; if (v?.status === 'pending') { b.textContent = 'Verificación en revisión'; b.disabled = true; } else if (v?.status === 'rejected') b.textContent = 'Verificación no aprobada · reintentar'; else if (v?.status === 'approved') { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; } } catch (e) {}
@@ -1942,6 +1962,7 @@ $('vfSend').onclick = async () => {
   finally { $('vfSend').textContent = 'Enviar'; }
 };
 async function openAdmin() {
+  loadAdmTodo();
   $('admList').innerHTML = '<div class="spin"></div>'; openSheet('shAdmin');
   let list = []; try { list = await api.adminPending(); } catch (e) { $('admList').innerHTML = `<p>${esc(errText(e))}</p>`; return; }
   $('admList').innerHTML = list.length ? list.map(x => `<div class="adm" data-u="${esc(x.user_id)}"><div class="admimgs"><figure><img alt="" src="${esc(api.photoUrl(x.photo_path) || '')}"><figcaption>Perfil</figcaption></figure><figure><img alt="" src="${esc(x.selfie || '')}"><figcaption>Selfie</figcaption></figure></div>
@@ -1955,6 +1976,7 @@ async function openAdmin() {
   };
 }
 async function loadAdmPh() {
+  loadAdmTodo();
   let l = []; try { l = await api.adminQReports(); } catch (e) { $('admPh').innerHTML = ''; return; }
   $('admPh').innerHTML = l.length ? l.map(x => `<div class="adm admph" data-id="${esc(x.id)}"><img alt="" src="${esc(api.photoUrl(x.path))}"><p><b>${esc(x.name)}</b> · ${esc(x.sport)}<br><small>${x.reports} denuncia${x.reports > 1 ? 's' : ''}${x.reason ? ' · «' + esc(x.reason) + '»' : ''}</small></p><div class="two"><button class="btn ghost" data-rm="0">Mantener</button><button class="btn danger" data-rm="1">Quitar foto</button></div></div>`).join('') : '<p>No hay fotos denunciadas. 🎉</p>';
   $('admPh').onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b) return; const row = b.closest('.admph'); row.querySelectorAll('button').forEach(x => x.disabled = true);
