@@ -1109,3 +1109,11 @@ html,body{height:100%;overflow:hidden}
 [data-theme=dark] #deck .card>.photo{border-color:#20263a;box-shadow:6px 6px 0 #363d58,0 0 0 2px #7f9cc0}
 @media(max-height:700px){#deck .card>.photo{height:40%;min-height:100px}}
 @media(max-height:700px) and (min-width:500px){#deck .card>.photo{height:40%}}
+/* la foto encoge para que quepa todo lo de abajo */
+#deck .card{overflow:hidden}
+#deck .card>.photo{flex:1 1 0;height:auto;min-height:84px;max-height:260px}
+@media(max-height:700px){#deck .card>.photo{height:auto;min-height:72px}#deck .card .why{display:none}}
+@media(max-height:700px) and (min-width:500px){#deck .card>.photo{height:auto}}
+@media(max-height:780px){#deck .card :is(.sch,.bio,.kdl){display:none}#deck .card .tags{margin:6px 0 0}}
+@media(max-height:600px){#deck .card :is(.avail,.lgl){display:none}#deck .card>.bigw{font-size:min(var(--fs),28px);margin:0 0 4px}}
+#deck .card .kdl{display:none}
