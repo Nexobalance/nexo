@@ -721,31 +721,32 @@ textarea.in{resize:none;min-height:84px}
 .tspot.none{left:50%!important;top:50%!important;width:0!important;height:0!important}
 .tspot.none::after{display:none}
 @keyframes tpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
-.tcard{position:absolute;left:16px;right:16px;padding:20px 20px 16px;border-radius:22px;background:#fff;color:#17181c;box-shadow:0 24px 50px -20px rgba(0,0,0,.5);transition:top .45s cubic-bezier(.2,.8,.2,1),bottom .45s cubic-bezier(.2,.8,.2,1)}
+.tcard{position:absolute;left:16px;right:16px;max-width:400px;margin:0 auto;max-height:calc(100% - 32px);overflow-y:auto;box-sizing:border-box;padding:20px 20px 16px;border-radius:22px;background:#fff;color:#17181c;box-shadow:0 24px 50px -20px rgba(0,0,0,.5);transition:top .45s cubic-bezier(.2,.8,.2,1),bottom .45s cubic-bezier(.2,.8,.2,1)}
 .tcard.mid{top:50%!important;bottom:auto!important;transform:translateY(-50%);text-align:center;padding:30px 24px 20px}
-.tcard.in{animation:tin .35s ease}
-.tcard.mid.in{animation:tinm .35s ease}
+.tcard.tin{animation:tin .35s ease}
+.tcard.mid.tin{animation:tinm .35s ease}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 @keyframes tinm{from{opacity:0;transform:translateY(-45%)}}
 .tcard h4{margin:0 0 6px;font-size:19px;font-weight:800}
 .tcard p{margin:0;font-size:14.5px;line-height:1.45;opacity:.8}
 .tstep{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8b88bd;margin-bottom:6px}
-.tfoot{display:flex;align-items:center;gap:10px;margin-top:16px}
+.tfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}
 .tcard.mid .tfoot{flex-wrap:wrap;justify-content:center}
-.tdots{display:flex;gap:5px;margin-right:auto}
+.tdots{display:flex;gap:5px;width:100%;margin:0 0 4px}
 .tcard.mid .tdots{width:100%;justify-content:center;margin:0 0 6px}
 .tdots i{width:6px;height:6px;border-radius:3px;background:#dcd8ea;transition:width .3s,background .3s}
 .tdots i.on{width:18px;background:var(--grad)}
-.tskip{font-weight:700;font-size:14px;padding:10px 12px;opacity:.6}
-.tnext{font-weight:800;font-size:14px;padding:11px 18px;border-radius:14px;background:var(--grad);color:#fff}
+.tskip{font-weight:700;font-size:14px;padding:10px 4px;opacity:.6}
+.tcard.mid .tnext{margin-left:0}
+.tnext{margin-left:auto;font-weight:800;font-size:14px;padding:11px 18px;border-radius:14px;background:var(--grad);color:#fff}
 [data-theme=dark] .tcard{background:#232a40;color:#eceaf6}
 /* álbumes por deporte (tipo destacadas) */
 .albbox{width:100%;flex:none}
 .albs{display:flex;gap:14px;overflow-x:auto;padding:12px 4px 6px;scrollbar-width:none;justify-content:center}
 .albs::-webkit-scrollbar{display:none}
 .alb{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:70px}
-.alb .ring{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--t1,#a898c4),var(--t2,#7f9cc0));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.alb .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg,#fff);background:#eee}
+.alb .ring{position:relative;overflow:hidden;box-sizing:border-box;display:grid;place-items:center;width:66px;height:66px;flex:none;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--t1,#a898c4),var(--t2,#7f9cc0));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.alb .ring img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);max-width:none;box-sizing:border-box;display:block;border-radius:50%;object-fit:cover;border:3px solid var(--bg,#fff);background:#eee}
 .alb:active .ring{transform:scale(.92)}
 .alb small{font-size:11.5px;font-weight:700;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alb.add .ring{background:none;border:2px dashed rgba(23,24,28,.25)}
@@ -755,8 +756,8 @@ textarea.in{resize:none;min-height:84px}
 #vCard .albs{justify-content:center}
 /* fotos en la quedada */
 .qphg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.qphg button{aspect-ratio:1;border-radius:14px;overflow:hidden;background:#eee}
-.qphg img{width:100%;height:100%;object-fit:cover;display:block}
+.qphg button{position:relative;aspect-ratio:1;min-width:0;border-radius:14px;overflow:hidden;background:#eee}
+.qphg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .qphg .qphadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.6);border:2px dashed rgba(23,24,28,.2)}
 .qphadd span{font-size:26px;line-height:1;opacity:.6}.qphadd small{font-size:12px;font-weight:700;opacity:.7}
 /* elegir quedada para la foto */

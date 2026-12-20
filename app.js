@@ -1071,16 +1071,17 @@ function tourStep() {
   $('tStep').textContent = tourI ? `${tourI} de ${TOUR.length - 1}` : '';
   $('tSkip').hidden = tourI === TOUR.length - 1;
   [...$('tDots').children].forEach((d, k) => d.classList.toggle('on', k === tourI));
-  card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
-  if (!el) { spot.className = 'tspot none'; card.style.top = ''; card.style.bottom = ''; card.className = 'tcard mid in'; return; }
+  card.classList.remove('tin'); void card.offsetWidth; card.classList.add('tin');
+  if (!el) { spot.className = 'tspot none'; card.style.top = ''; card.style.bottom = ''; card.className = 'tcard mid tin'; return; }
   const r = el.getBoundingClientRect(), pad = 8, x = r.left - ph.left - pad, y = r.top - ph.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
   const round = el.matches('#dYes,#dNo,#dSuper,#dFilter,#dUndo');
   spot.className = 'tspot' + (round ? ' round' : '');
   Object.assign(spot.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
   const below = y + h / 2 < ph.height / 2;
-  card.className = 'tcard in';
-  if (below) { card.style.top = Math.min(y + h + 14, ph.height - 220) + 'px'; card.style.bottom = ''; }
-  else { card.style.bottom = Math.max(ph.height - y + 14, 16) + 'px'; card.style.top = ''; }
+  card.className = 'tcard tin';
+  const ch = card.offsetHeight, room = Math.max(16, ph.height - ch - 16);
+  if (below) { card.style.top = Math.max(16, Math.min(y + h + 14, room)) + 'px'; card.style.bottom = ''; }
+  else { card.style.bottom = Math.max(16, Math.min(ph.height - y + 14, room)) + 'px'; card.style.top = ''; }
 }
 $('tNext').onclick = () => { if (tourI >= TOUR.length - 1) { endTour(); toast('¡Listo! Ya sabes moverte por Nexo'); return; } tourI++; tourStep(); };
 $('tSkip').onclick = endTour;
