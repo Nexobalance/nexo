@@ -1919,10 +1919,10 @@ const vbadge = p => p?.verified || p?.host_verified ? VB : '';
 const GESTURES = ['✌️ Haz el signo de la paz con una mano', '👍 Pon el pulgar hacia arriba', '🤚 Enseña la palma de la mano junto a la cara', '☝️ Señala hacia arriba con un dedo', '👌 Haz el gesto de OK'];
 async function renderVerify() {
   const b = $('meVerify');
+  api.isAdmin().then(a => { $('meAdmin').hidden = !a; S.isAdmin = a; }).catch(() => {});
   if (S.me?.verified) { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; return; }
   b.disabled = false; b.textContent = 'Verificar mi perfil';
   try { const v = await api.myVerification(); S.verif = v; if (v?.status === 'pending') { b.textContent = 'Verificación en revisión'; b.disabled = true; } else if (v?.status === 'rejected') b.textContent = 'Verificación no aprobada · reintentar'; else if (v?.status === 'approved') { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; } } catch (e) {}
-  api.isAdmin().then(a => { $('meAdmin').hidden = !a; S.isAdmin = a; });
 }
 $('meVerify').onclick = () => {
   S.gesture = GESTURES[Math.floor(Math.random() * GESTURES.length)];
