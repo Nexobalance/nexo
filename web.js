@@ -14,6 +14,24 @@
     rot.addEventListener('click', () => { next(); auto(); });
   }
 
+  // puntero interactivo: el punto sigue al ratón y el aro lo persigue con suavidad
+  if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const R = document.documentElement, ring = document.getElementById('cur'), dot = document.getElementById('curDot');
+    let x = -100, y = -100, rx = x, ry = y, on = false;
+    addEventListener('mousemove', e => {
+      x = e.clientX; y = e.clientY;
+      if (!on) { on = true; rx = x; ry = y; R.classList.add('has-cur'); }
+      dot.style.transform = `translate3d(${x}px,${y}px,0)`;
+      R.classList.toggle('cur-hov', !!e.target.closest('a,button,summary,.rot,label'));
+    }, { passive: true });
+    document.addEventListener('mouseleave', () => R.classList.add('cur-out'));
+    document.addEventListener('mouseenter', () => R.classList.remove('cur-out'));
+    addEventListener('mousedown', () => R.classList.add('cur-down'));
+    addEventListener('mouseup', () => R.classList.remove('cur-down'));
+    const loop = () => { rx += (x - rx) * .18; ry += (y - ry) * .18; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); };
+    loop();
+  }
+
   // barra superior: línea al bajar
   const nav = document.getElementById('nav');
   const onS = () => nav.classList.toggle('on', scrollY > 8);
