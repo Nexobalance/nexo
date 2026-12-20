@@ -1200,7 +1200,12 @@ function renderMe() {
   $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
   renderToday(); renderAch(); renderVerify(); renderPlusBtn(); loadAlbums($('meAlb'), S.user.id, true);
-  api.myLeague().then(x => { const l = lvlOf(x?.done || 0); $('meLvl').innerHTML = `<div class="lvbar lv${l.i}"><div class="lvtop"><b>${l.name}</b><small>${l.next ? `${l.need === 1 ? 'Te falta 1 quedada' : `Te faltan ${l.need} quedadas`} para ${l.next}` : 'Nivel máximo'}</small></div><i><u style="width:${l.pct}%"></u></i></div>`; $('meAv').className = 'av lvring lv' + l.i; }).catch(() => {});
+  api.myLeague().then(x => {
+    const d = x?.done || 0, l = lvlOf(d);
+    $('meLvl').innerHTML = `<div class="lvh"><span>Nivel de jugador</span><small>${d === 1 ? '1 quedada hecha' : d + ' quedadas hechas'}</small></div>
+      <ol class="lvsteps">${LEVELS.map(([n, m], i) => `<li class="${i < l.i ? 'done' : i === l.i ? 'now' : ''}"><i></i><b>${n}</b><small>${m ? m + '+' : 'Inicio'}</small></li>`).join('')}</ol>
+      <p class="lvnext">${l.next ? `${l.need === 1 ? 'Te falta <b>1 quedada</b>' : `Te faltan <b>${l.need} quedadas</b>`} para ser <b>${l.next}</b>` : 'Has llegado al nivel máximo'}</p>`;
+  }).catch(() => {});
   $('dPlus').style.visibility = isPlus(p) ? 'visible' : 'hidden';   // solo se ve si tienes Plus
 }
 function renderToday() {
@@ -1440,8 +1445,9 @@ const qSeen = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('nex
 const qAfter = (a, b) => Date.parse(a) > Date.parse(b);
 const qUnreadOf = id => { const sn = qSeen(), t = sn[id] || sn._base; return S.qun.filter(m => m.quedada_id === id && qAfter(m.created_at, t)).length; };
 function paintQUnread() {
-  const sn = qSeen(), gone = new Set(S.qd.filter(qOver).map(q => q.id));
-  const n = S.qun.filter(m => !gone.has(m.quedada_id) && qAfter(m.created_at, sn[m.quedada_id] || sn._base)).length;
+  // solo cuentan las quedadas que ves en tu lista: las terminadas, canceladas o antiguas no se pueden abrir
+  const sn = qSeen(), live = new Set(S.qd.filter(q => q.mine && !qOver(q)).map(q => q.id));
+  const n = S.qun.filter(m => live.has(m.quedada_id) && qAfter(m.created_at, sn[m.quedada_id] || sn._base)).length;
   $('qdot').textContent = n ? (n > 99 ? '99+' : n) : '';
 }
 function markQSeen(id) {
@@ -1454,6 +1460,7 @@ function markQSeen(id) {
 async function loadQUnread() {
   if (!S.user) return;
   const since = new Date(Date.now() - 30 * 864e5).toISOString(), base = qSeen()._base;
+  if (!S.qd.length) { try { S.qd = await api.quedadas(); } catch (e) {} }
   try { S.qun = await api.qUnread(base > since ? base : since); } catch (e) { S.qun = []; }
   if (S.q && S.screen === 'sQ') S.qun = S.qun.filter(m => m.quedada_id !== S.q.id);
   paintQUnread(); if (S.screen === 'sQd') renderQd();
