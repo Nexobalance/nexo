@@ -23,17 +23,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="web.css?v=1">
+<link rel="stylesheet" href="web.css?v=2">
 </head>
 <body>
 
+<div class="cur" id="cur" aria-hidden="true"></div><div class="cur-dot" id="curDot" aria-hidden="true"></div>
 <header class="nav" id="nav">
  <div class="in">
   <a class="brand" href="#inicio" aria-label="Nexo, inicio"><img src="icons/mark.svg" alt="" width="32" height="32">NEXO</a>
   <nav class="links" aria-label="Secciones">
    <a href="#como">Cómo funciona</a><a href="#quedadas">Quedadas</a><a href="#liga">La Liga</a><a href="#plus">Plus</a><a href="#preguntas">Preguntas</a>
   </nav>
-  <a class="btn sm" href="app/">Abrir Nexo</a>
+  <a class="btn sm" href="app/#registro">Abrir Nexo</a>
  </div>
 </header>
 
@@ -44,11 +45,10 @@
   <div class="blob b1"></div><div class="blob b2"></div>
   <div class="in">
    <div class="htext">
-    <p class="pill">Gratis · Sin descargas · +18</p>
     <h1>Encuentra con quién hacer <span class="rot" id="rot" aria-live="off">pádel</span></h1>
-    <p class="lead">Nexo conecta personas que hacen deporte. Eliges lo que te mueve, ves quién juega a tu nivel y en tus horarios, y cuando hay nexo, quedáis.</p>
+    <p class="lead">Se acabó entrenar solo o quedarte sin partido. Nexo encuentra a la gente que juega como tú: <b>tu nivel, tus horarios, a minutos de casa</b>. Haz nexo, queda y convierte cada entreno en un plan.</p>
     <div class="ctas">
-     <a class="btn" href="app/">Empezar gratis</a>
+     <a class="btn" href="app/#registro">Empezar gratis</a>
      <a class="btn ghost" href="#como">Ver cómo funciona</a>
     </div>
     <ul class="mini">
@@ -165,7 +165,7 @@
       <li>La Liga e insignias</li>
       <li>Todos los filtros</li>
      </ul>
-     <a class="btn ghost" href="app/">Empezar gratis</a>
+     <a class="btn ghost" href="app/#registro">Empezar gratis</a>
     </div>
     <div class="plan pro rv">
      <h3><span class="ptag">PLUS</span> Nexo Plus</h3>
@@ -180,7 +180,7 @@
       <li>Hasta 10 quedadas abiertas</li>
       <li>Marca Plus en tu perfil</li>
      </ul>
-     <a class="btn" href="app/">Probar Nexo</a>
+     <a class="btn" href="app/#registro">Probar Nexo</a>
      <p class="fine">Se activa desde tu perfil en la app. Pago seguro con Stripe. Cancela cuando quieras.</p>
     </div>
    </div>
@@ -208,7 +208,7 @@
  <section class="end">
   <div class="in">
    <h2>Tu próximo compañero de entreno está a un nexo</h2>
-   <a class="btn light" href="app/">Empezar gratis</a>
+   <a class="btn light" href="app/#registro">Empezar gratis</a>
   </div>
  </section>
 
@@ -217,11 +217,11 @@
 <footer class="foot">
  <div class="in">
   <a class="brand" href="#inicio"><img src="icons/mark.svg" alt="" width="24" height="24">NEXO</a>
-  <nav aria-label="Pie"><a href="app/">Abrir la app</a><a href="#plus">Nexo Plus</a><a href="legal.html">Privacidad y condiciones</a></nav>
+  <nav aria-label="Pie"><a href="app/#registro">Abrir la app</a><a href="#plus">Nexo Plus</a><a href="legal.html">Privacidad y condiciones</a></nav>
   <p>© 2026 Nexo</p>
  </div>
 </footer>
 
-<script src="web.js?v=1"></script>
+<script src="web.js?v=2"></script>
 </body>
 </html>

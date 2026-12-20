@@ -127,6 +127,7 @@ api.onAuth((ev, user) => {
   if (ev === 'SIGNED_OUT') { S.user = null; S.me = null; stopLive(); show('sAuth'); }
 });
 async function afterLogin() {
+  if (location.hash === '#registro') { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (!S.user) setMode('up'); }   // viene de la web: abre «Crear cuenta»
   if (!S.user) { show('sAuth'); return; }
   show('sLoad');
   $('loadMsg').hidden = true; $('loadBtns').hidden = true;

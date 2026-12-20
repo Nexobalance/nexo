@@ -31,6 +31,29 @@
   const onS = () => nav.classList.toggle('on', scrollY > 10);
   addEventListener('scroll', onS, { passive: true }); onS();
 
+  // puntero: un punto que sigue al ratón y un aro que lo persigue con suavidad
+  if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const R = document.documentElement, ring = document.getElementById('cur'), dot = document.getElementById('curDot');
+    let x = -100, y = -100, rx = x, ry = y, on = false;
+    addEventListener('mousemove', e => {
+      x = e.clientX; y = e.clientY;
+      if (!on) { on = true; rx = x; ry = y; R.classList.add('has-cur'); }
+      dot.style.transform = `translate3d(${x}px,${y}px,0)`;
+      R.classList.toggle('cur-hov', !!e.target.closest('a,button,summary,.track span'));
+    }, { passive: true });
+    document.addEventListener('mouseleave', () => R.classList.add('cur-out'));
+    document.addEventListener('mouseenter', () => R.classList.remove('cur-out'));
+    addEventListener('mousedown', () => R.classList.add('cur-down'));
+    addEventListener('mouseup', () => R.classList.remove('cur-down'));
+    const loop = () => { rx += (x - rx) * .18; ry += (y - ry) * .18; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); };
+    loop();
+    // botones «imán»: se acercan un poco al puntero
+    document.querySelectorAll('.btn').forEach(b => {
+      b.addEventListener('mousemove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .3}px)`; });
+      b.addEventListener('mouseleave', () => { b.style.transform = ''; });
+    });
+  }
+
   // aparecer al bajar
   const els = document.querySelectorAll('.rv');
   if ('IntersectionObserver' in window) {
