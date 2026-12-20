@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221n">
+<link rel="stylesheet" href="../styles.css?v=20261221o">
 </head>
 <body>
 <div class="wrap">
@@ -122,8 +122,8 @@
      <label class="field"><span>Edad</span><input class="in" id="edAge" type="number" min="18" max="99" inputmode="numeric" required></label>
     </div>
     <div class="row2">
-     <label class="field"><span>Ciudad</span><input class="in" id="edCity" maxlength="60" required autocomplete="address-level2" placeholder="Madrid"></label>
-     <label class="field"><span>Barrio o zona</span><input class="in" id="edZone" maxlength="60" placeholder="Chamberí"></label>
+     <label class="field"><span>Ciudad</span><span class="sugw"><input class="in" id="edCity" maxlength="60" required autocomplete="off" placeholder="Escribe: Lega…" role="combobox" aria-autocomplete="list" aria-controls="edCitySug" aria-expanded="false"><span class="sugs" id="edCitySug" role="listbox" hidden></span></span></label>
+     <label class="field"><span>Barrio o zona <em class="opt">(opcional)</em></span><span class="sugw"><input class="in" id="edZone" maxlength="60" autocomplete="off" placeholder="Antes, la ciudad" role="combobox" aria-autocomplete="list" aria-controls="edZoneSug" aria-expanded="false"><span class="sugs" id="edZoneSug" role="listbox" hidden></span></span></label>
     </div>
     <div class="field"><span>Género</span><div class="chips" id="edGender"></div></div>
     <div class="field"><span>Tu nivel general</span><div class="chips" id="edLevel"></div></div>
@@ -545,10 +545,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221n"></script>
+<script src="../config.js?v=20261221o"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221n"></script>
-<script src="../app.js?v=20261221n"></script>
+<script src="../api.js?v=20261221o"></script>
+<script src="../app.js?v=20261221o"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

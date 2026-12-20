@@ -952,3 +952,7 @@ html,body{height:100%;overflow:hidden}
 [data-theme=dark] .lgl .buddy,[data-theme=dark] .li b .buddy{background:rgba(46,160,90,.2);color:#8be0a8}
 [data-theme=dark] .qc.isflash{background:linear-gradient(#262c42,#262c42) padding-box,var(--grad) border-box}
 #sAuth [hidden]{display:none!important}
+.field em.opt{font-style:normal;font-weight:500;opacity:.55}
+.field .sugw{display:block}
+.field .sugs{text-align:left}
+.splv{margin-top:6px}

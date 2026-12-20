@@ -27,6 +27,7 @@ function tone(p) { return toneOf(mainSport(p)); }
 function setTheme(p) { let [bg, acc] = tone(p); const ph = $('phone'); if (document.documentElement.dataset.theme === 'dark') bg = '#1d2234'; ph.style.setProperty('--bg', bg); ph.style.setProperty('--acc', acc); document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
+const SPLV = ['Iniciación', 'Intermedio', 'Avanzado', 'Competición'];   // nivel en cada deporte
 const GENDERS = ['Mujer', 'Hombre', 'No binario', 'Prefiero no decirlo'];
 const SHOW = ['Todas las personas', 'Solo mujeres', 'Solo hombres'];
 const EMOJIS = ['👍', '❤️', '😂', '😮', '🔥', '💪'];
@@ -237,10 +238,11 @@ function openEdit() {
   const p = S.me || {};
   $('edTitle').textContent = S.me ? 'Editar perfil' : 'Tu perfil';
   const um = S.user?.user_metadata || {};   // lo que pusiste al crear la cuenta
-  $('edName').value = p.name || um.first_name || ''; $('edAge').value = p.age || (um.birthdate ? ageFrom(um.birthdate) : '') || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; $('edBio').value = p.bio || '';
+  $('edName').value = p.name || um.first_name || ''; $('edAge').value = p.age || (um.birthdate ? ageFrom(um.birthdate) : '') || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; acReset(!!p.city); $('edBio').value = p.bio || '';
   chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
   const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
-  $('edSports').innerHTML = sports.map((s, i) => `<label class="field"><span>${esc(s)} · tu nivel o estilo</span><input class="in" id="edSp${i}" data-s="${esc(s)}" maxlength="30" placeholder="${esc(HINT[s] || '')}" value="${esc(p.sports?.[s] || '')}"></label>`).join('');
+  $('edSports').innerHTML = sports.map((s, i) => `<div class="field"><span>${esc(s)} · tu nivel</span><div class="chips splv" id="edSp${i}" data-s="${esc(s)}"></div></div>`).join('');
+  sports.forEach((s, i) => { const v = (p.sports?.[s] || '').toLowerCase(), k = SPLV.findIndex(x => x.toLowerCase() === v); chips('edSp' + i, SPLV, k >= 0 ? [k] : []); });
   S.draftPhoto = null; showPick(p.photo_path ? api.photoUrl(p.photo_path) : '');
   S.draftMore = (p.photos || []).map(path => ({ path, url: api.photoUrl(path) })); renderThumbs(); renderLoc();
   $('edErr').textContent = '';
@@ -291,15 +293,82 @@ function shrink(file, max = 900, q = .85) {
     img.onerror = rej; img.src = url;
   });
 }
+// ciudad y barrio: solo se pueden elegir de la lista (OpenStreetMap vía Photon; Open-Meteo de reserva para ciudades)
+const AC = { city: { ok: false, c: null, n: 0, t: 0, list: [] }, zone: { ok: false, n: 0, t: 0, list: [] } };
+function acReset(saved) {
+  AC.city.ok = AC.zone.ok = saved; AC.city.c = null;
+  if (saved && $('edCity').value) cityCenter($('edCity').value).then(c => { if (c && !AC.city.c) AC.city.c = c; });
+  $('edZone').placeholder = saved ? 'Escribe: Cham…' : 'Antes, la ciudad';
+  acHide('city'); acHide('zone');
+}
+const acEl = k => k === 'city' ? ['edCity', 'edCitySug'] : ['edZone', 'edZoneSug'];
+function acHide(k) { const [i, l] = acEl(k); $(l).hidden = true; $(i).setAttribute('aria-expanded', 'false'); }
+const km = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return 6371 * Math.hypot(x, y); };
+async function acFind(k, q) {
+  const A = AC[k], n = ++A.n; let list = [];
+  const seen = new Set(), add = x => { const key = (x.name + '|' + x.sub).toLowerCase(); if (x.name && !seen.has(key)) { seen.add(key); list.push(x); } };
+  if (k === 'city') {
+    try {
+      const j = await (await fetch(`https://photon.komoot.io/api/?limit=15&layer=city&bbox=-18.4,27.5,4.6,44&q=${encodeURIComponent(q)}`)).json();
+      (j.features || []).forEach(f => { const p = f.properties || {}; if (p.countrycode && p.countrycode !== 'ES') return; if (p.osm_key === 'place' && !['city', 'town', 'village', 'municipality'].includes(p.osm_value)) return;
+        add({ name: p.name, sub: [p.county !== p.name ? p.county : '', p.state].filter(Boolean).join(', '), c: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }); });
+    } catch (e) {}
+    if (!list.length) try {
+      const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=10&language=es&countryCode=ES&name=${encodeURIComponent(q)}`)).json();
+      (j.results || []).forEach(r => add({ name: r.name, sub: [r.admin2 !== r.name ? r.admin2 : '', r.admin1].filter(Boolean).join(', '), c: [r.latitude, r.longitude] }));
+    } catch (e) {}
+  } else {
+    const c = AC.city.c || await cityCenter($('edCity').value), city = $('edCity').value.trim();
+    try {
+      const j = await (await fetch(`https://photon.komoot.io/api/?limit=15&layer=district&layer=locality${c ? `&lat=${c[0]}&lon=${c[1]}` : ''}&q=${encodeURIComponent(q)}`)).json();
+      (j.features || []).forEach(f => { const p = f.properties || {}, pc = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+        if (p.countrycode && p.countrycode !== 'ES') return;
+        if (p.city ? !sameCity(p.city, city) && !sameCity(p.name, city) : c ? km(c, pc) > 12 : !sameCity(p.county || '', city)) return;
+        add({ name: p.name, sub: p.city || city }); });
+    } catch (e) {}
+  }
+  if (n !== A.n) return;
+  A.list = list.slice(0, 8);
+  const [inp, l] = acEl(k);
+  $(l).innerHTML = A.list.length ? A.list.map((x, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</button>`).join('')
+    : `<p>${k === 'city' ? 'No encontramos esa ciudad. Revisa cómo se escribe.' : 'No encontramos ese barrio en tu ciudad. Prueba con otro nombre o déjalo vacío.'}</p>`;
+  $(l).hidden = false; $(inp).setAttribute('aria-expanded', 'true');
+}
+function acPick(k, i) {
+  const x = AC[k].list[i]; if (!x) return; const [inp] = acEl(k);
+  $(inp).value = x.name; AC[k].ok = true; acHide(k);
+  if (k === 'city') { AC.city.c = x.c || null; $('edZone').value = ''; AC.zone.ok = false; $('edZone').placeholder = 'Escribe: Cham…'; $('edErr').textContent = ''; }
+}
+['city', 'zone'].forEach(k => {
+  const [inp, l] = acEl(k), A = AC[k];
+  $(inp).addEventListener('input', () => {
+    A.ok = false; clearTimeout(A.t);
+    if (k === 'city') { $('edZone').value = ''; AC.zone.ok = false; AC.city.c = null; }
+    if (k === 'zone' && !AC.city.ok) { $(l).innerHTML = '<p>Antes, la ciudad de la lista.</p>'; $(l).hidden = false; return; }
+    const q = $(inp).value.trim(); if (q.length < 2) { acHide(k); return; }
+    A.t = setTimeout(() => acFind(k, q), 300);
+  });
+  $(inp).addEventListener('keydown', e => {
+    if (e.key === 'Escape') acHide(k);
+    if (e.key === 'Enter' && !$(l).hidden && A.list.length) { e.preventDefault(); acPick(k, 0); }
+  });
+  $(l).addEventListener('mousedown', e => e.preventDefault());   // que no se pierda el foco antes de elegir
+  $(l).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); acPick(k, +b.dataset.i); } });
+});
+document.addEventListener('click', e => { if (!e.target.closest('#edCity, #edZone, .sugs')) { acHide('city'); acHide('zone'); } });
 $('edForm').onsubmit = async e => {
   e.preventDefault(); $('edErr').textContent = '';
   const name = $('edName').value.trim(), age = +$('edAge').value, city = $('edCity').value.trim();
   if (!name) return $('edErr').textContent = 'Escribe tu nombre.';
   if (!(age >= 18 && age <= 99)) return $('edErr').textContent = 'Nexo es solo para mayores de 18 años.';
   if (!city) return $('edErr').textContent = 'Escribe tu ciudad para encontrar gente cerca.';
+  if (!AC.city.ok) { $('edCity').focus(); return $('edErr').textContent = 'Elige tu ciudad de la lista de sugerencias.'; }
+  if ($('edZone').value.trim() && !AC.zone.ok) { $('edZone').focus(); return $('edErr').textContent = 'Elige tu barrio o zona de la lista, o déjalo vacío.'; }
   const gi = picked('edGender')[0];
   if (gi === undefined) return $('edErr').textContent = 'Indica tu género (puedes elegir «Prefiero no decirlo»).';
-  const sports = {}; $('edSports').querySelectorAll('input').forEach(i => sports[i.dataset.s] = i.value.trim() || 'Me apunto');
+  const sports = {}; let noLv = '';
+  $('edSports').querySelectorAll('.splv').forEach(c => { const k = picked(c.id)[0]; if (k === undefined) noLv = noLv || c.dataset.s; else sports[c.dataset.s] = SPLV[k]; });
+  if (noLv) { $('edSports').querySelector(`[data-s="${CSS.escape(noLv)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return $('edErr').textContent = `Elige tu nivel de ${noLv}.`; }
   if (!Object.keys(sports).length) return $('edErr').textContent = 'Elige al menos un deporte.';
   $('edSave').disabled = true;
   try {
