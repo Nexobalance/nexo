@@ -976,7 +976,7 @@ async function refreshPush() {
   try { const sub = Notification.permission === 'granted' && await currentSub(); if (sub && S.user) { on = true; await api.pushSave(sub).catch(() => {}); } } catch (e) {}
   S.pushOn = on;
   const can = pushOK() || (isIOS && !standalone());
-  $('mePush').hidden = !can; $('mePush').textContent = on ? '🔕 Desactivar avisos' : '🔔 Activar avisos';
+  $('mePush').hidden = !can; $('mePush').textContent = on ? 'Desactivar avisos' : 'Activar avisos';
   $('pushBan').hidden = !can || on || api.mode === 'demo' || localStorage.getItem('nexo-pushban') === 'no';
 }
 async function pushOn(quiet) {
@@ -1189,7 +1189,7 @@ function renderMe() {
 }
 function renderToday() {
   const on = isAvail(S.me); $('meToday').classList.toggle('on', on); $('meToday').setAttribute('aria-pressed', on);
-  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir con 🟢' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : '⭐ Nexo Plus · actívalo y sal la primera en Descubrir hoy';
+  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : 'Nexo Plus · actívalo y sal la primera en Descubrir hoy';
 }
 $('meToday').onclick = async () => {
   const on = !isAvail(S.me), t = new Date(); t.setHours(23, 59, 0, 0);
@@ -1461,7 +1461,7 @@ async function renderVerify() {
   const b = $('meVerify');
   if (S.me?.verified) { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; return; }
   b.disabled = false; b.textContent = 'Verificar mi perfil';
-  try { const v = await api.myVerification(); S.verif = v; if (v?.status === 'pending') { b.textContent = '⏳ Verificación en revisión'; b.disabled = true; } else if (v?.status === 'rejected') b.textContent = 'Verificación no aprobada · reintentar'; else if (v?.status === 'approved') { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; } } catch (e) {}
+  try { const v = await api.myVerification(); S.verif = v; if (v?.status === 'pending') { b.textContent = 'Verificación en revisión'; b.disabled = true; } else if (v?.status === 'rejected') b.textContent = 'Verificación no aprobada · reintentar'; else if (v?.status === 'approved') { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; } } catch (e) {}
   api.isAdmin().then(a => { $('meAdmin').hidden = !a; });
 }
 $('meVerify').onclick = () => {
@@ -1835,8 +1835,8 @@ async function plusReturn(kind) {
 function renderPlusBtn() {
   const b = $('mePlus'), on = isPlus(S.me);
   b.classList.toggle('on', on);
-  b.innerHTML = on ? `<b>⭐ Eres Nexo Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
-    : '<b>⭐ Hazte Nexo Plus</b><small>Perfiles sin límite, súper nexos, deshacer y mucho más</small>';
+  b.innerHTML = on ? `<b>Eres Nexo Plus</b><small>Activo hasta el ${new Date(S.me.plus_until).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · Gestionar suscripción</small>`
+    : '<b>Hazte Nexo Plus</b><small>Perfiles sin límite, súper nexos, deshacer y mucho más</small>';
 }
 $('mePlus').onclick = async () => {
   if (!isPlus(S.me)) { openPlus(); return; }
