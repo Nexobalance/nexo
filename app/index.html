@@ -3,37 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Quórum · Planes de deporte con gente que viene</title>
-<meta name="description" content="Planes de deporte cerca de ti con día, hora y sitio. Ves quién va y lo fiable que es, registras tu llegada con un código y tienes descuento en el sitio de después.">
-<meta name="theme-color" content="#f2eee5">
-<link rel="icon" type="image/png" sizes="32x32" href="../icons/quorum-32.png?v=2">
-<link rel="apple-touch-icon" href="../icons/quorum-180.png?v=2">
+<title>Nexo · Tu club de running, con gente que viene</title>
+<meta name="description" content="Sesiones de tu club de running con grupos por ritmo. Ves quién va, registras tu llegada con un código y tienes descuento en el bar de después.">
+<meta name="theme-color" content="#f3f1ec">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
+<link rel="icon" type="image/svg+xml" href="../icons/mark.svg">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Quórum">
+<meta name="apple-mobile-web-app-title" content="Nexo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="quorum.css?v=1">
+<link rel="stylesheet" href="nexo.css?v=1">
 </head>
 <body>
 <div class="stage">
  <aside class="aside" aria-hidden="true">
-  <p class="aside-brand"><img src="../icons/quorum.svg" alt="" width="34" height="34">Quórum</p>
-  <h1>Planes de deporte<br>con gente <i>que viene</i>.</h1>
+  <p class="aside-brand"><img src="../icons/mark.svg" alt="" width="34" height="34">Nexo</p>
+  <h1>Tu club de running,<br>con gente <i>que viene</i>.</h1>
   <ol>
-   <li><b>Elige un plan</b> con día, hora y sitio. Ves quién va y lo fiable que es cada persona.</li>
-   <li><b>Registra tu llegada</b> con el código de quien organiza. Así sube tu fiabilidad.</li>
-   <li><b>Después, al sitio de siempre</b>, con descuento para el grupo.</li>
+   <li><span><b>Elige tu ritmo</b> en cada sesión del club. Ves quién va y lo fiable que es cada persona.</span></li>
+   <li><span><b>Registra tu llegada</b> con el código de quien marca el ritmo. Así sube tu fiabilidad.</span></li>
+   <li><span><b>Después, al bar del club</b>, con descuento para quien ha venido.</span></li>
   </ol>
  </aside>
  <main class="phone" id="phone">
-  <div class="view" id="view"><div class="boot"><img src="../icons/quorum.svg" alt="" width="56" height="56"><div class="spin" aria-label="Cargando"></div></div></div>
-  <nav class="tabs" id="tabs" hidden aria-label="Secciones">
-   <button type="button" data-tab="plans"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Planes</span></button>
-   <button type="button" data-tab="mine"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg><span>Mis planes</span></button>
-   <button type="button" data-tab="new" class="tnew" aria-label="Crear un plan"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span>Crear</span></button>
+  <div class="view" id="view"><div class="boot"><img src="../icons/mark.svg" alt="" width="56" height="56"><div class="spin" aria-label="Cargando"></div></div></div>
+  <nav class="tabs t3" id="tabs" hidden aria-label="Secciones">
+   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg><span>Inicio</span></button>
+   <button type="button" data-tab="clubs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg><span>Clubes</span></button>
    <button type="button" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Perfil</span></button>
   </nav>
   <div class="scrim" id="scrim"></div>
@@ -45,6 +45,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="../vendor/qrcode/qrcode.js"></script>
 <script src="data.js?v=1"></script>
-<script src="quorum.js?v=1"></script>
+<script src="nexo.js?v=1"></script>
 </body>
 </html>
