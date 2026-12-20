@@ -329,3 +329,11 @@ main{padding-top:84px}
 @media(max-width:900px){.links{display:none}.burger{display:block}.cta{margin-left:auto}.bar{padding-left:16px}}
 @media(max-width:370px){.cta .lbl{display:none}.cta{padding:10px!important}}
 @media(min-width:901px){.mnav{display:none}}
+/* titular siempre en 3 filas, cambie el deporte que cambie */
+.hero h1 .ln{display:block;white-space:nowrap}
+.hero h1 .ln:last-child{height:1.08em}
+.hero h1{font-size:clamp(40px,5.6vw,76px)}
+@media(max-width:900px){.hero h1{font-size:clamp(38px,11vw,64px)}}
+/* barra: al bajar se va del todo */
+.nav.hide .bar{transform:translateY(-140%);opacity:0;pointer-events:none}
+.bar{transition-property:max-width,height,background-color,border-color,box-shadow,border-radius,transform,opacity}

@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261220m">
+<link rel="stylesheet" href="../styles.css?v=20261220n">
 </head>
 <body>
 <div class="wrap">
@@ -175,7 +175,8 @@
     <button type="button" class="ic glass" id="cAdd" aria-label="Añadir: plan, foto o audio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <input type="file" id="cFile" accept="image/*" hidden>
     <textarea class="in" id="cText" rows="1" maxlength="1000" placeholder="Escribe un mensaje"></textarea>
-    <div class="recbar" id="recBar" hidden><span class="rdot"></span><b id="recTime">0:00</b><span class="rslide" id="recSlide">‹ Desliza para cancelar</span></div>
+    <div class="recbar" id="recBar" hidden><button type="button" class="rdel" id="recDel" aria-label="Borrar audio" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button><span class="rdot"></span><b id="recTime">0:00</b><span class="rslide" id="recSlide">‹ Desliza para cancelar</span></div>
+    <div class="reclock" id="recLock" hidden aria-hidden="true"><svg class="lk" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg><svg class="up" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></div>
     <button type="submit" class="ic send" id="cSend" aria-label="Enviar" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <button type="button" class="ic send mic" id="cMic" aria-label="Mantén pulsado para grabar un audio"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
    </form>
@@ -271,6 +272,7 @@
      <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
      <button class="btn ghost" id="meOut">Cerrar sesión</button>
      <button class="btn danger" id="meDel">Borrar mi cuenta</button>
+     <button type="button" class="link" id="meTour">Ver la guía de la app</button>
      <a class="link" href="../legal.html">Privacidad y condiciones</a>
     </div>
    </div>
@@ -285,6 +287,15 @@
   </nav>
 
   <div class="shade" id="shade"></div>
+  <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
+   <div class="tspot" id="tSpot"></div>
+   <div class="tcard" id="tCard">
+    <small class="tstep" id="tStep"></small>
+    <h4 id="tTitle"></h4>
+    <p id="tText"></p>
+    <div class="tfoot"><div class="tdots" id="tDots"></div><button type="button" class="tskip" id="tSkip">Saltar</button><button type="button" class="tnext" id="tNext">Siguiente</button></div>
+   </div>
+  </div>
 
   <div class="sheet" id="shFilter" role="dialog" aria-label="Filtros">
    <h4>Filtros</h4>
@@ -472,10 +483,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261220m"></script>
+<script src="../config.js?v=20261220n"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261220m"></script>
-<script src="../app.js?v=20261220m"></script>
+<script src="../api.js?v=20261220n"></script>
+<script src="../app.js?v=20261220n"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

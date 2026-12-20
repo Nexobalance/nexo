@@ -30,7 +30,7 @@
   // barra con línea al bajar + barra de progreso
   const nav = document.getElementById('nav'), prog = document.getElementById('prog');
   let lastY = 0;
-  const onS = () => { nav.classList.toggle('on', scrollY > 10); if (!nav.classList.contains('open')) nav.classList.toggle('hide', scrollY > 500 && scrollY > lastY + 2); if (Math.abs(scrollY - lastY) > 2) lastY = scrollY; const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
+  const onS = () => { nav.classList.toggle('on', scrollY > 10); if (!nav.classList.contains('open')) { if (scrollY < 80) nav.classList.remove('hide'); else if (scrollY > lastY + 4) nav.classList.add('hide'); else if (scrollY < lastY - 4) nav.classList.remove('hide'); } if (Math.abs(scrollY - lastY) > 4) lastY = scrollY; const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
   addEventListener('scroll', onS, { passive: true }); onS();
 
   // puntero: un punto que sigue al ratón y un aro que lo persigue con suavidad

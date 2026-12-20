@@ -138,6 +138,7 @@ async function afterLogin() {
   api.hasLocation().then(v => { S.hasLoc = v; }).catch(() => {});
   startLive(); loadMatches().then(openFromHash); loadDeck(); show('sDisc'); refreshPush();
   if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
+  else maybeTour();
 }
 
 // ---------- entrar / registro ----------
@@ -291,7 +292,7 @@ $('edForm').onsubmit = async e => {
     S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
     S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
-    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); }
+    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); maybeTour(); }
     loadDeck(); renderMe(); show(S.screen === 'sEdit' && !S.onboarding ? 'sDisc' : 'sDisc');
   } catch (err) { $('edErr').textContent = errText(err); }
   finally { $('edSave').disabled = false; }
@@ -761,17 +762,36 @@ $('imgSend').onclick = async () => {
 
 // grabar audio
 // audios tipo WhatsApp: mantener pulsado el micro, soltar para enviar, deslizar a la izquierda para cancelar
+// y deslizar hacia arriba para bloquear (sigue grabando sin mantener pulsado)
 let rec = null;
+const MIC_IC = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SEND_IC = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function micMode() { const empty = !$('cText').value.trim(); $('cMic').hidden = !empty; $('cSend').hidden = empty; }
 $('cText').addEventListener('input', micMode);
 function cancelRec() { if (rec) { rec.cancel = true; stopRec(); } }
 function stopRec() { if (rec) { clearInterval(rec.iv); if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); else if (!rec.mr) { rec = null; recUI(false); } } }
-function recUI(on) { $('recBar').hidden = !on; $('cText').hidden = on; $('cAdd').hidden = on; $('cMic').classList.toggle('on', on); $('recBar').classList.remove('away'); $('cMic').style.transform = ''; }
+function recUI(on) {
+  $('recBar').hidden = !on; $('cText').hidden = on; $('cAdd').hidden = on; $('cMic').classList.toggle('on', on); $('recBar').classList.remove('away', 'locked');
+  $('cMic').style.transform = ''; $('recLock').hidden = !on; $('recLock').classList.remove('done'); $('recLock').style.transform = ''; $('recDel').hidden = true;
+  $('recSlide').textContent = '‹ Desliza para cancelar'; $('cMic').innerHTML = MIC_IC; $('cMic').classList.remove('lockd');
+  $('cMic').setAttribute('aria-label', 'Mantén pulsado para grabar un audio');
+}
+function lockRec() {
+  if (!rec || rec.locked) return;
+  rec.locked = true; rec.held = false;
+  $('cMic').style.transform = ''; $('cMic').classList.remove('on'); $('cMic').classList.add('lockd'); $('cMic').innerHTML = SEND_IC; $('cMic').setAttribute('aria-label', 'Enviar audio');
+  $('recLock').classList.add('done'); $('recLock').style.transform = ''; setTimeout(() => { $('recLock').hidden = true; }, 600);
+  $('recBar').classList.remove('away'); $('recBar').classList.add('locked'); $('recSlide').textContent = 'Grabando…'; $('recDel').hidden = false;
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+$('recDel').onclick = () => { if (rec) { rec.cancel = 'slide'; stopRec(); } };
 $('cMic').addEventListener('contextmenu', e => e.preventDefault());
 $('cMic').addEventListener('pointerdown', async e => {
-  if (rec || e.button > 0) return;
+  if (e.button > 0) return;
+  if (rec?.locked) { e.preventDefault(); stopRec(); return; }   // bloqueado: un toque envía
+  if (rec) return;
   e.preventDefault();
-  const r = { x0: e.clientX, t0: Date.now(), held: true, id: e.pointerId };
+  const r = { x0: e.clientX, y0: e.clientY, t0: Date.now(), held: true, id: e.pointerId };
   rec = r; try { $('cMic').setPointerCapture(e.pointerId); } catch (_) {}
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { rec = null; toast('Este navegador no permite grabar audio'); return; }
   let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) { rec = null; toast('Necesitamos permiso para usar el micrófono'); return; }
@@ -794,14 +814,21 @@ $('cMic').addEventListener('pointerdown', async e => {
   if (navigator.vibrate) navigator.vibrate(30);
 });
 $('cMic').addEventListener('pointermove', e => {
-  if (!rec || !rec.mr) return;
-  const dx = Math.min(0, e.clientX - rec.x0); $('cMic').style.transform = `translateX(${Math.max(dx, -120)}px)`;
-  $('recBar').classList.toggle('away', dx < -60);
-  if (dx < -100) { rec.cancel = 'slide'; rec.held = false; stopRec(); }
+  if (!rec || !rec.mr || rec.locked) return;
+  const dx = Math.min(0, e.clientX - rec.x0), dy = Math.min(0, e.clientY - rec.y0);
+  if (-dy > -dx) {   // hacia arriba: bloquear
+    $('cMic').style.transform = `translateY(${Math.max(dy, -90)}px)`; $('recLock').style.transform = `translateY(${Math.max(dy, -90) * .5}px)`;
+    $('recBar').classList.remove('away');
+    if (dy < -80) lockRec();
+  } else {           // hacia la izquierda: cancelar
+    $('cMic').style.transform = `translateX(${Math.max(dx, -120)}px)`; $('recLock').style.transform = '';
+    $('recBar').classList.toggle('away', dx < -60);
+    if (dx < -100) { rec.cancel = 'slide'; rec.held = false; stopRec(); }
+  }
 });
-const micUp = () => { if (!rec) return; rec.held = false; if (rec.mr) stopRec(); };
+const micUp = () => { if (!rec || rec.locked) return; rec.held = false; if (rec.mr) stopRec(); };
 $('cMic').addEventListener('pointerup', micUp);
-$('cMic').addEventListener('pointercancel', () => { if (rec) { rec.cancel = true; rec.held = false; stopRec(); } });
+$('cMic').addEventListener('pointercancel', () => { if (rec && !rec.locked) { rec.cancel = true; rec.held = false; stopRec(); } });
 
 // reproducir audios (ondas, avance y velocidad 1x · 1,5x · 2x)
 const waveBars = path => { let h = 0; for (const c of String(path)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Array.from({ length: 30 }, (_, i) => { h = (h * 1103515245 + 12345) >>> 0; return 22 + (h >>> 16) % 70 + (i % 7 === 3 ? 8 : 0); }); };
@@ -944,6 +971,45 @@ async function pushOff(quiet) {
 $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
 $('pbX').onclick = () => { localStorage.setItem('nexo-pushban', 'no'); $('pushBan').hidden = true; };
+// ---------- guía interactiva (primera vez) ----------
+const TOUR = [
+  { t: '¡Te damos la bienvenida a Nexo! 👋', x: 'Te enseñamos lo básico en menos de un minuto. Puedes saltarla cuando quieras.', b: 'Empezar' },
+  { el: '#deck', t: 'Personas compatibles', x: 'Aquí salen perfiles que encajan contigo. El % es vuestra compatibilidad: deportes, nivel, horarios y zona.' },
+  { el: '#dYes', t: '¿Te interesa? ✓', x: 'Pulsa aquí o desliza la tarjeta a la derecha. Si la otra persona también dice que sí, ¡hay nexo!' },
+  { el: '#dNo', t: '¿No encaja? ✕', x: 'Pulsa aquí o desliza a la izquierda y pasas al siguiente perfil.' },
+  { el: '#dSuper', t: 'Súper nexo ⚡', x: 'Para destacar: esa persona te verá antes que al resto. Tienes 1 al día gratis.' },
+  { el: '#dFilter', t: 'Filtros', x: 'Elige distancia, edad, nivel, horarios… y verás solo a quien buscas.' },
+  { el: '.tabbar [data-t="sQd"]', t: 'Quedadas', x: 'Planes abiertos cerca de ti. Apúntate a uno o crea el tuyo con hora, sitio y plazas.' },
+  { el: '.tabbar [data-t="sLiga"]', t: 'La Liga 🏆', x: 'Cada mes sumas puntos por las quedadas a las que vas de verdad. ¡A por el primer puesto!' },
+  { el: '.tabbar [data-t="sList"]', t: 'Nexos', x: 'Aquí tienes tus chats: mensajes, audios, fotos y planes.' },
+  { el: '.tabbar [data-t="sMe"]', t: 'Tu perfil', x: 'Edita tus deportes, verifica tu perfil y activa los avisos para no perderte nada.', b: '¡A moverse!' }];
+let tourI = -1;
+function startTour() { if (S.screen !== 'sDisc') show('sDisc'); closeSheets(); tourI = 0; $('tour').hidden = false; $('tDots').innerHTML = TOUR.map(() => '<i></i>').join(''); tourStep(); $('tNext').focus(); }
+function maybeTour() { if (!localStorage.getItem('nexo-tour-v1')) setTimeout(() => { if (S.screen === 'sDisc' && tourI < 0) startTour(); }, 1100); }
+function endTour() { tourI = -1; $('tour').hidden = true; localStorage.setItem('nexo-tour-v1', '1'); }
+function tourStep() {
+  const st = TOUR[tourI], ph = $('phone').getBoundingClientRect(), el = st.el && document.querySelector(st.el), spot = $('tSpot'), card = $('tCard');
+  $('tTitle').textContent = st.t; $('tText').textContent = st.x; $('tNext').textContent = st.b || 'Siguiente';
+  $('tStep').textContent = tourI ? `${tourI} de ${TOUR.length - 1}` : '';
+  $('tSkip').hidden = tourI === TOUR.length - 1;
+  [...$('tDots').children].forEach((d, k) => d.classList.toggle('on', k === tourI));
+  card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+  if (!el) { spot.className = 'tspot none'; card.style.top = ''; card.style.bottom = ''; card.className = 'tcard mid in'; return; }
+  const r = el.getBoundingClientRect(), pad = 8, x = r.left - ph.left - pad, y = r.top - ph.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+  const round = el.matches('#dYes,#dNo,#dSuper,#dFilter,#dUndo');
+  spot.className = 'tspot' + (round ? ' round' : '');
+  Object.assign(spot.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  const below = y + h / 2 < ph.height / 2;
+  card.className = 'tcard in';
+  if (below) { card.style.top = Math.min(y + h + 14, ph.height - 220) + 'px'; card.style.bottom = ''; }
+  else { card.style.bottom = Math.max(ph.height - y + 14, 16) + 'px'; card.style.top = ''; }
+}
+$('tNext').onclick = () => { if (tourI >= TOUR.length - 1) { endTour(); toast('¡Listo! Ya sabes moverte por Nexo'); return; } tourI++; tourStep(); };
+$('tSkip').onclick = endTour;
+$('meTour').onclick = startTour;
+addEventListener('resize', () => { if (tourI >= 0) tourStep(); });
+addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape') endTour(); else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('tNext').click(); } });
+
 function openFromHash() {
   const qr = location.hash.match(/qr=([0-9a-z-]+)\.([0-9a-z]+)/i); if (qr && S.user) { qrCheckIn(qr[1], qr[2]); return; }
   const pl = (location.hash.match(/plus=(ok|no|fin)/) || [])[1]; if (pl) { plusReturn(pl); return; }
