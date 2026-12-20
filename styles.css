@@ -815,3 +815,11 @@ textarea.in{resize:none;min-height:84px}
 .psic{width:64px;height:64px;margin:4px auto 10px;border-radius:20px;display:grid;place-items:center;background:var(--grad);color:#fff;box-shadow:0 12px 26px -10px rgba(110,120,170,.6)}
 .psic svg{width:30px;height:30px}
 #shPush{text-align:center}#shPush h4{margin-bottom:4px}#shPush .btn{margin-top:10px}
+
+/* la app sola: sin texto de presentación al lado (eso está en la web) */
+.wrap{grid-template-columns:auto;justify-content:center;gap:0}
+/* instalada en el ordenador o en el móvil: a pantalla completa, sin marco de móvil */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay){
+ .wrap{padding:0;display:flex;justify-content:center;min-height:100svh;max-width:none}
+ .phone{width:min(100vw,480px);height:100svh;min-height:0;border-radius:0;box-shadow:0 0 60px -20px rgba(40,30,10,.25)}
+}
