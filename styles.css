@@ -816,10 +816,16 @@ textarea.in{resize:none;min-height:84px}
 .psic svg{width:30px;height:30px}
 #shPush{text-align:center}#shPush h4{margin-bottom:4px}#shPush .btn{margin-top:10px}
 
-/* la app sola: sin texto de presentación al lado (eso está en la web) */
-.wrap{grid-template-columns:auto;justify-content:center;gap:0}
-/* instalada en el ordenador o en el móvil: a pantalla completa, sin marco de móvil */
-@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay){
- .wrap{padding:0;display:flex;justify-content:center;min-height:100svh;max-width:none}
- .phone{width:min(100vw,480px);height:100svh;min-height:0;border-radius:0;box-shadow:0 0 60px -20px rgba(40,30,10,.25)}
+/* la app ocupa siempre toda la pantalla (móvil, ordenador o instalada) */
+html,body{height:100%;overflow:hidden}
+.wrap{display:block;padding:0;margin:0;max-width:none;min-height:0;height:100%}
+.phone{width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0;box-shadow:none}
+/* en pantallas anchas, el contenido se queda en una columna cómoda en el centro */
+@media(min-width:760px){
+ .screen{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}
+ .tabbar{left:max(14px,calc((100% - 740px)/2));right:max(14px,calc((100% - 740px)/2))}
+ .sheet{left:50%;right:auto;width:min(100%,600px);margin-left:max(-50%,-300px)}
+ .notif{left:50%;right:auto;width:420px;margin-left:-210px}
+ .yr,.story{left:50%;right:auto;width:min(100%,480px);transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(12,14,28,.75)}
+ .tcard{max-width:420px}
 }
