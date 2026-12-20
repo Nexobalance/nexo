@@ -803,3 +803,11 @@ textarea.in{resize:none;min-height:84px}
 .seth{margin:14px 4px 0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.55}
 .setmenu{margin-top:8px;padding-bottom:10px}
 #meSet svg{fill:none}
+.mw{position:relative;touch-action:pan-y;--sx:0px}
+.mw>:not(.swr){transform:translateX(var(--sx))}
+.mw.swing{user-select:none;-webkit-user-select:none}
+.mw.swback>:not(.swr){transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.swr{position:absolute;left:2px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(127,156,192,.18);color:#5d6b94;opacity:0;transition:background .15s,color .15s;pointer-events:none}
+.swr svg{width:18px;height:18px}
+.swr.go{background:var(--grad);color:#fff}
+[data-theme=dark] .swr{color:#c9c6ff}

@@ -615,14 +615,14 @@ function renderMsgs(keep) {
   hydrateMedia(); hydrateWx(el);
   el.querySelectorAll('.auav').forEach(a => avatar(a, a.dataset.who === 'me' ? S.me : S.chat?.other));
   el.scrollTop = keep && !atEnd ? st : el.scrollHeight;
-  if (S.msgs.length && !localStorage.getItem('nexo-rx-tip')) { localStorage.setItem('nexo-rx-tip', '1'); toast('Consejo: toca un mensaje para reaccionar'); }
+  if (S.msgs.length && !localStorage.getItem('nexo-rx-tip')) { localStorage.setItem('nexo-rx-tip', '1'); toast('Consejo: toca un mensaje para reaccionar y deslízalo a la derecha para responder'); }
 }
 // reacciones: toca un mensaje para elegir emoji; toca tu reacción para quitarla
 function closePick() { $('rxPick').hidden = true; S.pickFor = null; }
 function openPick(w) {
   const pk = $('rxPick'), m = S.msgs.find(x => x.id === w.dataset.id); if (!m) return;
   const mineE = (m.reactions || []).find(r => r.user_id === S.user.id)?.emoji;
-  pk.innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === mineE ? 'on' : ''}" aria-label="Reaccionar con ${e}">${e}</button>`).join('') + '<button type="button" class="rep" data-r="1" aria-label="Responder a este mensaje">↩️</button>';
+  pk.innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === mineE ? 'on' : ''}" aria-label="Reaccionar con ${e}">${e}</button>`).join('') ;
   pk.hidden = false; S.pickFor = m.id;
   const sc = $('sChat').getBoundingClientRect(), bb = w.firstElementChild.getBoundingClientRect(), pw = pk.offsetWidth;
   let left = w.classList.contains('me') ? bb.right - sc.left - pw : w.classList.contains('pw') ? bb.left - sc.left + (bb.width - pw) / 2 : bb.left - sc.left;
@@ -646,7 +646,40 @@ function applyReaction(r) {
 $('rxPick').onclick = e => { const b = e.target.closest('button'); if (b && S.pickFor) { const id = S.pickFor; closePick(); if (b.dataset.r) startReply(id); else react(id, b.dataset.e); } };
 document.addEventListener('pointerdown', e => { if (!$('rxPick').hidden && !e.target.closest('#rxPick, .mw')) closePick(); });
 $('msgs').addEventListener('scroll', () => { if (!$('rxPick').hidden) closePick(); });
+// responder deslizando el mensaje hacia la derecha, como en WhatsApp
+{
+  const REP = 64; let sw = null;
+  const reset = w => { w.classList.add('swback'); w.style.setProperty('--sx', '0px'); setTimeout(() => { w.classList.remove('swback', 'swing'); w.querySelector('.swr')?.remove(); }, 220); };
+  $('msgs').addEventListener('pointerdown', e => {
+    const w = e.target.closest('.mw[data-id]'); if (!w || e.button > 0 || e.target.closest('.wvw,.spd,input,textarea')) return;
+    sw = { w, id: w.dataset.id, x: e.clientX, y: e.clientY, on: false, dx: 0, pid: e.pointerId };
+  });
+  $('msgs').addEventListener('pointermove', e => {
+    if (!sw || e.pointerId !== sw.pid) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+      if (dx < 12 || dx < Math.abs(dy) * 1.4) return;
+      sw.on = true; closePick(); sw.w.classList.add('swing');
+      sw.w.insertAdjacentHTML('afterbegin', '<span class="swr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg></span>');
+      try { sw.w.setPointerCapture(e.pointerId); } catch (er) {}
+    }
+    const d = Math.max(0, dx), x = d < REP ? d : REP + (d - REP) * .25;
+    sw.w.style.setProperty('--sx', x + 'px');
+    const ic = sw.w.querySelector('.swr'); ic.style.opacity = Math.min(1, d / REP); ic.style.transform = `scale(${.5 + Math.min(1, d / REP) * .5})`;
+    if (d >= REP && sw.dx < REP) navigator.vibrate?.(12);
+    ic.classList.toggle('go', d >= REP); sw.dx = d;
+  });
+  const end = e => {
+    if (!sw || e.pointerId !== sw.pid) return;
+    const s0 = sw; sw = null; if (!s0.on) return;
+    S.swiped = Date.now(); reset(s0.w);
+    if (s0.dx >= REP && e.type === 'pointerup') startReply(s0.id);
+  };
+  $('msgs').addEventListener('pointerup', end); $('msgs').addEventListener('pointercancel', end);
+}
 $('msgs').onclick = async e => {
+  if (S.swiped && Date.now() - S.swiped < 400) return;
   const w0 = e.target.closest('.mw');
   if (e.target.closest('.play')) { togglePlay(e.target.closest('.au')); return; }
   if (e.target.closest('.spd')) { S.auRate = { 1: 1.5, 1.5: 2, 2: 1 }[S.auRate || 1]; if (S.au) S.au.a.playbackRate = S.auRate; updAu(); return; }
