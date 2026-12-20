@@ -18,7 +18,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;   // todo lo demás va directo a internet
-  e.respondWith(fetch(e.request).catch(() => caches.match('offline')));
+  // pide siempre la página nueva al servidor (así los cambios se ven al momento)
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'include' }).catch(() => fetch(e.request)).catch(() => caches.match('offline')));
 });
 
 self.addEventListener('push', e => {
