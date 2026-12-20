@@ -29,7 +29,8 @@
 
   // barra con línea al bajar + barra de progreso
   const nav = document.getElementById('nav'), prog = document.getElementById('prog');
-  const onS = () => { nav.classList.toggle('on', scrollY > 10); const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
+  let lastY = 0;
+  const onS = () => { nav.classList.toggle('on', scrollY > 10); if (!nav.classList.contains('open')) nav.classList.toggle('hide', scrollY > 500 && scrollY > lastY + 2); if (Math.abs(scrollY - lastY) > 2) lastY = scrollY; const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
   addEventListener('scroll', onS, { passive: true }); onS();
 
   // puntero: un punto que sigue al ratón y un aro que lo persigue con suavidad
@@ -79,10 +80,20 @@
     });
   }
 
-  // enlace del menú activo según la sección visible
-  const navL = [...document.querySelectorAll('.links a')];
+  // enlace del menú activo según la sección visible + pastilla que se desliza
+  const navL = [...document.querySelectorAll('.links a')], chip = document.querySelector('.links .chip');
+  let hovering = false;
+  const chipTo = a => { if (!a) { chip.style.opacity = 0; return; } chip.style.opacity = 1; chip.style.width = a.offsetWidth + 'px'; chip.style.transform = `translateX(${a.offsetLeft}px)`; };
+  navL.forEach(a => a.addEventListener('mouseenter', () => { hovering = true; chipTo(a); }));
+  document.querySelector('.links').addEventListener('mouseleave', () => { hovering = false; chipTo(navL.find(l => l.classList.contains('act'))); });
+  // menú del móvil
+  const burger = document.getElementById('burger');
+  const setOpen = o => { nav.classList.toggle('open', o); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); if (o) nav.classList.remove('hide'); };
+  burger.onclick = () => setOpen(!nav.classList.contains('open'));
+  document.querySelectorAll('#mnav a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
   if ('IntersectionObserver' in window) {
-    const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) navL.forEach(l => l.classList.toggle('act', l.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { navL.forEach(l => l.classList.toggle('act', l.getAttribute('href') === '#' + e.target.id)); if (!hovering) chipTo(navL.find(l => l.classList.contains('act'))); } }), { rootMargin: '-45% 0px -50% 0px' });
     document.querySelectorAll('main section[id]').forEach(x => so.observe(x));
   }
 

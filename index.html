@@ -23,20 +23,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="web.css?v=5">
+<link rel="stylesheet" href="web.css?v=6">
 </head>
 <body>
 
 <div class="cur" id="cur" aria-hidden="true"></div><div class="cur-dot" id="curDot" aria-hidden="true"></div>
 <div class="prog" id="prog" aria-hidden="true"></div>
 <header class="nav" id="nav">
- <div class="in">
+ <div class="bar">
   <a class="brand" href="#inicio" aria-label="Nexo, inicio"><img src="icons/mark.svg" alt="" width="32" height="32">NEXO</a>
   <nav class="links" aria-label="Secciones">
+   <span class="chip" aria-hidden="true"></span>
    <a href="#como">Cómo funciona</a><a href="#quedadas">Quedadas</a><a href="#liga">La Liga</a><a href="#plus">Plus</a><a href="#preguntas">Preguntas</a>
   </nav>
-  <a class="btn sm" href="app/#registro">Abrir Nexo</a>
+  <a class="btn sm cta" href="app/#registro"><span class="lbl">Abrir Nexo</span><span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+  <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnav"><i></i><i></i></button>
  </div>
+ <nav class="mnav" id="mnav" aria-label="Menú">
+  <a href="#como">Cómo funciona</a><a href="#quedadas">Quedadas</a><a href="#liga">La Liga</a><a href="#plus">Nexo Plus</a><a href="#preguntas">Preguntas</a>
+  <a class="btn" href="app/#registro">Crear mi cuenta</a>
+ </nav>
 </header>
 
 <main id="inicio">
@@ -235,6 +241,6 @@
  <div class="in fbot"><p>© 2026 Nexo. Todos los derechos reservados.</p><p>Hecho para gente que se mueve.</p></div>
 </footer>
 
-<script src="web.js?v=4"></script>
+<script src="web.js?v=5"></script>
 </body>
 </html>
