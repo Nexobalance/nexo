@@ -149,6 +149,24 @@ function compat(p) {
   return { com, sh, city, km, sc: r1(sc), nv: r1(nv), hr: r1(hr), zn: r1(zn), t: Math.max(1, Math.min(100, t)) };
 }
 
+// cómo se enseña: una etiqueta clara + medidor de 5 rayas + motivos (en vez de un %)
+const TIERS = [[80, 'Muy compatibles'], [60, 'Buena pareja'], [40, 'Algo en común'], [0, 'Poco en común']];
+const joinY = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
+function compatInfo(p, c = compat(p)) {
+  const ti = TIERS.findIndex(([m]) => c.t >= m), label = TIERS[ti][1], bars = Math.max(1, Math.min(5, Math.ceil(c.t / 20)));
+  const me = S.me || {}, lc = x => x.toLowerCase();
+  const lvl = c.com.map(x => [x, lvIndex(me.sports?.[x]), lvIndex(p.sports?.[x])]).filter(([, a, b]) => a >= 0 && b >= 0);
+  const same = lvl.filter(([, a, b]) => a === b).map(([x]) => lc(x));
+  const why = [
+    { k: 'Deporte', ok: !!c.com.length, t: c.com.length ? `${joinY(c.com.map(lc)).replace(/^./, m => m.toUpperCase())} en común` : 'Ningún deporte en común', d: c.com.length ? '' : `${p.name} hace ${joinY(Object.keys(p.sports || {}).map(lc))}.` },
+    { k: 'Nivel', ok: c.com.length > 0 && c.nv >= 7, t: !c.com.length ? 'Sin deporte que comparar' : same.length ? `Mismo nivel${c.com.length > 1 ? ' en ' + joinY(same) : ''}` : c.nv >= 7 ? 'Nivel parecido' : 'Distinto nivel',
+      d: lvl.map(([x]) => `${x}: ${p.name} ${lc(String(p.sports[x]))}, tú ${lc(String(me.sports[x]))}`).join(' · ') },
+    { k: 'Horario', ok: c.sh.length > 0, t: c.sh.length ? `Coincidís: ${joinY(c.sh.map(lc))}` : (p.schedules || []).length && (me.schedules || []).length ? 'Horarios distintos' : 'Sin horarios indicados', d: !c.sh.length && (p.schedules || []).length ? `${p.name}: ${joinY(p.schedules.map(lc))}.` : '' },
+    { k: 'Cercanía', ok: c.zn >= 7, t: c.km != null ? `A ${c.km} km` : c.city ? (c.zn >= 10 ? 'En tu zona' : 'En tu ciudad') : `En ${p.city || 'otra ciudad'}`, d: '' }];
+  return { ti, label, bars, why };
+}
+const meter = n => `<span class="mtr" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+
 // ---------- arranque y sesión ----------
 async function boot() {
   if (api.mode === 'demo') $('demoBanner').hidden = false;
@@ -494,13 +512,14 @@ function leagueLine(id) {
   return `<div class="lgl">${lvlTag(x.done)}${pn >= 3 ? '<span class="buddy">Compañeros habituales</span>' : ''}${b ? `<span>${b}</span>` : ''}${x.done ? `<span>${x.done} quedada${x.done === 1 ? '' : 's'}${pn ? ` · ${pn} juntos` : ''}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
 }
 function cardHTML(p, cls = '') {
-  const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
+  const c = compat(p), ci = compatInfo(p, c), [, acc, acc2, deep] = tone(p), w = mainSport(p);
   return `<article class="card ${cls}" data-id="${esc(p.id)}" style="--acc:${acc};--acc2:${acc2};--deep:${deep};--fs:${w ? Math.round(Math.min(56, 400 / Math.max(w.length, 4))) : 0}px">
    ${w ? `<div class="bigw" aria-hidden="true">${esc(w)}</div>` : ''}
    <div class="photo"${pics(p).length > 1 ? ` data-n="${pics(p).length}" data-i="0"` : ''}>${pics(p).length > 1 ? pics(p).map((u, i) => `<img class="${i ? '' : 'on'}" alt="Foto ${i + 1} de ${esc(p.name)}" src="${esc(u)}" draggable="false">`).join('') + `<span class="dots">${pics(p).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : face(p)}<span class="stamp y">NEXO</span><span class="stamp n">PASO</span></div>
-   <span class="pill"><svg viewBox="0 0 34 22"><path d="M7 17 Q17 1 27 17"/><circle cx="7" cy="17.5" r="3.2" fill="currentColor" stroke="none"/><circle cx="27" cy="17.5" r="3.2" fill="currentColor" stroke="none"/></svg>${c.t}% compatible</span>
+   <span class="pill tier${ci.ti}" title="Compatibilidad: ${c.t} sobre 100">${meter(ci.bars)}${ci.label}</span>
    <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
+   ${ci.why.some(w => w.ok) ? `<div class="why">${ci.why.filter(w => w.ok).slice(0, 3).map(w => `<span>${esc(w.t)}</span>`).join(' ')}</div>` : ''}
    ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id)}${kudosLine(p.id)}
    <div class="tags">${sportsOrdered(p).map(sportTag).join('')}</div>
    <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
@@ -574,17 +593,12 @@ $('fApply').onclick = () => {
 function showMatch(p, mid) {
   const c = compat(p); S.matchShown = { p, mid }; setTheme(p);
   $('mTitle').textContent = `¡Nuevo nexo con ${p.name}!`;
-  avatar($('mMe'), S.me); avatar($('mOther'), p); $('mPct').textContent = c.t + '%';
-  const sp = Object.entries(p.sports || {}).map(([k, v]) => `${k.toLowerCase()} (${v})`).join(' y ');
-  const rows = [
-    ['Deportes en común', c.sc, c.com.length ? `${c.com.join(' y ')}. ${p.name} hace ${sp}.` : `Aún no compartís deporte, pero ${p.name} hace ${sp}. ¡Buena excusa para probar!`],
-    ['Nivel', c.nv, c.com.length ? c.com.map(x => `En ${x.toLowerCase()}: ${p.name} ${String(p.sports[x] || '—').toLowerCase()}, tú ${String(S.me.sports[x] || '—').toLowerCase()}`).join('. ') + '.' : 'Sin deportes en común no podemos comparar el nivel.'],
-    ['Horarios', c.hr, c.sh.length ? `Coincidís en: ${c.sh.join(', ').toLowerCase()}.` : `Sus horarios: ${(p.schedules || []).join(', ').toLowerCase() || 'sin indicar'}.`],
-    ['Cercanía', c.zn, c.km != null ? `Estáis a unos ${c.km} km.` : c.city ? `Los dos estáis en ${p.city}${c.zn === 10 ? ', en la misma zona' : ''}.` : `${p.name} está en ${p.city}.`]];
-  $('mBd').innerHTML = rows.map(([t, v, d], i) => `<div class="rowb${i ? '' : ' open'}"><button type="button" aria-expanded="${!i}">${t}<span>${Math.round(v)}/10 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="bar"><i style="width:0" data-w="${v * 10}"></i></div><p>${esc(d)}</p></div>`).join('');
-  show('sMatch'); setTimeout(() => $('mBd').querySelectorAll('i').forEach(i => i.style.width = i.dataset.w + '%'), 60);
+  avatar($('mMe'), S.me); avatar($('mOther'), p);
+  const ci = compatInfo(p, c);
+  $('mPct').innerHTML = `<span class="tierbig tier${ci.ti}">${meter(ci.bars)}<b>${ci.label}</b></span>`;
+  $('mBd').innerHTML = `<ul class="whyl">${ci.why.map(w => `<li class="${w.ok ? 'ok' : 'no'}"><span class="ck" aria-hidden="true">${w.ok ? '✓' : '–'}</span><span><small>${w.k}</small><b>${esc(w.t)}</b>${w.d ? `<em>${esc(w.d)}</em>` : ''}</span></li>`).join('')}</ul>`;
+  show('sMatch');
 }
-$('mBd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = b.parentElement; r.classList.toggle('open'); b.setAttribute('aria-expanded', r.classList.contains('open')); };
 $('mKeep').onclick = $('mClose').onclick = () => { renderDeck(); show('sDisc'); };
 $('mPlan').onclick = () => { const m = S.matches.find(x => x.id === S.matchShown.mid); if (m) { openChat(m); openPlan(); } };
 
@@ -1244,7 +1258,7 @@ addEventListener('keydown', e => { if ($('story').hidden) return; if (e.key === 
 // ---------- guía interactiva (primera vez) ----------
 const TOUR = [
   { t: '¡Te damos la bienvenida a Nexo! 👋', x: 'Te enseñamos lo básico en menos de un minuto. Puedes saltarla cuando quieras.', b: 'Empezar' },
-  { el: '#deck', t: 'Personas compatibles', x: 'Aquí salen perfiles que encajan contigo. El % es vuestra compatibilidad: deportes, nivel, horarios y zona.' },
+  { el: '#deck', t: 'Personas compatibles', x: 'Aquí salen perfiles que encajan contigo. La etiqueta y las rayas dicen cuánto encajáis, y debajo ves por qué: deporte, nivel, horario y cercanía.' },
   { el: '#dYes', t: '¿Te interesa? ✓', x: 'Pulsa aquí o desliza la tarjeta a la derecha. Si la otra persona también dice que sí, ¡hay nexo!' },
   { el: '#dNo', t: '¿No encaja? ✕', x: 'Pulsa aquí o desliza a la izquierda y pasas al siguiente perfil.' },
   { el: '#dSuper', t: 'Súper nexo ⚡', x: 'Para destacar: esa persona te verá antes que al resto. Tienes 1 al día gratis.' },
