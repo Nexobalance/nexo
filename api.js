@@ -156,6 +156,23 @@
       async leagueTable(city) { return ok(await sb.rpc('league_table', { p_city: city || null, p_month: null })); },
       async leagueStats(ids) { if (!ids.length) return {}; const d = ok(await sb.rpc('league_stats', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x])); },
       async partners(ids) { if (!ids.length) return {}; const r = await sb.rpc('partners', { p_ids: ids }); if (r.error) return {}; return Object.fromEntries(r.data.map(x => [x.id, x.n])); },
+      // quedadas privadas e invitaciones
+      async setPrivate(id, on) { ok(await sb.rpc('set_private', { p_q: id, p_private: on })); },
+      async qInvite(id) { return ok(await sb.rpc('quedada_invite', { p_q: id })); },
+      async inviteInfo(code) { return (ok(await sb.rpc('invite_info', { p_code: code })) || [])[0] || null; },
+      async guestJoin(code, name) { return ok(await sb.rpc('guest_join', { p_code: code, p_name: name })); },
+      async guestLeave(token) { ok(await sb.rpc('guest_leave', { p_token: token })); },
+      async joinByCode(code, token) { return ok(await sb.rpc('join_by_code', { p_code: code, p_token: token || null })); },
+      async qGuests(id) { return ok(await sb.rpc('q_guests', { p_q: id })) || []; },
+      async removeGuest(id) { ok(await sb.rpc('remove_guest', { p_id: id })); },
+      // eventos de la ciudad
+      async events(city) { return ok(await sb.rpc('list_events', { p_city: city || '' })) || []; },
+      async eventPeople(id) { return ok(await sb.rpc('event_people', { p_id: id })) || []; },
+      async setGoing(id, on) { ok(await sb.rpc('set_going', { p_id: id, p_go: on })); },
+      async proposeEvent(e) { return ok(await sb.rpc('propose_event', { p_title: e.title, p_sport: e.sport, p_city: e.city, p_place: e.place, p_at: e.at_utc, p_url: e.url || null, p_note: e.note || '' })); },
+      async adminEvents() { return ok(await sb.rpc('admin_events')) || []; },
+      async adminEventReview(id, okk) { ok(await sb.rpc('admin_event_review', { p_id: id, p_ok: okk })); },
+      async deleteEvent(id) { ok(await sb.rpc('delete_event', { p_id: id })); },
       async alerts() { return ok(await sb.from('quedada_alerts').select('*').order('created_at')); },
       async addAlert(a) { return ok(await sb.from('quedada_alerts').insert({ ...a, user_id: me.id }).select().single()); },
       async setAlert(id, patch) { ok(await sb.from('quedada_alerts').update(patch).eq('id', id)); },
@@ -279,6 +296,9 @@
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
+    const evSeed = () => { if (db.events) return; const d = n => { const x = new Date(Date.now() + n * 864e5); x.setHours(10, 0, 0, 0); return x.toISOString(); };
+      db.events = [{ id: 'ev1', title: 'Carrera popular del Retiro', sport: 'Running', city: 'Madrid', place: 'Parque del Retiro', at_utc: d(6), url: 'https://example.com', note: '5 y 10 km. Inscripción en la web oficial.', status: 'ok', by: 'lucia', going: ['lucia', 'diego'] },
+        { id: 'ev2', title: 'Torneo de pádel de Navidad', sport: 'Pádel', city: 'Madrid', place: 'Club Canal', at_utc: d(9), url: null, note: 'Parejas mixtas, todos los niveles.', status: 'ok', by: 'diego', going: ['marcos'] }]; };
     // fotos de ejemplo para los álbumes de los perfiles de demo
     const demoPic = (c1, c2, em, k) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><circle cx="${420 - k * 60}" cy="${200 + k * 30}" r="70" fill="#fff" opacity=".55"/><path d="M0 700 Q300 ${600 + k * 20} 600 700 V900 H0z" fill="#fff" opacity=".35"/><text x="300" y="560" font-size="220" text-anchor="middle">${em}</text></svg>`);
     if (!db.qphotos) {
@@ -452,6 +472,26 @@
       },
       async leagueStats(ids) { return Object.fromEntries(ids.map((id, i) => [id, { id, done: [12, 5, 0, 21, 3, 8, 1, 0][i % 8], flaky: [0, 1, 0, 2, 0, 0, 1, 0][i % 8], badges: i % 4 === 3 ? [{ month: '2026-11-01', place: 1 }] : [] }])); },
       async partners(ids) { const n = { lucia: 4, diego: 1, marcos: 3 }; return Object.fromEntries(ids.map(id => [id, n[id] || 0])); },
+      // quedadas privadas e invitaciones (demo)
+      async setPrivate(id, on) { const q = db.quedadas.find(x => x.id === id); q.private = on; save(); },
+      async qInvite(id) { const q = db.quedadas.find(x => x.id === id); if (!q.members.includes(meId())) err('no permitido'); q.code = q.code || uid() + uid(); save(); return q.code; },
+      async inviteInfo(code) { const q = db.quedadas.find(x => x.code === code); if (!q) return null; const h = db.profiles[q.host] || (q.host === meId() ? db.profiles[meId()] : null);
+        return { id: q.id, sport: q.sport, at_utc: q.at_utc, when_label: q.when_label, place: q.place, city: q.city, slots: q.slots, taken: q.members.length + (q.guests || []).length, host_name: h?.name || 'Alguien', host_photo: h?.photo_path || null, status: q.status || 'open', duration_min: q.duration_min || 60, note: q.note || '', people: [...q.members.map(u => db.profiles[u]?.name).filter(Boolean), ...(q.guests || []).map(g => g.name)] }; },
+      async guestJoin(code, name) { await wait(); const q = db.quedadas.find(x => x.code === code); if (!q) err('Este enlace no es válido'); if (!name.trim()) err('Escribe tu nombre'); if (q.members.length + (q.guests || []).length >= q.slots) err('La quedada está completa'); const tok = uid() + uid(); (q.guests = q.guests || []).push({ id: uid(), name: name.trim(), token: tok }); save(); return tok; },
+      async guestLeave(token) { db.quedadas.forEach(q => { q.guests = (q.guests || []).filter(g => g.token !== token); }); save(); },
+      async joinByCode(code, token) { const q = db.quedadas.find(x => x.code === code); if (!q) err('Este enlace no es válido'); if (q.members.includes(meId())) return q.id;
+        const had = (q.guests || []).some(g => g.token === token); if (had) q.guests = q.guests.filter(g => g.token !== token); else if (q.members.length + (q.guests || []).length >= q.slots) err('La quedada está completa'); q.members.push(meId()); save(); return q.id; },
+      async qGuests(id) { return (db.quedadas.find(x => x.id === id)?.guests || []).map(g => ({ id: g.id, name: g.name })); },
+      async removeGuest(id) { db.quedadas.forEach(q => { q.guests = (q.guests || []).filter(g => g.id !== id); }); save(); },
+      // eventos (demo)
+      async events(city) { evSeed(); return db.events.filter(e => (e.status === 'ok' && e.city.toLowerCase() === (city || '').trim().toLowerCase()) || (e.by === meId() && e.status === 'pending')).filter(e => new Date(e.at_utc) > Date.now() - 6 * 3600e3).sort((a, b) => a.at_utc.localeCompare(b.at_utc))
+        .map(e => ({ ...e, mine: e.by === meId(), going: e.going.length, i_go: e.going.includes(meId()), faces: e.going.filter(u => u !== meId()).slice(0, 4).map(u => ({ id: u, name: db.profiles[u]?.name, photo_path: db.profiles[u]?.photo_path })) })); },
+      async eventPeople(id) { const e = db.events.find(x => x.id === id); return e.going.filter(u => u !== meId() && db.profiles[u]).map(u => ({ id: u, ...db.profiles[u] })); },
+      async setGoing(id, on) { const e = db.events.find(x => x.id === id); e.going = e.going.filter(u => u !== meId()); if (on) e.going.push(meId()); save(); },
+      async proposeEvent(e) { await wait(); evSeed(); const r = { id: uid(), ...e, by: meId(), status: 'pending', going: [] }; db.events.push(r); save(); return r.id; },
+      async adminEvents() { return []; },
+      async adminEventReview() {},
+      async deleteEvent(id) { db.events = db.events.filter(e => e.id !== id); save(); },
       async alerts() { return (db.alerts || []).filter(a => a.user_id === meId()); },
       async addAlert(a) { db.alerts = db.alerts || []; if (db.alerts.filter(x => x.user_id === meId()).length >= 5) err('ALERTAS_LIMITE'); const r = { id: uid(), user_id: meId(), active: true, created_at: new Date().toISOString(), ...a }; db.alerts.push(r); save(); return r; },
       async setAlert(id, patch) { const x = (db.alerts || []).find(a => a.id === id); if (x) Object.assign(x, patch); save(); },

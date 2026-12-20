@@ -15,6 +15,13 @@ const GROUPS = [
   ['En equipo', ['Fútbol', 'Baloncesto', 'Voleibol', 'Rugby', 'Balonmano']],
   ['Contacto', ['Boxeo', 'Artes marciales']]];
 const SPORTS = GROUPS.flatMap(g => g[1]);
+// más deportes: solo se pueden elegir de esta lista (no texto libre)
+const EXTRA = ['Atletismo', 'Trail running', 'Marcha nórdica', 'Caminar', 'Duatlón', 'Orientación', 'Ciclismo de montaña', 'Spinning', 'BMX', 'Skate', 'Patinaje sobre hielo',
+  'Squash', 'Tenis de mesa', 'Frontón', 'Hockey', 'Hockey sobre hielo', 'Fútbol sala', 'Fútbol playa', 'Vóley playa', 'Waterpolo', 'Béisbol', 'Softball', 'Críquet', 'Fútbol americano', 'Ultimate frisbee', 'Disc golf',
+  'Remo', 'Piragüismo', 'Paddle surf', 'Kitesurf', 'Windsurf', 'Wakeboard', 'Buceo', 'Apnea', 'Natación en aguas abiertas',
+  'Alpinismo', 'Esquí de fondo', 'Esquí de travesía', 'Barranquismo', 'Espeleología', 'Parapente', 'Equitación', 'Tiro con arco', 'Esgrima',
+  'Judo', 'Kárate', 'Taekwondo', 'Kickboxing', 'Muay thai', 'Jiu-jitsu', 'Lucha', 'MMA', 'Halterofilia', 'Powerlifting', 'Hyrox',
+  'Zumba', 'Aeróbic', 'Gimnasia rítmica', 'Gimnasia artística', 'Ballet', 'Hip hop', 'Pole dance', 'Tai chi', 'Petanca', 'Bolos', 'Billar'];
 // cada familia de deportes tiene su color (fondo suave + color de acento)
 // [fondo, acento, acento 2 (degradado), tono oscuro]
 const TONES = [['#fbf0c4', '#ffd23f', '#ffa94d', '#c98a00'], ['#fde3d9', '#ff8f6b', '#ff6fa0', '#d9502c'], ['#ebe4fb', '#a68af0', '#7aa2f7', '#6a4fd0'], ['#dcf1e5', '#52c493', '#3fb6c9', '#1f8f63'],
@@ -202,37 +209,39 @@ const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 function renderBubbles() {
   const q = norm($('spSearch').value.trim()), extra = S.sel.filter(n => !SPORTS.includes(n));
   const btn = n => `<button type="button" class="sp${S.sel.includes(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${S.sel.includes(n)}">${esc(n)}</button>`;
-  const groups = [...(extra.length ? [['Añadidos por ti', extra]] : []), ...GROUPS]
+  const more = q ? EXTRA.filter(n => !extra.includes(n)) : [];
+  const groups = [...(extra.length ? [['Más deportes elegidos', extra]] : []), ...GROUPS, ...(more.length ? [['Más deportes', more]] : [])]
     .map(([t, list]) => [t, list.filter(n => !q || norm(n).includes(q))]).filter(([, l]) => l.length);
-  const add = `<button type="button" class="sp add" id="spAdd">+ ${q ? 'Añadir «' + esc($('spSearch').value.trim()) + '»' : 'Añadir otro deporte'}</button>`;
   $('sports').innerHTML = groups.map(([t, l]) => `<div class="grp"><b>${esc(t)}</b><div class="sps">${l.map(btn).join('')}</div></div>`).join('')
-    + (groups.length ? '' : '<p class="none">No lo tenemos en la lista, pero puedes añadirlo:</p>')
-    + `<div class="grp"><div class="sps">${add}</div></div>`;
+    + (groups.length ? '' : '<p class="none">No encontramos ese deporte. Prueba con otro nombre o mira la lista completa:</p>')
+    + `<div class="grp"><div class="sps"><button type="button" class="sp add" id="spAdd">+ Ver más deportes</button></div></div>`;
   const k = S.sel.length;
   $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno';
   $('spNext').disabled = !k;
   $('spBack').style.visibility = S.onboarding ? 'hidden' : 'visible';
 }
 $('spSearch').addEventListener('input', renderBubbles);
+function toggleSport(n) {
+  if (!S.sel.includes(n) && S.sel.length >= 12) { toast('Puedes elegir hasta 12 deportes'); return false; }
+  S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; return true;
+}
 $('sports').onclick = e => {
   const b = e.target.closest('.sp'); if (!b) return;
-  if (b.id === 'spAdd') { $('osName').value = $('spSearch').value.trim(); $('osErr').textContent = ''; openSheet('shSport'); setTimeout(() => $('osName').focus(), 300); return; }
-  const n = b.dataset.n; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n];
-  b.classList.toggle('on', S.sel.includes(n)); b.setAttribute('aria-pressed', S.sel.includes(n));
-  const k = S.sel.length; $('count').textContent = k ? `${k} deporte${k > 1 ? 's' : ''} elegido${k > 1 ? 's' : ''}` : 'Elige al menos uno'; $('spNext').disabled = !k;
+  if (b.id === 'spAdd') { $('osName').value = $('spSearch').value.trim(); renderMore(); openSheet('shSport'); return; }
+  if (!toggleSport(b.dataset.n)) return;
+  renderBubbles();
 };
-$('osForm').onsubmit = e => {
-  e.preventDefault();
-  let n = $('osName').value.trim().replace(/\s+/g, ' ');
-  if (n.length < 2) return $('osErr').textContent = 'Escribe el nombre del deporte.';
-  n = n[0].toUpperCase() + n.slice(1);
-  const known = [...SPORTS, ...S.sel].find(x => x.toLowerCase() === n.toLowerCase());
-  if (S.sel.filter(x => !SPORTS.includes(x)).length >= 5 && !known) return $('osErr').textContent = 'Puedes añadir hasta 5 deportes propios.';
-  n = known || n; if (!S.sel.includes(n)) S.sel = [...S.sel, n];
-  closeSheets(); $('spSearch').value = ''; renderBubbles(); toast(`${n} añadido`);
-};
+// lista completa de «más deportes», con buscador (solo se elige de la lista)
+function renderMore() {
+  const q = norm($('osName').value.trim()), l = EXTRA.filter(n => !q || norm(n).includes(q));
+  $('osList').innerHTML = l.length ? l.map(n => `<button type="button" class="sp${S.sel.includes(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${S.sel.includes(n)}">${esc(n)}</button>`).join('')
+    : '<p class="none">No lo tenemos todavía. Prueba con otro nombre.</p>';
+}
+$('osName').addEventListener('input', renderMore);
+$('osList').onclick = e => { const b = e.target.closest('.sp'); if (b && toggleSport(b.dataset.n)) renderMore(); };
+$('osDone').onclick = () => { closeSheets(); $('spSearch').value = ''; renderBubbles(); };
 $('spBack').onclick = () => show('sSet');
-$('spNext').onclick = () => openEdit();
+$('spNext').onclick = () => { openEdit(); if (!S.onboarding && S.me) setTimeout(() => $('edSports').scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); };
 
 // ---------- formulario de perfil ----------
 function openEdit() {
@@ -380,9 +389,9 @@ $('edForm').onsubmit = async e => {
     const extra = (S.me && 'photos' in S.me) || photos.length ? { photos } : {};
     S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
-    S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
+    const wasOnb = S.onboarding; S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
     if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); maybeTour(); loadQUnread(); }
-    loadDeck(); renderMe(); show(S.screen === 'sEdit' && !S.onboarding ? 'sDisc' : 'sDisc');
+    loadDeck(); renderMe(); show(wasOnb ? 'sDisc' : 'sMe');
   } catch (err) { $('edErr').textContent = errText(err); }
   finally { $('edSave').disabled = false; }
 };

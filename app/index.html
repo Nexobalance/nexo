@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221r">
+<link rel="stylesheet" href="../styles.css?v=20261221s">
 </head>
 <body>
 <div class="wrap">
@@ -359,12 +359,11 @@
    <button class="btn" id="fApply">Aplicar</button>
   </div>
 
-  <div class="sheet" id="shSport" role="dialog" aria-label="Añadir otro deporte">
-   <h4>Añadir otro deporte</h4>
-   <p>¿No está el tuyo? Escríbelo y aparecerá en tu perfil.</p>
-   <form id="osForm"><input id="osName" maxlength="30" autocomplete="off" placeholder="Ej.: Escalada en hielo" style="width:100%;min-height:48px;font:16px Manrope,sans-serif;border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;background:#fff;color:var(--dark)">
-   <div class="err" id="osErr" role="alert"></div>
-   <button class="btn" type="submit">Añadir</button></form>
+  <div class="sheet" id="shSport" role="dialog" aria-label="Más deportes">
+   <h4>Más deportes</h4>
+   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="osName" type="search" maxlength="30" autocomplete="off" placeholder="Buscar: judo, remo, squash…" aria-label="Buscar deporte"></label>
+   <div class="sps oslist" id="osList"></div>
+   <button class="btn" type="button" id="osDone">Listo</button>
   </div>
 
   <div class="sheet" id="shPlan" role="dialog" aria-label="Proponer plan">
@@ -559,10 +558,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221r"></script>
+<script src="../config.js?v=20261221s"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221r"></script>
-<script src="../app.js?v=20261221r"></script>
+<script src="../api.js?v=20261221s"></script>
+<script src="../app.js?v=20261221s"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {
