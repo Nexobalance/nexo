@@ -37,7 +37,9 @@
       async setAvailable(until) { return ok(await sb.from('profiles').update({ available_until: until }).eq('id', me.id).select().single()); },
       async saveProfile(p) {
         const row = { ...p, id: me.id, updated_at: new Date().toISOString() };
-        return ok(await sb.from('profiles').upsert(row).select().single());
+        let r = await sb.from('profiles').upsert(row).select().single();
+        if (r.error && /main_sport/.test(r.error.message || '') && 'main_sport' in row) { delete row.main_sport; r = await sb.from('profiles').upsert(row).select().single(); }   // por si aún no está la columna
+        return ok(r);
       },
       async uploadPhoto(blob) {
         const path = `${me.id}/${Date.now()}.jpg`;

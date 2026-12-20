@@ -970,6 +970,8 @@ end $cron$;
 --  EXTRAS: "Hoy quiero entrenar" y responder citando un mensaje
 -- =============================================================
 alter table public.profiles add column if not exists available_until timestamptz;
+-- deporte principal que elige cada uno (da color a su tarjeta y sale el primero)
+alter table public.profiles add column if not exists main_sport text check (main_sport is null or char_length(main_sport) <= 40);
 alter table public.messages add column if not exists reply_to uuid references public.messages(id) on delete set null;
 -- recrear Descubrir para que incluya la columna nueva
 create or replace function public.discover()

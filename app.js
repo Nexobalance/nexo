@@ -29,7 +29,9 @@ const TONES = [['#fbf0c4', '#ffd23f', '#ffa94d', '#c98a00'], ['#fde3d9', '#ff8f6
 const TONE0 = ['#f6efd9', '#ffd23f', '#ffa94d', '#b8862a'];
 const toneOf = k => { const i = GROUPS.findIndex(g => g[1].includes(k)); return i < 0 ? TONE0 : TONES[i]; };
 const sportTag = ([k, v]) => { const t = toneOf(k); return `<span class="tag sp-t" style="--t1:${t[1]};--t2:${t[2]}">${esc(k)} · ${esc(v)}</span>`; };
-const mainSport = p => Object.keys(p?.sports || {})[0] || '';
+// deporte principal: el que elige cada persona (si no, el primero de su lista)
+const mainSport = p => { const k = Object.keys(p?.sports || {}); return p?.main_sport && k.includes(p.main_sport) ? p.main_sport : k[0] || ''; };
+const sportsOrdered = p => { const m = mainSport(p); return Object.entries(p?.sports || {}).sort((a, b) => (b[0] === m) - (a[0] === m)); };
 function tone(p) { return toneOf(mainSport(p)); }
 function setTheme(p) { let [bg, acc] = tone(p); const ph = $('phone'); if (document.documentElement.dataset.theme === 'dark') bg = '#1d2234'; ph.style.setProperty('--bg', bg); ph.style.setProperty('--acc', acc); document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
@@ -254,7 +256,11 @@ function openEdit() {
   $('edName').value = p.name || um.first_name || ''; $('edAge').value = p.age || (um.birthdate ? ageFrom(um.birthdate) : '') || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; acReset(!!p.city); $('edBio').value = p.bio || '';
   chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
   const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
-  $('edSports').innerHTML = sports.map((s, i) => `<div class="field"><span>${esc(s)} · tu nivel</span><div class="chips splv" id="edSp${i}" data-s="${esc(s)}"></div></div>`).join('');
+  S.edMain = sports.includes(p.main_sport) ? p.main_sport : (sports.includes(mainSport(p)) ? mainSport(p) : sports[0]);
+  $('edSports').innerHTML = (sports.length > 1 ? '<p class="mainhint">Toca ⭐ en el deporte que quieras como principal: da color a tu tarjeta y sale el primero.</p>' : '')
+    + sports.map((s, i) => `<div class="field"><span class="sphd">${esc(s)} · tu nivel${sports.length > 1 ? `<button type="button" class="mainst${s === S.edMain ? ' on' : ''}" data-main="${esc(s)}" aria-pressed="${s === S.edMain}">${s === S.edMain ? '⭐ Principal' : '☆ Principal'}</button>` : ''}</span><div class="chips splv" id="edSp${i}" data-s="${esc(s)}"></div></div>`).join('');
+  $('edSports').onclick = e => { const b = e.target.closest('[data-main]'); if (!b) return; e.preventDefault(); S.edMain = b.dataset.main;
+    $('edSports').querySelectorAll('[data-main]').forEach(x => { const on = x.dataset.main === S.edMain; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = (on ? '⭐' : '☆') + ' Principal'; }); };
   sports.forEach((s, i) => { const v = (p.sports?.[s] || '').toLowerCase(), k = SPLV.findIndex(x => x.toLowerCase() === v); chips('edSp' + i, SPLV, k >= 0 ? [k] : []); });
   S.draftPhoto = null; showPick(p.photo_path ? api.photoUrl(p.photo_path) : '');
   S.draftMore = (p.photos || []).map(path => ({ path, url: api.photoUrl(path) })); renderThumbs(); renderLoc();
@@ -390,7 +396,7 @@ $('edForm').onsubmit = async e => {
     const oldMore = S.me?.photos || [], photos = [];
     for (const x of S.draftMore || []) photos.push(x.path || await api.uploadPhoto(x.blob));
     const extra = (S.me && 'photos' in S.me) || photos.length ? { photos } : {};
-    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
+    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, ...(S.edMain && sports[S.edMain] ? { main_sport: S.edMain } : {}), gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
     const wasOnb = S.onboarding; S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
     if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); loadQUnread(); if (!pendingInvite()) maybeTour(); }
@@ -475,7 +481,7 @@ function cardHTML(p, cls = '') {
    <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
    ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id)}${kudosLine(p.id)}
-   <div class="tags">${Object.entries(p.sports || {}).map(sportTag).join('')}</div>
+   <div class="tags">${sportsOrdered(p).map(sportTag).join('')}</div>
    <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</article>`;
 }
@@ -1309,7 +1315,7 @@ function renderMe() {
   $('meYear').style.display = new Date().getMonth() === 11 ? '' : 'none'; // «Tu año» solo en diciembre
   const p = S.me; if (!p) return;
   avatar($('meAv'), p); $('meName').innerHTML = `${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
-  $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
+  $('meTags').innerHTML = sportsOrdered(p).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
   renderToday(); renderAch(); renderVerify(); renderPlusBtn(); loadAlbums($('meAlb'), S.user.id, true);
   api.myLeague().then(x => {
