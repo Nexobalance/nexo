@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261220n">
+<link rel="stylesheet" href="../styles.css?v=20261220o">
 </head>
 <body>
 <div class="wrap">
@@ -210,6 +210,7 @@
    <div class="scroll-y" id="qScroll">
     <div class="qhead" id="qHead"></div>
     <div class="qmem" id="qMem"></div>
+    <div class="qph" id="qPh"></div>
     <div class="wxq" id="qWx"></div>
     <div id="qAct"></div>
     <h5 class="qct" id="qChatT" hidden>Chat del grupo</h5>
@@ -256,6 +257,7 @@
      <div class="loc" id="meLoc"></div>
      <div class="tags" id="meTags"></div>
      <p class="bio" id="meBio"></p>
+     <div class="albbox" id="meAlb"></div>
     </div>
     <div class="menu">
      <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
@@ -286,6 +288,14 @@
    <button data-t="sMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</button>
   </nav>
 
+  <div class="story" id="story" hidden role="dialog" aria-label="Álbum de fotos">
+   <div class="sbars" id="stBars"></div>
+   <div class="shead"><div class="swho"><b id="stWho"></b><small id="stMeta"></small></div><button type="button" class="sbtn" id="stMenu" aria-label="Opciones"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><button type="button" class="sbtn" id="stX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <img id="stImg" alt="">
+   <button type="button" class="snav prev" id="stPrev" aria-label="Foto anterior"></button><button type="button" class="snav next" id="stNext" aria-label="Foto siguiente"></button>
+   <div class="sopts" id="stOpts" hidden></div>
+  </div>
+  <input type="file" id="albFile" accept="image/*" hidden>
   <div class="shade" id="shade"></div>
   <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
    <div class="tspot" id="tSpot"></div>
@@ -422,10 +432,18 @@
    <div class="two"><button class="btn ghost" id="vfShot">📷 Hacer selfie</button><button class="btn" id="vfSend" disabled>Enviar</button></div>
   </div>
 
+  <div class="sheet" id="shAlb" role="dialog" aria-label="Añadir foto al álbum">
+   <h4>Añadir foto 📸</h4>
+   <p>Elige la quedada. Solo puedes subir fotos de quedadas a las que hayas ido de verdad.</p>
+   <div id="albList"></div>
+  </div>
+
   <div class="sheet" id="shAdmin" role="dialog" aria-label="Panel de verificación">
    <h4>Panel de verificación</h4>
    <p>Compara el selfie con la foto de perfil y comprueba que hace el gesto pedido.</p>
    <div id="admList"></div>
+   <h4 class="admh">Fotos denunciadas</h4>
+   <div id="admPh"></div>
   </div>
 
   <div class="sheet" id="shKudos" role="dialog" aria-label="Valorar">
@@ -444,6 +462,7 @@
     <li><span>🔁</span><b>Quedadas semanales</b><small>Crea el plan una vez y se repite solo</small></li>
     <li><span>📅</span><b>Hasta 10 quedadas abiertas</b><small>Gratis: 3</small></li>
     <li><span>🟢</span><b>Hoy quiero entrenar</b><small>Sal la primera en Descubrir con el 🟢</small></li>
+    <li><span>📸</span><b>30 fotos por deporte</b><small>En tus álbumes. Gratis: 10</small></li>
     <li><span>⭐</span><b>Marca Plus en tu perfil</b><small>Para que se note</small></li>
    </ul>
    <div class="plans" id="plPlans" role="radiogroup" aria-label="Elige tu plan">
@@ -483,10 +502,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261220n"></script>
+<script src="../config.js?v=20261220o"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261220n"></script>
-<script src="../app.js?v=20261220n"></script>
+<script src="../api.js?v=20261220o"></script>
+<script src="../app.js?v=20261220o"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

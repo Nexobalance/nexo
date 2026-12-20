@@ -174,6 +174,22 @@
         return list;
       },
       async adminReview(user, okk) { const path = ok(await sb.rpc('admin_review', { p_user: user, p_ok: okk })); if (path) await sb.storage.from('verify').remove([path]); },
+      // ---- álbumes por deporte ----
+      async myAttended() { return ok(await sb.rpc('my_attended')) || []; },
+      async qPhotos(user) { return ok(await sb.rpc('qphotos_of', { p_user: user, p_q: null })) || []; },
+      async qPhotosOfQ(qid) { return ok(await sb.rpc('qphotos_of', { p_user: null, p_q: qid })) || []; },
+      async addQPhoto(qid, blob) {
+        const path = `${me.id}/qp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (up.error) throw new Error('No se ha podido subir la foto: ' + up.error.message);
+        const r = await sb.rpc('add_qphoto', { p_q: qid, p_path: path });
+        if (r.error) { await sb.storage.from('photos').remove([path]); ok(r); }
+        return r.data;
+      },
+      async delQPhoto(id) { const path = ok(await sb.rpc('del_qphoto', { p_id: id })); if (path) await sb.storage.from('photos').remove([path]); },
+      async reportQPhoto(id, reason) { ok(await sb.rpc('report_qphoto', { p_id: id, p_reason: reason || '' })); },
+      async adminQReports() { return ok(await sb.rpc('admin_qreports')) || []; },
+      async adminQReportDone(id, remove) { ok(await sb.rpc('admin_qreport_done', { p_id: id, p_remove: !!remove })); },
       // ---- valoraciones ----
       async giveKudos(to, ref, tags) { ok(await sb.rpc('give_kudos', { p_to: to, p_ref: ref, p_tags: tags })); },
       async kudosStats(ids) { if (!ids.length) return {}; try { const d = ok(await sb.rpc('kudos_stats', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x.tags])); } catch (e) { return {}; } },
@@ -248,6 +264,18 @@
     const withRx = m => ({ ...m, reactions: db.reactions.filter(r => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) });
     const meId = () => db.user?.id;
     const err = m => { const e = new Error(m); throw e; };
+    // fotos de ejemplo para los álbumes de los perfiles de demo
+    const demoPic = (c1, c2, em, k) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><circle cx="${420 - k * 60}" cy="${200 + k * 30}" r="70" fill="#fff" opacity=".55"/><path d="M0 700 Q300 ${600 + k * 20} 600 700 V900 H0z" fill="#fff" opacity=".35"/><text x="300" y="560" font-size="220" text-anchor="middle">${em}</text></svg>`);
+    if (!db.qphotos) {
+      const ago = d => new Date(Date.now() - d * 864e5).toISOString();
+      db.qphotos = [
+        ['lucia', 'Pádel', 'Club Canal', 3, '#ffe28a', '#ffa94d', '🎾'], ['lucia', 'Pádel', 'Club Canal', 10, '#ffd6a0', '#ff8f6b', '🏆'], ['lucia', 'Pádel', 'Pádel Indoor Chamberí', 17, '#fff1b8', '#ffc24d', '🎾'],
+        ['lucia', 'Running', 'Parque del Retiro', 5, '#ffc2b0', '#ff6fa0', '🏃‍♀️'], ['lucia', 'Running', 'Madrid Río', 12, '#ffd0c0', '#ef7287', '🌅'],
+        ['diego', 'Pádel', 'Club Canal', 4, '#ffe28a', '#ffa94d', '🎾'], ['diego', 'Escalada', 'Sputnik Las Rozas', 8, '#d7f0b0', '#52c493', '🧗']]
+        .map(([u, sp, pl, d, c1, c2, em], k) => ({ id: 'f-demo' + k, quedada_id: 'demo-past-' + k, user_id: u, sport: sp, place: pl, at_utc: ago(d), created_at: ago(d), path: demoPic(c1, c2, em, k % 3) }));
+    }
+    const qphD = fn => (db.qphotos || []).filter(fn).map(f => { const q = db.quedadas.find(x => x.id === f.quedada_id) || {}; const me = meId();
+      return { ...f, name: db.profiles[f.user_id]?.name || 'Tú', place: q.place || f.place, at_utc: q.at_utc || f.at_utc, mine: f.user_id === me, can_remove: f.user_id === me || (q.members || []).includes(me) }; });
     const qrFinishD = q => { if (q.status === 'open' && q.members.length >= 2 && q.members.every(m => (q.checked || []).includes(m))) { q.status = 'done'; q.absent = []; pts(10, 'quedada', q.id); } };
     const isPlusD = () => { const u = db.profiles[meId()]?.plus_until; return !!(u && new Date(u) > Date.now()); };
     // perfiles de ejemplo que «te han dado like» y a los que aún no has contestado
@@ -441,6 +469,27 @@
       async requestVerification(blob, gesture) { await wait(400); const sf = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); db.verif = { status: 'pending', gesture, selfie: sf }; save(); },
       async adminPending() { await wait(); const me = db.profiles[meId()]; return db.verif?.status === 'pending' ? [{ user_id: meId(), name: me.name, age: me.age, city: me.city, photo_path: me.photo_path, gesture: db.verif.gesture, selfie: db.verif.selfie }] : []; },
       async adminReview(user, okk) { db.verif = { status: okk ? 'approved' : 'rejected' }; if (db.profiles[user]) db.profiles[user].verified = okk; save(); },
+      // ---- álbumes por deporte (demo) ----
+      async myAttended() {
+        await wait(); const me = meId();
+        return db.quedadas.filter(q => q.members.includes(me) && ((q.checked || []).includes(me) || (q.status === 'done' && !(q.absent || []).includes(me))))
+          .map(q => ({ id: q.id, sport: q.sport, place: q.place, at_utc: q.at_utc, photos: (db.qphotos || []).filter(f => f.quedada_id === q.id && f.user_id === me).length }));
+      },
+      async qPhotos(user) { await wait(); return qphD(f => f.user_id === user); },
+      async qPhotosOfQ(qid) { await wait(); return qphD(f => f.quedada_id === qid); },
+      async addQPhoto(qid, blob) {
+        await wait(); const q = db.quedadas.find(x => x.id === qid), me = meId(); db.qphotos = db.qphotos || [];
+        if (!q || !q.members.includes(me) || !((q.checked || []).includes(me) || q.status === 'done')) err('Solo puedes subir fotos de quedadas a las que hayas ido');
+        const lim = (db.profiles[me]?.plus_until && new Date(db.profiles[me].plus_until) > Date.now()) ? 30 : 10;
+        if (db.qphotos.filter(f => f.user_id === me && f.sport === q.sport).length >= lim) err('LIMITE_FOTOS');
+        if (db.qphotos.filter(f => f.user_id === me && f.quedada_id === qid).length >= 5) err('Máximo 5 fotos por quedada');
+        const path = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        const id = 'f-' + uid(); db.qphotos.unshift({ id, quedada_id: qid, user_id: me, sport: q.sport, path, created_at: new Date().toISOString() }); save(); return id;
+      },
+      async delQPhoto(id) { await wait(); db.qphotos = (db.qphotos || []).filter(f => f.id !== id); save(); },
+      async reportQPhoto(id, reason) { await wait(); db.qrep = [...(db.qrep || []), { id, reason }]; save(); },
+      async adminQReports() { await wait(); return (db.qrep || []).map(r => { const f = (db.qphotos || []).find(x => x.id === r.id); return f && { id: f.id, path: f.path, sport: f.sport, name: db.profiles[f.user_id]?.name || 'Tú', reports: 1, reason: r.reason }; }).filter(Boolean); },
+      async adminQReportDone(id, remove) { await wait(); db.qrep = (db.qrep || []).filter(r => r.id !== id); if (remove) db.qphotos = (db.qphotos || []).filter(f => f.id !== id); save(); },
       async giveKudos(to, ref, tags) { db.kudosGiven = db.kudosGiven || []; if (db.kudosGiven.some(k => k.ref === ref && k.to_user === to)) err('Ya has valorado a esta persona por esta quedada'); db.kudosGiven.push({ to_user: to, ref }); save(); },
       async kudosStats(ids) { const T = [{ puntual: 4, rollo: 6, repetiria: 3 }, { nivel: 5, motiva: 2 }, {}, { explica: 3, puntual: 2 }]; return Object.fromEntries(ids.map((id, i) => [id, T[i % 4]])); },
       async kudosGiven() { return db.kudosGiven || []; },

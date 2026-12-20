@@ -739,3 +739,55 @@ textarea.in{resize:none;min-height:84px}
 .tskip{font-weight:700;font-size:14px;padding:10px 12px;opacity:.6}
 .tnext{font-weight:800;font-size:14px;padding:11px 18px;border-radius:14px;background:var(--grad);color:#fff}
 [data-theme=dark] .tcard{background:#232a40;color:#eceaf6}
+/* álbumes por deporte (tipo destacadas) */
+.albbox{width:100%;flex:none}
+.albs{display:flex;gap:14px;overflow-x:auto;padding:12px 4px 6px;scrollbar-width:none;justify-content:center}
+.albs::-webkit-scrollbar{display:none}
+.alb{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:70px}
+.alb .ring{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--t1,#a898c4),var(--t2,#7f9cc0));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.alb .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg,#fff);background:#eee}
+.alb:active .ring{transform:scale(.92)}
+.alb small{font-size:11.5px;font-weight:700;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alb.add .ring{background:none;border:2px dashed rgba(23,24,28,.25)}
+.alb.add .plus{font-size:28px;font-weight:600;opacity:.55}
+.albhint{font-size:12.5px;opacity:.6;text-align:center;margin:2px 16px 0}
+#vCard .card{overflow-y:auto}
+#vCard .albs{justify-content:center}
+/* fotos en la quedada */
+.qphg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.qphg button{aspect-ratio:1;border-radius:14px;overflow:hidden;background:#eee}
+.qphg img{width:100%;height:100%;object-fit:cover;display:block}
+.qphg .qphadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.6);border:2px dashed rgba(23,24,28,.2)}
+.qphadd span{font-size:26px;line-height:1;opacity:.6}.qphadd small{font-size:12px;font-weight:700;opacity:.7}
+/* elegir quedada para la foto */
+.albq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.albq .dt{width:12px;height:12px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--t1),var(--t2))}
+.albq b{display:block;font-size:14.5px}.albq small{font-size:12.5px;opacity:.65}
+.albq .go{margin-left:auto;font-size:20px}
+/* visor tipo historias */
+.story{position:absolute;inset:0;z-index:55;background:#0d0f17;display:flex;flex-direction:column;animation:stin .25s ease}
+@keyframes stin{from{opacity:0;transform:scale(.97)}}
+.story img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sbars{position:relative;z-index:2;display:flex;gap:4px;padding:12px 12px 0}
+.sbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.sbars i b{display:block;height:100%;width:0;background:#fff}
+.sbars i.seen b{width:100%}
+.sbars i.on b{animation:stbar 5s linear forwards}
+.story.paused .sbars i.on b{animation-play-state:paused}
+@keyframes stbar{to{width:100%}}
+.shead{position:relative;z-index:2;display:flex;align-items:center;gap:6px;padding:12px 10px 12px 16px;color:#fff;background:linear-gradient(rgba(0,0,0,.35),transparent)}
+.swho{flex:1;min-width:0}.swho b{display:block;font-size:15px}.swho small{font-size:12.5px;opacity:.8}
+.sbtn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff}
+.sbtn svg{width:22px;height:22px}
+.snav{position:absolute;top:80px;bottom:0;z-index:1;width:35%}
+.snav.prev{left:0}.snav.next{right:0;width:65%}
+.sopts{position:absolute;z-index:3;left:12px;right:12px;bottom:16px;padding:8px;border-radius:20px;background:#fff;display:grid;gap:4px;animation:tin .25s ease}
+.sopts button{padding:14px;border-radius:14px;font-weight:700;font-size:15px;color:#17181c;text-align:center}
+.sopts button:hover{background:#f3f1ea}
+.sopts .danger{color:#b23a1c}
+.admh{margin-top:22px}
+.admph img{width:100%;max-height:260px;object-fit:cover;border-radius:12px;display:block}
+[data-theme=dark] .albq{background:#262c42;border-color:#363d58}
+[data-theme=dark] .alb.add .ring,[data-theme=dark] .qphg .qphadd{border-color:rgba(255,255,255,.25);background:none}
+[data-theme=dark] .sopts{background:#232a40}[data-theme=dark] .sopts button{color:#eceaf6}
+.story[hidden],.sopts[hidden],.tour[hidden]{display:none!important}
