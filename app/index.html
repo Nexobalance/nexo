@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221b">
+<link rel="stylesheet" href="../styles.css?v=20261221c">
 </head>
 <body>
 <div class="wrap">
@@ -236,23 +236,25 @@
   <section class="screen tabs" id="sLiga" hidden>
    <div class="logo">NEXO</div>
    <div class="scroll-y">
-    <h3>LA LIGA</h3>
-    <p class="sub" id="lgSub"></p>
+    <div class="lghead">
+     <small class="lgeye">Liga mensual</small>
+     <h3 id="lgCity">La liga</h3>
+     <div class="lgclock"><span id="lgSub"></span><i><b id="lgBar"></b></i></div>
+    </div>
     <div class="lgme" id="lgMe"></div>
-    <div class="lgbadges" id="lgBadges"></div>
-    <h5 class="lgh">Clasificación del mes</h5>
+    <div class="lgpod" id="lgPod"></div>
     <ol class="lgtab" id="lgTab"></ol>
+    <div class="lgbadges" id="lgBadges"></div>
     <details class="lgrules">
-     <summary>¿Cómo se puntúa?</summary>
+     <summary><span>¿Cómo se puntúa?</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
      <ul>
-      <li><b>+10</b> por cada quedada hecha (las dos personas confirman, o nadie lo niega en 48 h)</li>
-      <li><b>+5</b> la primera vez que quedas con alguien</li>
-      <li><b>+5</b> si mantienes la racha (quedaste también la semana anterior)</li>
-      <li><b>−15</b> por cancelar o desapuntarte con menos de 24 h</li>
-      <li><b>−20</b> si no te presentas</li>
-      <li>Máximo 7 quedadas puntuables por semana, y 2 con la misma persona</li>
-      <li>Cada mes empieza de cero. El podio de cada ciudad gana una insignia 🥇🥈🥉 para su perfil. <b>Solo insignias: no hay premios.</b></li>
+      <li><em class="up">+10</em><span>Por cada quedada hecha (las dos personas confirman, o nadie lo niega en 48 h)</span></li>
+      <li><em class="up">+5</em><span>La primera vez que quedas con alguien</span></li>
+      <li><em class="up">+5</em><span>Si mantienes la racha (quedaste también la semana anterior)</span></li>
+      <li><em class="dn">−15</em><span>Por cancelar o desapuntarte con menos de 24 h</span></li>
+      <li><em class="dn">−20</em><span>Si no te presentas</span></li>
      </ul>
+     <p>Máximo 7 quedadas puntuables por semana, y 2 con la misma persona. Cada mes empieza de cero y el podio de cada ciudad gana una insignia para su perfil. <b>Solo insignias: no hay premios.</b></p>
     </details>
    </div>
   </section>
@@ -533,10 +535,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221b"></script>
+<script src="../config.js?v=20261221c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221b"></script>
-<script src="../app.js?v=20261221b"></script>
+<script src="../api.js?v=20261221c"></script>
+<script src="../app.js?v=20261221c"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

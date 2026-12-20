@@ -1419,20 +1419,36 @@ function onQEvent(kind, x) {
 
 // ---------- liga ----------
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const LG_IC = {
+  pos: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  streak: '<svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>',
+  rel: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  done: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>'
+};
 async function loadLiga() {
-  $('lgMe').innerHTML = '<div class="spin"></div>'; $('lgTab').innerHTML = ''; $('lgBadges').innerHTML = '';
+  $('lgMe').innerHTML = '<div class="spin"></div>'; $('lgTab').innerHTML = ''; $('lgPod').innerHTML = ''; $('lgBadges').innerHTML = '';
   let me = null, tab = [];
   try { me = await api.myLeague(); tab = await api.leagueTable(me?.city || S.me?.city); }
   catch (e) { $('lgMe').innerHTML = `<p class="qinfo no">No se ha podido cargar la liga: ${esc(errText(e))}</p>`; return; }
-  const d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 1) - d, days = Math.ceil(left / 864e5);
-  $('lgSub').textContent = `${me.city} · ${MONTHS[d.getMonth()][0].toUpperCase() + MONTHS[d.getMonth()].slice(1)} · ¡Queda${days === 1 ? '' : 'n'} ${days} día${days === 1 ? '' : 's'}!`;
-  const r = reliab(me);
-  $('lgMe').innerHTML = `<div class="lgpts"><b>${me.month}</b><small>Puntos este mes</small></div>
-    <div class="lgst"><span><b>${me.pos ? me.pos + 'º' : '—'}</b><small>Puesto</small></span><span><b>${me.streak ? '🔥 ' + me.streak : '0'}</b><small>Semanas seguidas</small></span><span><b>${r === null ? '—' : r + '%'}</b><small>Fiable</small></span><span><b>${me.done}</b><small>Quedadas</small></span></div>`;
-  $('lgBadges').innerHTML = (me.badges || []).length ? '<h5 class="lgh">Tus insignias</h5><div class="bdg">' + me.badges.map(b => { const m = new Date(b.month + 'T12:00'); return `<span>${MEDAL[b.place]}<small>${MONTHS[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}</small></span>`; }).join('') + '</div>' : '';
-  $('lgTab').innerHTML = tab.length ? tab.map(x => `<li class="${x.user_id === S.user.id ? 'me' : ''}"><span class="lp">${x.pos <= 3 ? MEDAL[x.pos] : x.pos}</span><span class="av" data-u="${esc(x.user_id)}"></span><b>${esc(x.name)}${x.user_id === S.user.id ? ' (tú)' : ''}</b><span class="lpts">${x.pts}</span></li>`).join('')
-    : '<li class="lgempty">Aún nadie ha puntuado este mes en tu ciudad. ¡Haz una quedada y ponte primero!</li>';
-  $('lgTab').querySelectorAll('.av[data-u]').forEach(a => { const x = tab.find(t => t.user_id === a.dataset.u); avatar(a, { name: x.name, photo_path: x.photo_path }); });
+  const d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 1), start = new Date(d.getFullYear(), d.getMonth(), 1);
+  const days = Math.ceil((end - d) / 864e5), mes = MONTHS[d.getMonth()];
+  $('lgCity').textContent = `Liga de ${me.city || S.me?.city || 'tu ciudad'}`;
+  $('lgSub').innerHTML = `${mes[0].toUpperCase() + mes.slice(1)} · <b>${days === 1 ? 'último día' : `quedan ${days} días`}</b>`;
+  $('lgBar').style.width = Math.round((d - start) / (end - start) * 100) + '%';
+  const r = reliab(me), mine = tab.find(x => x.user_id === S.user.id), pos = me.pos || mine?.pos || null;
+  const above = pos > 1 ? tab.find(x => x.pos === pos - 1) : null;
+  const goal = !tab.length ? 'Haz tu primera quedada del mes y ponte primero' : !pos ? `Suma ${Math.max(10, (tab[Math.min(2, tab.length - 1)].pts || 0) + 1 - (me.month || 0))} puntos para entrar en el podio` : pos === 1 ? 'Vas primero. ¡Defiende el puesto!' : above ? `Te ${above.pts - me.month + 1 === 1 ? 'falta 1 punto' : `faltan ${above.pts - me.month + 1} puntos`} para adelantar a ${esc(above.name)}` : '';
+  $('lgMe').innerHTML = `<div class="lgtop"><div><small>Tus puntos</small><b>${me.month}</b></div><div class="lgrank"><b>${pos ? pos + 'º' : '—'}</b><small>puesto</small></div></div>
+    ${goal ? `<p class="lggoal">${goal}</p>` : ''}
+    <div class="lgst"><span>${LG_IC.streak}<b>${me.streak || 0}</b><small>${me.streak === 1 ? 'semana seguida' : 'semanas seguidas'}</small></span><span>${LG_IC.rel}<b>${r === null ? '—' : r + '%'}</b><small>fiable</small></span><span>${LG_IC.done}<b>${me.done}</b><small>${me.done === 1 ? 'quedada' : 'quedadas'}</small></span></div>`;
+  // podio (2º · 1º · 3º)
+  const top = [2, 1, 3].map(n => tab.find(x => x.pos === n)).filter(Boolean);
+  $('lgPod').innerHTML = top.length ? `<h5 class="lgh">Podio del mes</h5><div class="pod">${top.map(x => `<div class="pd p${x.pos}${x.user_id === S.user.id ? ' me' : ''}"><span class="av" data-u="${esc(x.user_id)}"></span><i>${x.pos}</i><b>${esc(x.user_id === S.user.id ? 'Tú' : x.name)}</b><small>${x.pts} pts</small><div class="step"></div></div>`).join('')}</div>` : '';
+  const rest = tab.filter(x => x.pos > 3), maxp = Math.max(1, ...tab.map(x => x.pts));
+  $('lgTab').innerHTML = rest.length ? '<h5 class="lgh">Clasificación</h5>' + rest.map(x => `<li class="${x.user_id === S.user.id ? 'me' : ''}"><span class="lp">${x.pos}</span><span class="av" data-u="${esc(x.user_id)}"></span><div class="ln"><b>${esc(x.name)}${x.user_id === S.user.id ? ' <em>tú</em>' : ''}</b><i><u style="width:${Math.max(4, Math.round(x.pts / maxp * 100))}%"></u></i></div><span class="lpts">${x.pts}<small>pts</small></span></li>`).join('')
+    : !tab.length ? '<li class="lgempty">Aún nadie ha puntuado este mes en tu ciudad. ¡Haz una quedada y ponte primero!</li>' : '';
+  document.querySelectorAll('#sLiga .av[data-u]').forEach(a => { const x = tab.find(t => t.user_id === a.dataset.u); avatar(a, x.user_id === S.user.id ? S.me : { name: x.name, photo_path: x.photo_path }); });
+  $('lgBadges').innerHTML = (me.badges || []).length ? '<h5 class="lgh">Tus insignias</h5><div class="bdg">' + me.badges.map(b => { const m = new Date(b.month + 'T12:00'); return `<span class="m${b.place}"><i>${b.place}º</i><small>${MONTHS[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}</small></span>`; }).join('') + '</div>' : '';
 }
 
 // ---------- marca de verificado ----------
