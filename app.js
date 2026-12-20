@@ -1623,11 +1623,11 @@ $('qnPin').onclick = async () => {
   const c = S.qnPos ? [S.qnPos.lat, S.qnPos.lon] : (await cityCenter(S.me?.city)) || [40.4168, -3.7038];
   if (!S.qnmap) {
     S.qnmap = baseMap($('qnMap'), c, 14);
-    S.qnmap.on('click', ev => setQnPos(ev.latlng.lat, ev.latlng.lng));
+    S.qnmap.on('click', ev => pickQnPos(ev.latlng.lat, ev.latlng.lng));
     if (navigator.geolocation) {
       const here = L.control({ position: 'topright' });
       here.onAdd = () => { const b = L.DomUtil.create('button', 'herebtn'); b.type = 'button'; b.textContent = '📍 Estoy aquí'; L.DomEvent.disableClickPropagation(b);
-        b.onclick = () => navigator.geolocation.getCurrentPosition(g => { setQnPos(g.coords.latitude, g.coords.longitude); S.qnmap.setView([g.coords.latitude, g.coords.longitude], 16); }, () => toast('No hemos podido saber dónde estás. Toca el mapa para marcarlo.'), { timeout: 8000 }); return b; };
+        b.onclick = () => navigator.geolocation.getCurrentPosition(g => { pickQnPos(g.coords.latitude, g.coords.longitude); S.qnmap.setView([g.coords.latitude, g.coords.longitude], 16); }, () => toast('No hemos podido saber dónde estás. Toca el mapa para marcarlo.'), { timeout: 8000 }); return b; };
       here.addTo(S.qnmap);
     }
   } else S.qnmap.setView(c, 14);
@@ -1668,6 +1668,32 @@ function setQnPos(lat, lon) {
   S.qnPos = { lat, lon };
   if (S.qnMarker) S.qnMarker.setLatLng([lat, lon]); else S.qnMarker = L.marker([lat, lon], { icon: L.divIcon({ className: 'qpin me', html: '<span><b>Aquí</b></span>', iconSize: null }) }).addTo(S.qnmap);
   $('qnPinTxt').textContent = '✓ Punto marcado. Puedes tocar otro sitio para cambiarlo.';
+}
+// al marcar un punto en el mapa, se escribe solo el nombre del sitio en «Dónde» (OpenStreetMap)
+let revN = 0;
+async function pickQnPos(lat, lon) {
+  setQnPos(lat, lon); hideSug();
+  const n = ++revN, box = $('qnPlace'), before = box.value, ph = box.dataset.ph || (box.dataset.ph = box.placeholder);
+  box.value = ''; box.placeholder = 'Buscando la dirección…';
+  const name = await placeName(lat, lon);
+  if (n !== revN) return;
+  box.placeholder = ph;
+  box.value = name || before;
+  if (!name) toast('No hemos encontrado el nombre de ese sitio. Escríbelo tú.');
+}
+async function placeName(lat, lon) {
+  try {
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=es&lat=${lat}&lon=${lon}`)).json();
+    const a = j.address || {}, street = [a.road || a.pedestrian || a.footway || a.path, a.house_number].filter(Boolean).join(' ');
+    const main = j.name || street || a.park || a.leisure, zone = a.neighbourhood || a.suburb || a.quarter || a.city_district || a.village || a.town;
+    if (main) return [main, zone && zone !== main ? zone : ''].filter(Boolean).join(', ').slice(0, 80);
+  } catch (e) {}
+  try {
+    const f = (await (await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`)).json()).features?.[0]?.properties || {};
+    const main = f.name || [f.street, f.housenumber].filter(Boolean).join(' '), zone = f.district || f.locality;
+    if (main) return [main, zone && zone !== main ? zone : ''].filter(Boolean).join(', ').slice(0, 80);
+  } catch (e) {}
+  return '';
 }
 // si no se marca el punto, se intenta encontrar la dirección automáticamente (OpenStreetMap)
 async function findPlace(place, city) {
