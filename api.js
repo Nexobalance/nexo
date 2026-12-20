@@ -156,6 +156,10 @@
       async leagueTable(city) { return ok(await sb.rpc('league_table', { p_city: city || null, p_month: null })); },
       async leagueStats(ids) { if (!ids.length) return {}; const d = ok(await sb.rpc('league_stats', { p_ids: ids })); return Object.fromEntries(d.map(x => [x.id, x])); },
       async partners(ids) { if (!ids.length) return {}; const r = await sb.rpc('partners', { p_ids: ids }); if (r.error) return {}; return Object.fromEntries(r.data.map(x => [x.id, x.n])); },
+      async alerts() { return ok(await sb.from('quedada_alerts').select('*').order('created_at')); },
+      async addAlert(a) { return ok(await sb.from('quedada_alerts').insert({ ...a, user_id: me.id }).select().single()); },
+      async setAlert(id, patch) { ok(await sb.from('quedada_alerts').update(patch).eq('id', id)); },
+      async delAlert(id) { ok(await sb.from('quedada_alerts').delete().eq('id', id)); },
       async makeFlash(id) { ok(await sb.rpc('make_flash', { p_q: id })); },
       // ---- quedadas de grupo ----
       async quedadas() { return ok(await sb.rpc('list_quedadas')); },
@@ -448,6 +452,10 @@
       },
       async leagueStats(ids) { return Object.fromEntries(ids.map((id, i) => [id, { id, done: [12, 5, 0, 21, 3, 8, 1, 0][i % 8], flaky: [0, 1, 0, 2, 0, 0, 1, 0][i % 8], badges: i % 4 === 3 ? [{ month: '2026-11-01', place: 1 }] : [] }])); },
       async partners(ids) { const n = { lucia: 4, diego: 1, marcos: 3 }; return Object.fromEntries(ids.map(id => [id, n[id] || 0])); },
+      async alerts() { return (db.alerts || []).filter(a => a.user_id === meId()); },
+      async addAlert(a) { db.alerts = db.alerts || []; if (db.alerts.filter(x => x.user_id === meId()).length >= 5) err('ALERTAS_LIMITE'); const r = { id: uid(), user_id: meId(), active: true, created_at: new Date().toISOString(), ...a }; db.alerts.push(r); save(); return r; },
+      async setAlert(id, patch) { const x = (db.alerts || []).find(a => a.id === id); if (x) Object.assign(x, patch); save(); },
+      async delAlert(id) { db.alerts = (db.alerts || []).filter(a => a.id !== id); save(); },
       async makeFlash(id) { const q = db.quedadas.find(x => x.id === id), t = new Date(q.at_utc) - Date.now(); if (t < 0 || t > 3 * 3600e3) err('RELAMPAGO_HORA'); if (db.quedadas.some(x => x.flash && x.host === meId() && Date.now() - new Date(x.created_at || 0) < 20 * 3600e3)) err('RELAMPAGO_LIMITE'); q.flash = true; q.created_at = q.created_at || new Date().toISOString(); save(); },
       // ---- quedadas (demo) ----
       async quedadas() {

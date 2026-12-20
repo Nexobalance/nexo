@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221o">
+<link rel="stylesheet" href="../styles.css?v=20261221p">
 </head>
 <body>
 <div class="wrap">
@@ -211,7 +211,7 @@
 
   <!-- QUEDADAS -->
   <section class="screen tabs" id="sQd" hidden>
-   <div class="top"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><div class="logo">NEXO</div><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+   <div class="top topw"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><div class="logo">NEXO</div><span class="topr"><button class="ic glass" id="qdAlerts" aria-label="Alertas de quedadas"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="aldot" id="alDot" hidden></i></button><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
    <p class="sub">Planes abiertos: apúntate o crea el tuyo</p>
    <div class="chips qfil" id="qdFil"></div>
    <div class="scroll-y" id="qdScroll"><div class="list" id="qdList"></div></div>
@@ -489,6 +489,20 @@
    <button class="btn" id="kdSend">Enviar valoración</button>
   </div>
 
+  <div class="sheet" id="shAlerts" role="dialog" aria-labelledby="alT">
+   <h4 id="alT">Alertas de quedadas</h4>
+   <p class="sub" id="alSub"></p>
+   <div class="allist" id="alList"></div>
+   <button type="button" class="btn ghost" id="alNew">+ Nueva alerta</button>
+   <form id="alForm" hidden novalidate>
+    <label class="l">Deportes <em class="opt">(sin elegir = cualquiera)</em></label><div class="chips" id="alSports"></div>
+    <label class="l">Días <em class="opt">(sin elegir = cualquiera)</em></label><div class="chips days" id="alDays"></div>
+    <label class="l">Horario</label><div class="chips" id="alTime"></div>
+    <label class="sw"><span>Solo quedadas relámpago<small class="swsub">Las que empiezan en menos de 3 horas.</small></span><input type="checkbox" id="alFlash"></label>
+    <div class="err" id="alErr" role="alert"></div>
+    <div class="two"><button type="button" class="btn ghost" id="alCancel">Cancelar</button><button type="submit" class="btn" id="alSave">Guardar alerta</button></div>
+   </form>
+  </div>
   <div class="sheet" id="shPush" role="dialog" aria-labelledby="psT">
    <div class="psic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
    <h4 id="psT">No te pierdas nada</h4>
@@ -545,10 +559,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221o"></script>
+<script src="../config.js?v=20261221p"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221o"></script>
-<script src="../app.js?v=20261221o"></script>
+<script src="../api.js?v=20261221p"></script>
+<script src="../app.js?v=20261221p"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

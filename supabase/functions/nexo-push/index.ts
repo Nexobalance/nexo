@@ -109,6 +109,34 @@ async function flashNotes(qid: string): Promise<Note[]> {
     tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }));
 }
 
+// alertas a medida: deporte, días, franja horaria y «solo relámpago»
+async function alertNotes(qid: string, isFlash: boolean): Promise<Note[]> {
+  const { data: q } = await sb.from('quedadas').select('*').eq('id', qid).maybeSingle();
+  if (!q || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
+  const { data: al } = await sb.from('quedada_alerts').select('*').eq('active', true).ilike('city', q.city.trim()).limit(2000);
+  if (!al?.length) return [];
+  const { data: host } = await sb.from('profiles').select('name').eq('id', q.host).maybeSingle();
+  const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', qid);
+  const { data: bl } = await sb.from('blocks').select('blocker, blocked').or(`blocker.eq.${q.host},blocked.eq.${q.host}`);
+  const skip = new Set<string>([q.host, ...(mem || []).map(x => x.user_id), ...(bl || []).flatMap(b => [b.blocker, b.blocked])]);
+  const at = new Date(q.at_utc), tz = 'Europe/Madrid';
+  const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(at.toLocaleDateString('en-US', { weekday: 'short', timeZone: tz })) + 1;
+  const h = +at.toLocaleTimeString('en-GB', { hour: '2-digit', hour12: false, timeZone: tz }).slice(0, 2);
+  const fits = (a: any) => !skip.has(a.user_id) && (!a.only_flash || isFlash)
+    && (!a.sports?.length || a.sports.includes(q.sport)) && (!a.days?.length || a.days.includes(wd)) && h >= a.from_h && h < a.to_h;
+  const users = [...new Set(al.filter(fits).map(a => a.user_id as string))].slice(0, 200);
+  const cuando = at.toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: tz });
+  return users.map(u => ({ user: u, title: `${isFlash ? '⚡' : '🔔'} ${q.sport} · ${cuando}`,
+    body: cut(`${host?.name || 'Alguien'} ${isFlash ? 'busca gente ya' : 'ha creado una quedada'} en ${q.place}. Encaja con tu alerta.`),
+    tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }));
+}
+// una sola notificación por persona y quedada (aunque encaje por varios motivos)
+async function onceEach(qid: string, notes: Note[]) {
+  let sent = 0; const done = new Set<string>();
+  for (const n of notes) { if (done.has(n.user)) continue; done.add(n.user); if (await once('qn:' + n.user, qid)) sent += await deliver(n); }
+  return sent;
+}
+
 // recordatorios 2 horas antes (los llama el reloj automático cada 10 minutos)
 async function reminders(): Promise<Array<{ kind: string; id: string; notes: Note[] }>> {
   const now = new Date(), soon = new Date(now.getTime() + 2 * 3600e3), out: Array<{ kind: string; id: string; notes: Note[] }> = [];
@@ -168,7 +196,13 @@ Deno.serve(async req => {
     if (table === 'flash') {
       if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
       if (!(await once('flash', id))) return json({ sent: 0, reason: 'ya avisado' });
-      for (const n of await flashNotes(id)) sent += await deliver(n);
+      sent = await onceEach(id, [...await flashNotes(id), ...await alertNotes(id, true)]);
+      return json({ sent });
+    }
+    if (table === 'quedadas') {
+      if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
+      if (!(await once('qnew', id))) return json({ sent: 0, reason: 'ya avisado' });
+      sent = await onceEach(id, await alertNotes(id, false));
       return json({ sent });
     }
     if (table === 'quedada_members') {

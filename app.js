@@ -94,6 +94,7 @@ const errText = e => {
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
   if (/schema cache|PGRST20[25]/i.test(m)) return 'Esta función aún no está activada en el servidor. Hay que actualizar la base de datos (schema.sql).';
   if (/RELAMPAGO_HORA/.test(m)) return 'Una quedada relámpago tiene que empezar en las próximas 3 horas.';
+  if (/ALERTAS_LIMITE/.test(m)) return 'Puedes tener hasta 5 alertas. Borra alguna para crear otra.';
   if (/RELAMPAGO_LIMITE/.test(m)) return 'Solo puedes lanzar una quedada relámpago al día.';
   if (e && e.photo) return 'No se ha podido subir la foto. Prueba con otra o guarda el perfil sin foto y añádela después. (' + m.replace(/^No se ha podido subir la foto: /, '') + ')';
   return m;
@@ -1545,6 +1546,60 @@ $('qForm').onsubmit = async e => {
 };
 $('qText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('qForm').requestSubmit(); } });
 $('qBack').onclick = () => { if (S.q) markQSeen(S.q.id); S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} show('sQd'); loadQd(); };
+// ---------- alertas de quedadas ----------
+const AL_DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const AL_TIME = [['Cualquier hora', 0, 24], ['Mañanas', 6, 14], ['Tardes', 14, 20], ['Noches', 20, 24]];
+S.alerts = [];
+function alDesc(a) {
+  const sp = a.sports?.length ? a.sports.join(', ') : 'Cualquier deporte';
+  const d = a.days?.length ? (a.days.length === 5 && [1, 2, 3, 4, 5].every(x => a.days.includes(x)) ? 'Entre semana' : a.days.length === 2 && a.days.includes(6) && a.days.includes(7) ? 'Fines de semana' : [...a.days].sort().map(x => AL_DAYS[x - 1]).join(' ')) : 'Todos los días';
+  const t = AL_TIME.find(x => x[1] === a.from_h && x[2] === a.to_h)?.[0] || `${a.from_h}:00–${a.to_h}:00`;
+  return { sp, sub: [d, t, a.only_flash ? '⚡ Solo relámpago' : ''].filter(Boolean).join(' · ') };
+}
+function paintAlerts() {
+  $('alDot').hidden = !S.alerts.some(a => a.active);
+  $('alSub').innerHTML = `Te avisamos al móvil cuando alguien cree en <b>${esc(S.me?.city || 'tu ciudad')}</b> una quedada que encaje.`;
+  $('alList').innerHTML = S.alerts.length ? S.alerts.map(a => { const d = alDesc(a); return `<div class="alrow${a.active ? '' : ' off'}" data-id="${esc(a.id)}"><div><b>${esc(d.sp)}</b><small>${esc(d.sub)}</small></div><label class="tg" aria-label="Activar alerta"><input type="checkbox" data-t="on"${a.active ? ' checked' : ''}><i></i></label><button type="button" class="alx" data-t="del" aria-label="Borrar alerta">✕</button></div>`; }).join('')
+    : $('alForm').hidden ? '<p class="qinfo">Aún no tienes alertas. Crea una y elige deporte, días y horario.</p>' : '';
+  $('alNew').hidden = S.alerts.length >= 5 || !$('alForm').hidden;
+}
+async function openAlerts() {
+  $('alForm').hidden = true; $('alErr').textContent = '';
+  try { S.alerts = await api.alerts(); } catch (e) { S.alerts = []; }
+  paintAlerts(); openSheet('shAlerts');
+}
+$('qdAlerts').onclick = openAlerts;
+$('alNew').onclick = () => {
+  const mine = Object.keys(S.me?.sports || {}), list = mine.length ? [...mine, ...SPORTS.filter(x => !mine.includes(x))].slice(0, Math.max(mine.length, 8)) : SPORTS.slice(0, 12);
+  S.alSports = list; chips('alSports', list, [], true); chips('alDays', AL_DAYS, [], true); chips('alTime', AL_TIME.map(x => x[0]), [0]);
+  $('alFlash').checked = false; $('alErr').textContent = ''; $('alForm').hidden = false; paintAlerts();
+  $('alForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+$('alCancel').onclick = () => { $('alForm').hidden = true; paintAlerts(); };
+$('alForm').onsubmit = async e => {
+  e.preventDefault(); $('alErr').textContent = '';
+  if (!S.me?.city) return $('alErr').textContent = 'Pon tu ciudad en el perfil para crear alertas.';
+  const t = AL_TIME[picked('alTime')[0] ?? 0];
+  const a = { sports: picked('alSports').map(i => S.alSports[i]), days: picked('alDays').map(i => i + 1), from_h: t[1], to_h: t[2], only_flash: $('alFlash').checked, city: S.me.city };
+  $('alSave').disabled = true;
+  try {
+    S.alerts.push(await api.addAlert(a)); $('alForm').hidden = true; paintAlerts();
+    if (!S.pushOn && api.mode !== 'demo') { toast('Alerta guardada. Activa los avisos para recibirla en el móvil'); pushOn().then(refreshPush); }
+    else toast('🔔 Alerta guardada. Te avisaremos cuando encaje una quedada');
+  } catch (err) { $('alErr').textContent = errText(err); }
+  finally { $('alSave').disabled = false; }
+};
+$('alList').onclick = async e => {
+  const row = e.target.closest('.alrow'), t = e.target.closest('[data-t]'); if (!row || !t) return;
+  const a = S.alerts.find(x => x.id === row.dataset.id); if (!a) return;
+  try {
+    if (t.dataset.t === 'del') { await api.delAlert(a.id); S.alerts = S.alerts.filter(x => x !== a); toast('Alerta borrada'); }
+    else { a.active = t.checked; await api.setAlert(a.id, { active: a.active }); }
+  } catch (err) { toast(errText(err)); }
+  paintAlerts();
+};
+async function loadAlertDot() { try { S.alerts = await api.alerts(); $('alDot').hidden = !S.alerts.some(a => a.active); } catch (e) {} }
+
 // ---------- mensajes sin leer en los chats de quedadas ----------
 S.qun = [];
 const qSeen = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('nexo-qseen') || '{}'); } catch (e) {} if (!o._base) { o._base = new Date().toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(o)); } return o; };
@@ -2119,7 +2174,7 @@ $('scanHelpOk').onclick = closeSheets;
 $('tabbar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (S.screen === 'sQ' && S.q) markQSeen(S.q.id);
-  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') { loadQd().then(loadQUnread); } if (t === 'sLiga') loadLiga();
+  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') { loadQd().then(loadQUnread); loadAlertDot(); } if (t === 'sLiga') loadLiga();
   show(t);
 };
 
