@@ -841,7 +841,7 @@ html,body{height:100%;overflow:hidden}
 #sLiga .lgme{margin:18px 0 0;padding:20px 18px 16px;border-radius:26px;text-align:left;color:#fff;background:radial-gradient(120% 90% at 100% 0%,rgba(168,152,196,.55),transparent 60%),linear-gradient(150deg,#232845,#3d4272 60%,#5d6b94);box-shadow:0 22px 44px -22px rgba(35,40,69,.8)}
 .lgtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .lgtop small{display:block;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
-.lgtop>div:first-child b{display:block;font:800 64px/1 Manrope,sans-serif;letter-spacing:-.04em;margin-top:4px;background:linear-gradient(#fff6d6,#f0b94a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lgtop>div:first-child b{display:block;font:800 64px/1 Manrope,sans-serif;letter-spacing:-.04em;margin-top:4px;color:#fff}
 .lgrank{width:78px;height:78px;border-radius:50%;display:grid;place-content:center;text-align:center;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
 .lgrank b{font-size:26px;font-weight:800;line-height:1}
 .lgrank small{font-size:9.5px;letter-spacing:.14em;margin-top:3px}
@@ -860,7 +860,7 @@ html,body{height:100%;overflow:hidden}
 .pd b{margin-top:6px;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd small{font-size:12px;font-weight:700;opacity:.65}
 .pd .step{width:100%;margin-top:8px;border-radius:16px 16px 6px 6px;background:linear-gradient(180deg,var(--mc2),transparent);opacity:.9}
-.pd.p1{--mc:#e8b64c;--mc2:rgba(232,182,76,.38)}.pd.p1 .step{height:78px}
+.pd.p1{--mc:#8b88bd;--mc2:rgba(139,136,189,.38)}.pd.p1 .step{height:78px}
 .pd.p2{--mc:#9aa3b5;--mc2:rgba(154,163,181,.34)}.pd.p2 .step{height:54px}
 .pd.p3{--mc:#c58a5a;--mc2:rgba(197,138,90,.32)}.pd.p3 .step{height:38px}
 .pd.me b{color:#6a5fb0}
@@ -885,7 +885,7 @@ html,body{height:100%;overflow:hidden}
 #sLiga .bdg{gap:12px}
 #sLiga .bdg span{width:64px;padding:0;background:none;border:0;gap:6px;font-size:inherit}
 #sLiga .bdg i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 16px Manrope,sans-serif;font-style:normal;color:#fff;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),transparent 45%),var(--mc);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 8px 16px -8px rgba(0,0,0,.4)}
-#sLiga .bdg .m1{--mc:#e8b64c}#sLiga .bdg .m2{--mc:#9aa3b5}#sLiga .bdg .m3{--mc:#c58a5a}
+#sLiga .bdg .m1{--mc:#8b88bd}#sLiga .bdg .m2{--mc:#9aa3b5}#sLiga .bdg .m3{--mc:#c58a5a}
 #sLiga .bdg small{font-size:11px;opacity:.7;text-transform:capitalize}
 #sLiga .lgrules{margin:24px 0 12px;padding:0;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 #sLiga .lgrules summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;font-size:14.5px}
