@@ -144,11 +144,15 @@ async function afterLogin() {
 }
 
 // ---------- entrar / registro ----------
+function ageFrom(iso) {
+  const b = new Date(iso + 'T12:00:00'), n = new Date(); if (isNaN(b)) return NaN;
+  return n.getFullYear() - b.getFullYear() - (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) ? 1 : 0);
+}
 let mode = 'in';
 function setMode(m) {
   mode = m; $('tabIn').classList.toggle('on', m === 'in'); $('tabUp').classList.toggle('on', m === 'up');
-  $('aTermsRow').hidden = m === 'in'; $('aBtn').textContent = m === 'in' ? 'Entrar' : 'Crear cuenta';
-  $('aPass').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('aErr').textContent = '';
+  $('aTermsRow').hidden = $('aUpRow').hidden = $('aPass2Row').hidden = m === 'in'; $('aForgot').hidden = m === 'up'; $('aBtn').textContent = m === 'in' ? 'Entrar' : 'Crear cuenta';
+  $('aPass').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('aPass').placeholder = m === 'in' ? 'Tu contraseña' : 'Mínimo 6 caracteres'; $('aErr').textContent = '';
 }
 $('tabIn').onclick = () => setMode('in'); $('tabUp').onclick = () => setMode('up');
 $('authForm').onsubmit = async e => {
@@ -156,14 +160,26 @@ $('authForm').onsubmit = async e => {
   const email = $('aEmail').value.trim(), pass = $('aPass').value;
   if (!/^\S+@\S+\.\S+$/.test(email)) return $('aErr').textContent = 'Escribe un email válido.';
   if (pass.length < 6) return $('aErr').textContent = 'La contraseña debe tener al menos 6 caracteres.';
-  if (mode === 'up' && !$('aTerms').checked) return $('aErr').textContent = 'Tienes que confirmar que tienes 18 años o más y aceptar las condiciones.';
+  let meta = {};
+  if (mode === 'up') {
+    const name = $('aName').value.trim(), last = $('aLast').value.trim(), birth = $('aBirth').value;
+    if (!name) return $('aErr').textContent = 'Escribe tu nombre.';
+    if (!last) return $('aErr').textContent = 'Escribe tus apellidos.';
+    if (!birth) return $('aErr').textContent = 'Pon tu fecha de nacimiento.';
+    const age = ageFrom(birth);
+    if (!(age >= 0 && age < 120)) return $('aErr').textContent = 'Revisa tu fecha de nacimiento.';
+    if (age < 18) return $('aErr').textContent = 'Nexo es solo para mayores de 18 años.';
+    if (pass !== $('aPass2').value) return $('aErr').textContent = 'Las contraseñas no coinciden.';
+    if (!$('aTerms').checked) return $('aErr').textContent = 'Tienes que aceptar las condiciones y la política de privacidad.';
+    meta = { first_name: name, last_name: last, birthdate: birth };
+  }
   $('aBtn').disabled = true;
   try {
     if (mode === 'up') {
-      const r = await api.signUp(email, pass);
+      const r = await api.signUp(email, pass, meta);
       if (r.needsConfirm) { $('aErr').textContent = ''; toast('Te hemos enviado un email para confirmar tu cuenta.'); setMode('in'); $('aErr').textContent = 'Revisa tu email y pulsa el enlace de confirmación. Después, entra aquí.'; return; }
     } else await api.signIn(email, pass);
-    S.user = await api.getUser(); $('aPass').value = ''; await afterLogin();
+    S.user = await api.getUser(); $('aPass').value = $('aPass2').value = ''; await afterLogin();
   } catch (err) { $('aErr').textContent = errText(err); }
   finally { $('aBtn').disabled = false; }
 };
@@ -220,7 +236,8 @@ $('spNext').onclick = () => openEdit();
 function openEdit() {
   const p = S.me || {};
   $('edTitle').textContent = S.me ? 'Editar perfil' : 'Tu perfil';
-  $('edName').value = p.name || ''; $('edAge').value = p.age || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; $('edBio').value = p.bio || '';
+  const um = S.user?.user_metadata || {};   // lo que pusiste al crear la cuenta
+  $('edName').value = p.name || um.first_name || ''; $('edAge').value = p.age || (um.birthdate ? ageFrom(um.birthdate) : '') || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; $('edBio').value = p.bio || '';
   chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
   const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
   $('edSports').innerHTML = sports.map((s, i) => `<label class="field"><span>${esc(s)} · tu nivel o estilo</span><input class="in" id="edSp${i}" data-s="${esc(s)}" maxlength="30" placeholder="${esc(HINT[s] || '')}" value="${esc(p.sports?.[s] || '')}"></label>`).join('');
@@ -1058,7 +1075,11 @@ function renderQPh() {
 async function openAddPhoto() {
   $('albList').innerHTML = '<div class="spin"></div>'; openSheet('shAlb');
   let l = []; try { l = await api.myAttended(); } catch (e) { $('albList').innerHTML = `<p class="qinfo no">${esc(errText(e))}</p>`; return; }
-  $('albList').innerHTML = l.length ? l.map(q => { const t = toneOf(q.sport); return `<button type="button" class="albq" data-q="${esc(q.id)}" style="--t1:${t[1]};--t2:${t[2]}"><span class="dt"></span><span><b>${esc(q.sport)} · ${esc(q.place)}</b><small>${new Date(q.at_utc).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}${q.photos ? ` · ${q.photos} foto${q.photos > 1 ? 's' : ''}` : ''}</small></span><span class="go">📸</span></button>`; }).join('')
+  // mismo deporte, sitio y día = una sola fila (la foto acaba en el mismo álbum)
+  const byKey = new Map();
+  for (const q of l) { const d = new Date(q.at_utc), k = [q.sport.toLowerCase(), (q.place || '').trim().toLowerCase(), d.toDateString()].join('|'); const g = byKey.get(k); if (g) g.photos += q.photos || 0; else byKey.set(k, { ...q, photos: q.photos || 0 }); }
+  l = [...byKey.values()];
+  $('albList').innerHTML = l.length ? l.map(q => { const t = toneOf(q.sport); return `<button type="button" class="albq" data-q="${esc(q.id)}" style="--t1:${t[1]};--t2:${t[2]}"><span class="dt"></span><span><b>${esc(q.sport)} · ${esc(q.place)}</b><small>${new Date(q.at_utc).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${new Date(q.at_utc).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${q.photos ? ` · ${q.photos} foto${q.photos > 1 ? 's' : ''}` : ''}</small></span><span class="go">📸</span></button>`; }).join('')
     : '<p class="qinfo">Aún no has ido a ninguna quedada. Cuando vayas a una (y escanees el QR al llegar), podrás subir aquí tus fotos.</p>';
   $('albList').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { closeSheets(); pickAlbFile(b.dataset.q); } };
 }
@@ -1257,7 +1278,12 @@ $('meBlocks').onclick = openBlocks;
 $('meOut').onclick = async () => { await pushOff(true); await api.signOut(); S.user = null; S.me = null; stopLive(); show('sAuth'); };
 $('meDel').onclick = async () => {
   if (!await confirmBox('¿Borrar tu cuenta?', 'Se borrarán tu perfil, tus fotos, tus nexos y tus mensajes. No se puede deshacer.', 'Borrar para siempre')) return;
-  try { await pushOff(true); await api.deleteAccount(); S.user = null; S.me = null; stopLive(); toast('Cuenta borrada'); show('sAuth'); } catch (e) { toast(errText(e)); }
+  await pushOff(true);
+  try { await api.deleteAccount(); }
+  catch (e) { if (!api.stillHere || await api.stillHere()) { toast(errText(e)); return; } try { await api.signOut(); } catch (e2) {} }
+  S.user = null; S.me = null; stopLive();
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  show('sAuth'); toast('Tu cuenta se ha borrado correctamente');
 };
 
 // ---------- quedadas de grupo ----------
@@ -1300,7 +1326,8 @@ function qOver(q) {
 function qdVisible() {
   const seen = new Set();
   const fl = q => q.flash && q.status === 'open' && new Date(q.at_utc) > Date.now() ? 0 : 1;
-  return S.qd.filter(q => !qOver(q)).filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)))
+  const ended = q => Date.now() > new Date(q.at_utc).getTime() + (q.duration_min || 60) * 60e3;
+  return S.qd.filter(q => !qOver(q) && (S.qf === 2 || !ended(q))).filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)))
     .filter(q => S.qf === 2 || !q.series_id || q.status !== 'open' || (!seen.has(q.series_id) && seen.add(q.series_id))).sort((a, b) => fl(a) - fl(b));
 }
 $('qdList').onclick = e => { const b = e.target.closest('.qc'); if (b) openQ(b.dataset.id); };
@@ -1415,8 +1442,18 @@ async function qLeave() {
 async function qCancel() {
   const soon = new Date(S.q.at_utc) - Date.now() < 864e5 && S.q.members > 1;
   if (!await confirmBox('¿Cancelar la quedada?', soon ? 'Faltan menos de 24 horas y hay gente apuntada: cancelar ahora resta 15 puntos.' : 'Se avisará en el chat del grupo. No pierdes puntos.', 'Cancelar quedada')) return;
-  try { const late = await api.cancelQuedada(S.q.id); toast(late ? 'Quedada cancelada · −15 en la liga' : 'Quedada cancelada'); await refreshQ(); }
-  catch (e) { toast(errText(e)); }
+  if (S.qCanceling) return; S.qCanceling = true;
+  const id = S.q.id; let late = false;
+  try { late = await api.cancelQuedada(id); }
+  catch (e) {
+    // si ya estaba cancelada (doble toque), no es un error: comprobamos cómo ha quedado
+    let q, ok = false; try { S.qd = await api.quedadas(); q = S.qd.find(x => x.id === id); ok = !q || q.status === 'cancelled'; } catch (e2) {}
+    if (!ok) { S.qCanceling = false; toast(errText(e)); return; }
+  }
+  S.qCanceling = false;
+  toast(late ? 'Quedada cancelada correctamente · −15 en la liga' : 'Quedada cancelada correctamente');
+  S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  show('sQd'); loadQd();
 }
 function qDoneOpen() {
   const others = S.qmem.filter(m => m.user_id !== S.q.host);

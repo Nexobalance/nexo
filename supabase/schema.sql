@@ -215,7 +215,11 @@ create or replace function public.delete_my_account()
 returns void
 language plpgsql security definer set search_path = public, auth, storage as $$
 begin
-  delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text;
+  -- las fotos se borran antes desde la app; si Supabase no deja borrarlas desde aquí, la cuenta se borra igual
+  begin
+    delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text;
+  exception when others then null;
+  end;
   delete from auth.users where id = auth.uid();
 end $$;
 

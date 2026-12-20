@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221k">
+<link rel="stylesheet" href="../styles.css?v=20261221n">
 </head>
 <body>
 <div class="wrap">
@@ -61,9 +61,17 @@
      <button id="tabUp" role="tab">Crear cuenta</button>
     </div>
     <form id="authForm" novalidate>
+     <div class="upf" id="aUpRow" hidden>
+      <div class="two">
+       <label class="field"><span>Nombre</span><input class="in" id="aName" maxlength="40" autocomplete="given-name" placeholder="Marta"></label>
+       <label class="field"><span>Apellidos</span><input class="in" id="aLast" maxlength="60" autocomplete="family-name" placeholder="García"></label>
+      </div>
+      <label class="field"><span>Fecha de nacimiento</span><input class="in" id="aBirth" type="date" autocomplete="bday"></label>
+     </div>
      <label class="field"><span>Email</span><input class="in" id="aEmail" type="email" autocomplete="email" required placeholder="tu@email.com"></label>
      <label class="field"><span>Contraseña</span><input class="in" id="aPass" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo 6 caracteres"></label>
-     <label class="check" id="aTermsRow" hidden><input type="checkbox" id="aTerms"><span>Tengo 18 años o más y acepto las <a href="../legal.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
+     <label class="field" id="aPass2Row" hidden><span>Repite la contraseña</span><input class="in" id="aPass2" type="password" autocomplete="new-password" minlength="6" placeholder="Escríbela otra vez"></label>
+     <label class="check" id="aTermsRow" hidden><input type="checkbox" id="aTerms"><span>Acepto las <a href="../legal.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
      <div class="err" id="aErr" role="alert"></div>
      <button class="btn" id="aBtn" type="submit">Entrar</button>
     </form>
@@ -537,10 +545,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221k"></script>
+<script src="../config.js?v=20261221n"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221k"></script>
-<script src="../app.js?v=20261221k"></script>
+<script src="../api.js?v=20261221n"></script>
+<script src="../app.js?v=20261221n"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

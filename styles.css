@@ -951,3 +951,4 @@ html,body{height:100%;overflow:hidden}
 [data-theme=dark] .lgl .lvl.lv0,[data-theme=dark] .lgl .lvl.lv1,[data-theme=dark] .lgl .lvl.lv2{background:#2b3150;color:#c9c6ff}
 [data-theme=dark] .lgl .buddy,[data-theme=dark] .li b .buddy{background:rgba(46,160,90,.2);color:#8be0a8}
 [data-theme=dark] .qc.isflash{background:linear-gradient(#262c42,#262c42) padding-box,var(--grad) border-box}
+#sAuth [hidden]{display:none!important}

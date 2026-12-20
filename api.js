@@ -23,8 +23,8 @@
       mode: 'supabase',
       async getUser() { const { data } = await sb.auth.getSession(); me = data.session?.user || null; return me; },
       onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => { me = s?.user || null; cb(ev, me); }); },
-      async signUp(email, password) {
-        const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }));
+      async signUp(email, password, data = {}) {
+        const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data } }));
         me = d.session?.user || null;
         return { needsConfirm: !d.session };
       },
@@ -140,7 +140,14 @@
         return ok(await sb.from('profiles').select('id,name,photo_path').in('id', bs.map(b => b.blocked)));
       },
       async unblock(userId) { ok(await sb.rpc('unblock', { p_user: userId })); },
-      async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; },
+      async deleteAccount() {
+        // primero tus fotos, con la API de Storage (Supabase no deja borrarlas desde SQL)
+        try { const { data } = await sb.storage.from('photos').list(me.id, { limit: 1000 }); if (data?.length) await sb.storage.from('photos').remove(data.map(f => me.id + '/' + f.name)); } catch (e) {}
+        ok(await sb.rpc('delete_my_account'));
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+        me = null;
+      },
+      async stillHere() { try { const { data, error } = await sb.auth.getUser(); return !error && !!data?.user; } catch (e) { return true; } },
 
       // ---- liga y planes de dos ----
       async cancelPlan(id) { return ok(await sb.rpc('cancel_plan', { p_message: id })); },
@@ -290,12 +297,12 @@
       mode: 'demo',
       async getUser() { return db.user; },
       onAuth() {},
-      async signUp(email, password) {
+      async signUp(email, password, data = {}) {
         await wait();
         if (password.length < 6) err('La contraseña debe tener al menos 6 caracteres.');
         if (db.accounts[email]) err('Ya existe una cuenta con ese email.');
-        db.accounts[email] = { id: 'me-' + uid(), email, password };
-        db.user = { id: db.accounts[email].id, email }; save();
+        db.accounts[email] = { id: 'me-' + uid(), email, password, user_metadata: data };
+        db.user = { id: db.accounts[email].id, email, user_metadata: data }; save();
         return { needsConfirm: false };
       },
       async signIn(email, password) {
@@ -503,7 +510,7 @@
       async searchMessages(q) { const t = q.trim().toLowerCase(); if (t.length < 2) return []; const ms = db.matches.filter(m => m.user_a === meId() || m.user_b === meId()).map(m => m.id); return db.messages.filter(m => ms.includes(m.match_id) && (m.body || '').toLowerCase().includes(t)).reverse().slice(0, 30); },
       async joinQuedada(id) { const q = db.quedadas.find(x => x.id === id); if (q.members.length >= q.slots) err('La quedada está completa'); if (!q.members.includes(meId())) q.members.push(meId()); save(); },
       async leaveQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5; if (late) pts(-15, 'cancelacion', id); q.members = q.members.filter(m => m !== meId()); save(); return late; },
-      async cancelQuedada(id) { const q = db.quedadas.find(x => x.id === id), late = new Date(q.at_utc) - Date.now() < 864e5 && q.members.length > 1; if (late) pts(-15, 'cancelacion', id); q.status = 'cancelled'; save(); return late; },
+      async cancelQuedada(id) { const q = db.quedadas.find(x => x.id === id); if (!q || q.status !== 'open') throw new Error('no permitido'); const late = new Date(q.at_utc) - Date.now() < 864e5 && q.members.length > 1; if (late) pts(-15, 'cancelacion', id); q.status = 'cancelled'; save(); return late; },
       async confirmQuedada(id, absent) { const q = db.quedadas.find(x => x.id === id); q.absent = absent; q.status = 'done'; if (q.members.length - absent.length >= 2) pts(10, 'quedada', id); save(); },
       async qMembers(id) { const q = db.quedadas.find(x => x.id === id); return q.members.map(u => ({ user_id: u, absent: (q.absent || []).includes(u), checked_in: (q.checked || []).includes(u) ? new Date().toISOString() : null, profile: db.profiles[u] })).filter(m => m.profile); },
       async qMessages(id) { await wait(); return [...(db.quedadas.find(x => x.id === id)?.msgs || [])]; },
