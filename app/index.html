@@ -3,6 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Si el móvil tiene activada la «versión para ordenador» de Chrome, la app se ve diminuta.
+// Intentamos corregirlo solos y, si el navegador no deja, explicamos cómo quitarla.
+(function () {
+  var sw = screen.width, wide = function () { return innerWidth > sw * 1.4; };
+  var touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+  if (!touch || sw > 700 || !wide()) return;
+  document.querySelector('meta[name=viewport]').setAttribute('content', 'width=' + sw + ',initial-scale=1');
+  addEventListener('load', function () {
+    setTimeout(function () {
+      if (!wide() || sessionStorage.getItem('nexo-desk')) return;
+      var k = innerWidth / sw, d = document.createElement('div');
+      d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#17181c;color:#fff;font:600 ' + Math.round(15 * k) + 'px/1.4 Manrope,system-ui,sans-serif;padding:' + Math.round(18 * k) + 'px ' + Math.round(20 * k) + 'px';
+      d.innerHTML = '<b>Nexo se ve en «versión para ordenador».</b><br>En Chrome toca <b>⋮</b> (arriba a la derecha) y desmarca <b>«Sitio de escritorio»</b>. Si usas Nexo instalada: Ajustes de Chrome → Configuración de sitios → Sitio de escritorio → desactívalo.<br><button type="button" style="margin-top:' + Math.round(10 * k) + 'px;font:inherit;padding:' + Math.round(8 * k) + 'px ' + Math.round(16 * k) + 'px;border:0;border-radius:' + Math.round(12 * k) + 'px;background:#fff;color:#17181c">Entendido</button>';
+      d.querySelector('button').onclick = function () { sessionStorage.setItem('nexo-desk', '1'); d.remove(); };
+      document.body.appendChild(d);
+    }, 400);
+  });
+})();
+</script>
 <title>Nexo · Encuentra a tu gente para hacer deporte</title>
 <meta name="description" content="Nexo conecta personas que hacen deporte. Elige tus deportes, encuentra gente compatible cerca y proponed un plan.">
 <meta name="theme-color" content="#f6efd9">
@@ -15,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221a">
+<link rel="stylesheet" href="../styles.css?v=20261221b">
 </head>
 <body>
 <div class="wrap">
@@ -512,10 +533,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221a"></script>
+<script src="../config.js?v=20261221b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221a"></script>
-<script src="../app.js?v=20261221a"></script>
+<script src="../api.js?v=20261221b"></script>
+<script src="../app.js?v=20261221b"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {
