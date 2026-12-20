@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261220q">
+<link rel="stylesheet" href="../styles.css?v=20261220s">
 </head>
 <body>
 <div class="wrap">
@@ -249,7 +249,7 @@
 
   <!-- MI PERFIL -->
   <section class="screen tabs" id="sMe" hidden>
-   <div class="logo">NEXO</div>
+   <div class="top"><span></span><div class="logo">NEXO</div><button type="button" class="ic glass" id="meSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
    <div class="scroll-y">
     <div class="me-card">
      <div class="av" id="meAv"></div>
@@ -260,17 +260,31 @@
      <div class="albbox" id="meAlb"></div>
     </div>
     <div class="menu">
-     <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
-     <button type="button" class="plusbtn" id="mePlus"></button>
      <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
      <div class="achv" id="meAch"></div>
+    </div>
+   </div>
+  </section>
+
+  <section class="screen" id="sSet" hidden>
+   <div class="top">
+    <button class="ic" id="setBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="logo">AJUSTES</div><span></span>
+   </div>
+   <div class="scroll-y">
+    <div class="menu setmenu">
+     <button type="button" class="today" id="meToday" aria-pressed="false"><span class="tdot"></span><span><b>Hoy quiero entrenar</b><small id="meTodayTxt">Actívalo y aparecerás antes en Descubrir hasta medianoche</small></span><span class="tsw"></span></button>
+     <button type="button" class="plusbtn" id="mePlus"></button>
+     <h5 class="seth">Tu perfil</h5>
      <button class="btn" id="meEdit">Editar perfil</button>
      <button class="btn ghost" id="meSports">Cambiar deportes</button>
      <button class="btn ghost" id="meVerify">Verificar mi perfil</button>
      <button class="btn ghost" id="meAdmin" hidden>🛡️ Panel de verificación</button>
+     <h5 class="seth">Apariencia y avisos</h5>
      <div class="thm"><span>Apariencia</span><div class="seg3" id="meTheme" role="group" aria-label="Apariencia"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">☀️ Claro</button><button type="button" data-v="dark">🌙 Oscuro</button></div></div>
      <button class="btn ghost" id="mePush" hidden>🔔 Activar avisos</button>
      <button class="btn ghost" id="meInstall" hidden>📲 Instalar Nexo en el móvil</button>
+     <h5 class="seth">Privacidad y cuenta</h5>
      <button class="btn ghost" id="meBlocks">Personas bloqueadas</button>
      <button class="btn ghost" id="meOut">Cerrar sesión</button>
      <button class="btn danger" id="meDel">Borrar mi cuenta</button>
@@ -502,10 +516,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261220q"></script>
+<script src="../config.js?v=20261220s"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261220q"></script>
-<script src="../app.js?v=20261220q"></script>
+<script src="../api.js?v=20261220s"></script>
+<script src="../app.js?v=20261220s"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

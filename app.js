@@ -39,7 +39,7 @@ try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) ||
 if (!(S.filter.show >= 0 && S.filter.show < SHOW.length)) S.filter.show = 0;
 
 // ---------- utilidades de pantalla ----------
-const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sQd', 'sQ', 'sLiga'];
+const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sSet', 'sQd', 'sQ', 'sLiga'];
 const TABBED = ['sDisc', 'sQd', 'sLiga', 'sList', 'sMe'];
 function show(id) {
   SCREENS.forEach(s => $(s).hidden = s !== id);
@@ -48,7 +48,7 @@ function show(id) {
   S.screen = id;
   if (id === 'sDisc') { const f = $('deck').lastElementChild?.dataset.id; setTheme(f ? S.pool.find(x => x.id === f) : S.me); }
   else if (!['sMatch', 'sChat', 'sView', 'sQ'].includes(id)) setTheme(S.me);
-  if (id === 'sMe' || id === 'sList') refreshPush();
+  if (id === 'sSet' || id === 'sList') refreshPush();
   $('phone').scrollTop = 0; $(id).scrollTop = 0;
 }
 // aviso emergente arriba (como las notificaciones del móvil), en cualquier pantalla, también dentro de un chat
@@ -211,7 +211,7 @@ $('osForm').onsubmit = e => {
   n = known || n; if (!S.sel.includes(n)) S.sel = [...S.sel, n];
   closeSheets(); $('spSearch').value = ''; renderBubbles(); toast(`${n} añadido`);
 };
-$('spBack').onclick = () => show('sMe');
+$('spBack').onclick = () => show('sSet');
 $('spNext').onclick = () => openEdit();
 
 // ---------- formulario de perfil ----------
@@ -228,7 +228,7 @@ function openEdit() {
   show('sEdit');
 }
 function showPick(url) { $('edPick').querySelector('img')?.remove(); $('edPickTxt').hidden = !!url; if (url) { const i = new Image(); i.alt = ''; i.src = url; $('edPick').prepend(i); } }
-$('edBack').onclick = () => S.me ? show('sMe') : show('sSports');
+$('edBack').onclick = () => S.me ? show('sSet') : show('sSports');
 function renderThumbs() {
   const d = S.draftMore || [];
   $('edThumbs').innerHTML = d.map((x, i) => `<span class="th"><img src="${esc(x.url)}" alt="Foto ${i + 2}"><button type="button" data-i="${i}" aria-label="Quitar foto">✕</button></span>`).join('')
@@ -1060,7 +1060,7 @@ const TOUR = [
   { el: '.tabbar [data-t="sQd"]', t: 'Quedadas', x: 'Planes abiertos cerca de ti. Apúntate a uno o crea el tuyo con hora, sitio y plazas.' },
   { el: '.tabbar [data-t="sLiga"]', t: 'La Liga 🏆', x: 'Cada mes sumas puntos por las quedadas a las que vas de verdad. ¡A por el primer puesto!' },
   { el: '.tabbar [data-t="sList"]', t: 'Nexos', x: 'Aquí tienes tus chats: mensajes, audios, fotos y planes.' },
-  { el: '.tabbar [data-t="sMe"]', t: 'Tu perfil', x: 'Edita tus deportes, verifica tu perfil y activa los avisos para no perderte nada.', b: '¡A moverse!' }];
+  { el: '.tabbar [data-t="sMe"]', t: 'Tu perfil', x: 'Tus fotos por deporte y tus logros. En la rueda de arriba tienes los ajustes: editar perfil, apariencia, avisos y más.', b: '¡A moverse!' }];
 let tourI = -1;
 function startTour() { if (S.screen !== 'sDisc') show('sDisc'); closeSheets(); tourI = 0; $('tour').hidden = false; $('tDots').innerHTML = TOUR.map(() => '<i></i>').join(''); tourStep(); $('tNext').focus(); }
 function maybeTour() { if (!localStorage.getItem('nexo-tour-v1')) setTimeout(() => { if (S.screen === 'sDisc' && tourI < 0) startTour(); }, 1100); }
@@ -1166,6 +1166,8 @@ async function renderAch() {
   const got = ACH.filter(a => a[3](x)).length;
   $('meAch').innerHTML = `<h5 class="lgh">Logros · ${got}/${ACH.length}</h5><div class="achg">${ACH.map(a => { const ok = a[3](x), [v, t] = a[4](x); return `<div class="ach${ok ? ' ok' : ''}" title="${esc(a[2])}"><span>${a[0]}</span><b>${esc(a[1])}</b><small>${ok ? '¡Conseguido!' : `${Math.min(v, t)}/${t} · ${esc(a[2])}`}</small></div>`; }).join('')}</div>`;
 }
+$('meSet').onclick = () => { renderMe(); show('sSet'); };
+$('setBack').onclick = () => { renderMe(); show('sMe'); };
 $('meEdit').onclick = () => { S.sel = []; openEdit(); };
 $('meSports').onclick = () => { S.sel = Object.keys(S.me.sports || {}); $('spSearch').value = ''; renderBubbles(); show('sSports'); };
 async function openBlocks() {
@@ -1782,7 +1784,7 @@ $('mePlus').onclick = async () => {
   catch (e) { toast(errText(e)); }
 };
 // deshacer
-$('dPlus').onclick = () => { renderMe(); show('sMe'); };
+$('dPlus').onclick = () => { renderMe(); show('sSet'); };
 $('dUndo').onclick = async () => {
   if (!isPlus(S.me)) { openPlus('¿Has pasado a alguien sin querer? Con Plus puedes deshacerlo.'); return; }
   const p = S.lastSwiped; if (!p) { toast('No hay nada que deshacer'); return; }
