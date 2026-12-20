@@ -1100,3 +1100,5 @@ html,body{height:100%;overflow:hidden}
 .why{display:block}
 .why span{white-space:nowrap}
 @media(max-height:700px){#deck .card>.photo{height:42%;min-height:120px}}
+#deck .card{left:0;right:0;margin:0 auto;width:min(calc(100% - 12px),420px)}
+@media(max-height:700px) and (min-width:500px){#deck .card>.photo{height:46%}}
