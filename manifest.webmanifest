@@ -1,17 +1,32 @@
 {
-  "name": "Nexo · Encuentra a tu gente para hacer deporte",
-  "short_name": "Nexo",
-  "description": "Conecta con personas que hacen deporte cerca de ti y quedad para entrenar.",
+  "name": "Nexo Coach · Ninguna clase sin coach",
+  "short_name": "Nexo Coach",
+  "description": "Cuando a tu box se le cae un coach, avisamos al momento a coaches verificados de tu ciudad.",
   "lang": "es",
   "start_url": "app/",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6efd9",
-  "theme_color": "#f6efd9",
+  "background_color": "#f4f3fb",
+  "theme_color": "#f4f3fb",
   "icons": [
-    { "src": "icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
