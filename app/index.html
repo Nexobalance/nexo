@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221h">
+<link rel="stylesheet" href="../styles.css?v=20261221j">
 </head>
 <body>
 <div class="wrap">
@@ -267,6 +267,7 @@
      <div class="av" id="meAv"></div>
      <div class="name" id="meName"></div>
      <div class="loc" id="meLoc"></div>
+     <div class="lvwrap" id="meLvl"></div>
      <div class="tags" id="meTags"></div>
      <p class="bio" id="meBio"></p>
      <div class="albbox" id="meAlb"></div>
@@ -433,6 +434,7 @@
    <div class="qnmap" id="qnMap" hidden></div>
    <p class="lochint" id="qnPinTxt" hidden></p>
    <label class="sw"><span>🔁 Repetir cada semana <span class="plustag">PLUS</span></span><input type="checkbox" id="qnWeekly"></label>
+   <label class="sw"><span>Relámpago: empieza en menos de 3 h<small class="swsub">Avisamos al móvil a la gente de tu ciudad que hace este deporte. Una al día.</small></span><input type="checkbox" id="qnFlash"></label>
    <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
    <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
    <label class="l" for="qnNote">Detalles (opcional)</label>
@@ -535,10 +537,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221h"></script>
+<script src="../config.js?v=20261221j"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221h"></script>
-<script src="../app.js?v=20261221h"></script>
+<script src="../api.js?v=20261221j"></script>
+<script src="../app.js?v=20261221j"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

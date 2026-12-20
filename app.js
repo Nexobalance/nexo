@@ -92,6 +92,8 @@ const errText = e => {
   if (/Password should/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
   if (/schema cache|PGRST20[25]/i.test(m)) return 'Esta función aún no está activada en el servidor. Hay que actualizar la base de datos (schema.sql).';
+  if (/RELAMPAGO_HORA/.test(m)) return 'Una quedada relámpago tiene que empezar en las próximas 3 horas.';
+  if (/RELAMPAGO_LIMITE/.test(m)) return 'Solo puedes lanzar una quedada relámpago al día.';
   if (e && e.photo) return 'No se ha podido subir la foto. Prueba con otra o guarda el perfil sin foto y añádela después. (' + m.replace(/^No se ha podido subir la foto: /, '') + ')';
   return m;
 };
@@ -350,11 +352,20 @@ function flipPhoto(ph, x) {
 document.addEventListener('click', e => { const ph = e.target.closest('#vCard .photo[data-n]'); if (ph) flipPhoto(ph, e.clientX); });
 function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img alt="Foto de ${esc(p.name)}" src="${esc(url)}" draggable="false">` : `<svg viewBox="0 0 200 244" aria-hidden="true"><rect width="200" height="244" fill="#fffaf0"/><circle cx="100" cy="98" r="38" fill="rgba(23,24,28,.12)"/><path d="M30 244c4-52 34-78 70-78s66 26 70 78z" fill="rgba(23,24,28,.12)"/><text x="100" y="112" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" fill="#17181c">${initial(p)}</text></svg>`; }
 const MEDAL = ['', '🥇', '🥈', '🥉'];
+// niveles de jugador según las quedadas hechas
+const LEVELS = [['Novato', 0], ['Habitual', 3], ['Veterano', 10], ['Leyenda', 25]];
+function lvlOf(done = 0) {
+  let i = 0; while (i < LEVELS.length - 1 && done >= LEVELS[i + 1][1]) i++;
+  const next = LEVELS[i + 1];
+  return { i, name: LEVELS[i][0], next: next?.[0], need: next ? next[1] - done : 0, pct: next ? Math.round((done - LEVELS[i][1]) / (next[1] - LEVELS[i][1]) * 100) : 100 };
+}
+const lvlTag = done => { const l = lvlOf(done); return `<span class="lvl lv${l.i}">${l.name}</span>`; };
 const reliab = x => x && x.done + x.flaky > 0 ? Math.round(x.done / (x.done + x.flaky) * 100) : null;
 function leagueLine(id) {
-  const x = S.lst?.[id]; if (!x || (!x.done && !x.flaky && !(x.badges || []).length)) return '';
+  const x = S.lst?.[id] || { done: 0, flaky: 0, badges: [] };
   const r = reliab(x), b = (x.badges || []).slice(0, 3).map(b => MEDAL[b.place]).join('');
-  return `<div class="lgl">${b ? `<span>${b}</span>` : ''}${x.done ? `<span>🏃 ${x.done} quedada${x.done === 1 ? '' : 's'}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
+  const pn = S.partners?.[id] || 0;
+  return `<div class="lgl">${lvlTag(x.done)}${pn >= 3 ? '<span class="buddy">Compañeros habituales</span>' : ''}${b ? `<span>${b}</span>` : ''}${x.done ? `<span>${x.done} quedada${x.done === 1 ? '' : 's'}${pn ? ` · ${pn} juntos` : ''}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
 }
 function cardHTML(p, cls = '') {
   const c = compat(p), [, acc, acc2, deep] = tone(p), w = mainSport(p);
@@ -455,6 +466,8 @@ $('mPlan').onclick = () => { const m = S.matches.find(x => x.id === S.matchShown
 async function loadMatches() {
   try { S.matches = await api.myMatches(); } catch (e) { toast(errText(e)); }
   renderList();
+  const ids = S.matches.map(m => m.other.id).filter(id => !(id in (S.partners || {})));
+  if (ids.length) api.partners(ids).then(pa => { S.partners = { ...(S.partners || {}), ...pa }; renderList(); }).catch(() => {});
 }
 function renderList() {
   const seen = JSON.parse(localStorage.getItem('nexo-seen') || '{}');
@@ -466,7 +479,8 @@ function renderList() {
   $('list').innerHTML = S.matches.length ? S.matches.map(m => {
     const l = m.last, txt = !l ? '¡Nuevo nexo! Di hola' : l.plan ? `Plan: ${l.plan.sport} · ${l.plan.when}` : (l.sender === S.user?.id ? 'Tú: ' : '') + (l.media ? (l.media.type === 'audio' ? '🎤 Audio' : '📷 Foto') : l.body);
     const n = cnt(m), when = l ? timeTxt(l.created_at) : '';
-    return `<button class="li${n ? ' unr' : ''}" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${vbadge(m.other)}</b><small>${esc(txt)}</small></div><span class="lim"><time>${when}</time>${n ? `<span class="cnt" aria-label="${n} sin leer">${n > 99 ? '99+' : n}</span>` : ''}</span></button>`;
+    const pn = S.partners?.[m.other.id] || 0;
+    return `<button class="li${n ? ' unr' : ''}" data-id="${esc(m.id)}"><span class="av"></span><div><b>${esc(m.other.name)}${vbadge(m.other)}${pn >= 3 ? `<em class="buddy" title="Habéis hecho ${pn} quedadas juntos">Compañeros · ${pn}</em>` : ''}</b><small>${esc(txt)}</small></div><span class="lim"><time>${when}</time>${n ? `<span class="cnt" aria-label="${n} sin leer">${n > 99 ? '99+' : n}</span>` : ''}</span></button>`;
   }).join('') : '<p class="sub" style="margin-top:30px">Aún no tienes nexos.<br>Desliza a la derecha a quien te encaje.</p>';
   $('list').querySelectorAll('.li').forEach(b => avatar(b.querySelector('.av'), S.matches.find(m => m.id === b.dataset.id).other));
   filterList();
@@ -722,7 +736,7 @@ function upsertMsg(m) {
 $('cBack').onclick = () => { cancelRec(); stopReply(); S.typ?.leave(); S.typ = null; $('cTyping').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} closePick(); closeViewer(); if (S.au) { S.au.a.pause(); S.au = null; } S.chat = null; renderList(); show('sList'); };
 $('cMenu').onclick = () => openSheet('shChat');
 function viewCard(o) { $('vCard').innerHTML = cardHTML(o); const c = $('vCard').querySelector('.card'); const b = document.createElement('div'); b.className = 'albbox'; c.appendChild(b); loadAlbums(b, o.id, false); }
-$('cAv').onclick = $('oView').onclick = () => { const o = S.chat.other; closeSheets(); viewCard(o); show('sView'); api.kudosStats([o.id]).then(k => { S.kst = { ...(S.kst || {}), ...k }; if (S.screen === 'sView') viewCard(o); }).catch(() => {}); };
+$('cAv').onclick = $('oView').onclick = () => { const o = S.chat.other; closeSheets(); viewCard(o); show('sView'); Promise.all([api.kudosStats([o.id]).catch(() => ({})), api.leagueStats([o.id]).catch(() => ({})), api.partners([o.id]).catch(() => ({}))]).then(([k, l, pa]) => { S.kst = { ...(S.kst || {}), ...k }; S.lst = { ...(S.lst || {}), ...l }; S.partners = { ...(S.partners || {}), ...pa }; if (S.screen === 'sView') viewCard(o); }); };
 $('vBack').onclick = () => show('sChat');
 $('oUnmatch').onclick = async () => {
   if (!await confirmBox(`¿Deshacer el nexo con ${S.chat.other.name}?`, 'Desaparecerá la conversación para los dos.', 'Deshacer nexo')) return;
@@ -1180,11 +1194,13 @@ function stopLive() { if (unsub) { unsub(); unsub = null; } }
 
 // ---------- mi perfil ----------
 function renderMe() {
+  $('meYear').style.display = new Date().getMonth() === 11 ? '' : 'none'; // «Tu año» solo en diciembre
   const p = S.me; if (!p) return;
   avatar($('meAv'), p); $('meName').innerHTML = `${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}`; $('meLoc').textContent = p.city + (p.zone ? ' · ' + p.zone : '');
   $('meTags').innerHTML = Object.entries(p.sports || {}).map(sportTag).join('');
   $('meBio').textContent = p.bio || '';
   renderToday(); renderAch(); renderVerify(); renderPlusBtn(); loadAlbums($('meAlb'), S.user.id, true);
+  api.myLeague().then(x => { const l = lvlOf(x?.done || 0); $('meLvl').innerHTML = `<div class="lvbar lv${l.i}"><div class="lvtop"><b>${l.name}</b><small>${l.next ? `${l.need === 1 ? 'Te falta 1 quedada' : `Te faltan ${l.need} quedadas`} para ${l.next}` : 'Nivel máximo'}</small></div><i><u style="width:${l.pct}%"></u></i></div>`; $('meAv').className = 'av lvring lv' + l.i; }).catch(() => {});
   $('dPlus').style.visibility = isPlus(p) ? 'visible' : 'hidden';   // solo se ve si tienes Plus
 }
 function renderToday() {
@@ -1254,8 +1270,8 @@ async function loadQd() {
 }
 function qCard(q) {
   const [, a1, a2, dp] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
-  const badge = q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
-  return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
+  const badge = q.flash && q.status === 'open' && !past && !q.mine ? '<em class="flash">Relámpago</em>' : q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
+  return `<button class="qc${q.flash && q.status === 'open' && !past ? ' isflash' : ''}" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
     <b>${esc(q.when_label)}${q.duration_min ? ` · ⏱ ${durTxt(q.duration_min)}` : ''}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
     <span class="qf"><span>${esc(q.host_name)}${q.host_verified ? VB : ''} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">${qUnreadOf(q.id) ? `<span class="cnt" aria-label="${qUnreadOf(q.id)} mensajes sin leer">${qUnreadOf(q.id)}</span>` : ''}👥 ${q.members}/${q.slots}</span></span></button>`;
 }
@@ -1278,8 +1294,9 @@ function qOver(q) {
 }
 function qdVisible() {
   const seen = new Set();
+  const fl = q => q.flash && q.status === 'open' && new Date(q.at_utc) > Date.now() ? 0 : 1;
   return S.qd.filter(q => !qOver(q)).filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)))
-    .filter(q => S.qf === 2 || !q.series_id || q.status !== 'open' || (!seen.has(q.series_id) && seen.add(q.series_id)));
+    .filter(q => S.qf === 2 || !q.series_id || q.status !== 'open' || (!seen.has(q.series_id) && seen.add(q.series_id))).sort((a, b) => fl(a) - fl(b));
 }
 $('qdList').onclick = e => { const b = e.target.closest('.qc'); if (b) openQ(b.dataset.id); };
 $('qdNew').onclick = () => openQNew();
@@ -1288,7 +1305,7 @@ function openQNew() {
   const mine = Object.keys(S.me?.sports || {}), list = mine.length ? mine : ['Running', 'Pádel', 'Fútbol'];
   chips('qnSport', list, [0]); chips('qnWhen', WHEN, [1]); chips('qnSlots', SLOTS.map(String), [2]); chips('qnDur', DURS.map(durTxt), [2]); chips('qnLvl', ['Cualquiera', ...LV], [0]);
   $('qnDate').min = ymd(new Date()); $('qnDate').value = whenDate(1); $('qnTime').value = '19:00'; $('qnPlace').value = ''; $('qnNote').value = ''; $('qnErr').textContent = ''; $('qnErr').hidden = true;
-  S.qnPos = null; $('qnWeekly').checked = false; $('qnMap').hidden = true; $('qnPin').hidden = false; $('qnPinTxt').hidden = true; if (S.qnMarker) { S.qnMarker.remove(); S.qnMarker = null; }
+  S.qnPos = null; $('qnWeekly').checked = false; $('qnFlash').checked = false; $('qnMap').hidden = true; $('qnPin').hidden = false; $('qnPinTxt').hidden = true; if (S.qnMarker) { S.qnMarker.remove(); S.qnMarker = null; }
   openSheet('shQNew');
 }
 $('qnWhen').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) $('qnDate').value = whenDate(+b.dataset.i); });
@@ -1299,12 +1316,16 @@ $('qnSend').onclick = async () => {
   if (!$('qnDate').value) return err('Elige el día.');
   if (new Date(at) < new Date(Date.now() + 15 * 60e3)) return err('Elige una hora que sea al menos dentro de 15 minutos.');
   if (!place) return err('Indica dónde quedáis.');
-  const lv = picked('qnLvl')[0] || 0;
+  const lv = picked('qnLvl')[0] || 0, flash = $('qnFlash').checked;
+  if (flash && new Date(at) > new Date(Date.now() + 3 * 3600e3)) return err('Una quedada relámpago tiene que empezar en las próximas 3 horas.');
+  if (flash && $('qnWeekly').checked) return err('Una quedada relámpago no puede repetirse cada semana.');
   $('qnSend').disabled = true;
   try {
     const pos = S.qnPos || await findPlace(place, S.me.city);
     const id = await api.createQuedada({ duration: DURS[picked('qnDur')[0] ?? 2], lat: pos?.lat ?? null, lon: pos?.lon ?? null, weekly: $('qnWeekly').checked, sport, at_utc: new Date(at).toISOString(), when_label: fmtWhen(at), place, city: S.me.city, slots: SLOTS[picked('qnSlots')[0] ?? 2], level: lv ? lv - 1 : null, note: $('qnNote').value.trim() });
-    closeSheets(); toast('¡Quedada publicada!'); await loadQd(); openQ(id);
+    let fmsg = '¡Quedada publicada!';
+    if (flash) { try { await api.makeFlash(id); fmsg = '⚡ ¡Quedada relámpago! Avisamos a la gente de tu ciudad'; } catch (e2) { fmsg = 'Quedada publicada, pero no como relámpago: ' + errText(e2); } }
+    closeSheets(); toast(fmsg); await loadQd(); openQ(id);
   } catch (e) { err(errText(e)); }
   finally { $('qnSend').disabled = false; }
 };
@@ -1317,12 +1338,12 @@ async function openQ(id) {
   try { history.replaceState(null, '', '#q=' + q.id); } catch (e) {}
   renderQ();
   try { S.qmem = await api.qMembers(q.id); } catch (e) { toast(errText(e)); }
-  if (q.mine) { try { S.qmsgs = await api.qMessages(q.id); } catch (e) {} }
+  if (q.mine) { try { S.qmsgs = await api.qMessages(q.id); } catch (e) {} if (S.q && S.q.id === q.id) markQSeen(q.id); }
   renderQ(); loadQPh();
 }
 async function refreshQ() {
   if (!S.q) return;
-  try { S.qd = await api.quedadas(); const q = S.qd.find(x => x.id === S.q.id); if (q) S.q = q; S.qmem = await api.qMembers(S.q.id); if (S.q.mine) S.qmsgs = await api.qMessages(S.q.id); } catch (e) {}
+  try { S.qd = await api.quedadas(); const q = S.qd.find(x => x.id === S.q.id); if (q) S.q = q; S.qmem = await api.qMembers(S.q.id); if (S.q.mine) { S.qmsgs = await api.qMessages(S.q.id); if (S.screen === 'sQ') markQSeen(S.q.id); } } catch (e) {}
   if (S.screen === 'sQ') renderQ();
 }
 function renderQ() {
@@ -1416,14 +1437,18 @@ $('qBack').onclick = () => { if (S.q) markQSeen(S.q.id); S.q = null; try { histo
 // ---------- mensajes sin leer en los chats de quedadas ----------
 S.qun = [];
 const qSeen = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('nexo-qseen') || '{}'); } catch (e) {} if (!o._base) { o._base = new Date().toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(o)); } return o; };
-const qUnreadOf = id => { const sn = qSeen(), t = sn[id] || sn._base; return S.qun.filter(m => m.quedada_id === id && m.created_at > t).length; };
+const qAfter = (a, b) => Date.parse(a) > Date.parse(b);
+const qUnreadOf = id => { const sn = qSeen(), t = sn[id] || sn._base; return S.qun.filter(m => m.quedada_id === id && qAfter(m.created_at, t)).length; };
 function paintQUnread() {
   const sn = qSeen(), gone = new Set(S.qd.filter(qOver).map(q => q.id));
-  const n = S.qun.filter(m => !gone.has(m.quedada_id) && m.created_at > (sn[m.quedada_id] || sn._base)).length;
+  const n = S.qun.filter(m => !gone.has(m.quedada_id) && qAfter(m.created_at, sn[m.quedada_id] || sn._base)).length;
   $('qdot').textContent = n ? (n > 99 ? '99+' : n) : '';
 }
 function markQSeen(id) {
-  const sn = qSeen(); sn[id] = new Date().toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(sn));
+  // «leído hasta»: lo más tarde entre la hora del móvil y el último mensaje visto (por si el reloj del móvil va atrasado)
+  let t = Date.now();
+  for (const m of [...(S.q && S.q.id === id ? S.qmsgs || [] : []), ...S.qun.filter(m => m.quedada_id === id)]) { const v = Date.parse(m.created_at); if (v > t) t = v; }
+  const sn = qSeen(); sn[id] = new Date(t + 1).toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(sn));
   S.qun = S.qun.filter(m => m.quedada_id !== id); paintQUnread();
 }
 async function loadQUnread() {
@@ -1980,6 +2005,7 @@ $('scanHelpOk').onclick = closeSheets;
 // ---------- barra inferior ----------
 $('tabbar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (S.screen === 'sQ' && S.q) markQSeen(S.q.id);
   const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') { loadQd().then(loadQUnread); } if (t === 'sLiga') loadLiga();
   show(t);
 };

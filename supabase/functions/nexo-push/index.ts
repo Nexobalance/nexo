@@ -2,9 +2,9 @@
 //  NEXO · función de avisos (Supabase Edge Function "nexo-push")
 //
 //  - GET  → devuelve la clave pública de avisos (la crea la primera vez).
-//  - POST → la llama la base de datos cuando hay un mensaje o un nexo
-//           nuevo ({ table, id }) y envía el aviso al móvil de quien
-//           corresponda.
+//  - POST → la llama la base de datos cuando hay un mensaje, un nexo o
+//           una quedada relámpago ({ table, id }) y envía el aviso al
+//           móvil de quien corresponda.
 //
 //  No hace falta configurar ninguna clave: las claves de avisos se
 //  generan solas y se guardan en la tabla privada push_config.
@@ -91,6 +91,24 @@ async function joinNote(qid: string, user: string): Promise<Note[]> {
   return [{ user: q.host, title: '¡Alguien se apunta! 🙌', body: `${p?.name || 'Alguien'} se ha apuntado a tu quedada de ${q.sport} (${mem.length}/${q.slots})`, tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }];
 }
 
+// quedada relámpago → aviso a la gente de la ciudad que hace ese deporte (primero quien quiere entrenar hoy)
+async function flashNotes(qid: string): Promise<Note[]> {
+  const { data: q } = await sb.from('quedadas').select('*').eq('id', qid).maybeSingle();
+  if (!q || !q.flash || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
+  const { data: host } = await sb.from('profiles').select('name').eq('id', q.host).maybeSingle();
+  const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', qid);
+  const { data: bl } = await sb.from('blocks').select('blocker, blocked').or(`blocker.eq.${q.host},blocked.eq.${q.host}`);
+  const skip = new Set<string>([q.host, ...(mem || []).map(x => x.user_id), ...(bl || []).flatMap(b => [b.blocker, b.blocked])]);
+  const { data: ps } = await sb.from('profiles').select('id, sports, available_until').ilike('city', q.city.trim()).limit(1000);
+  const now = Date.now(), free = q.slots - (mem || []).length;
+  const who = (ps || []).filter(p => !skip.has(p.id) && p.sports && Object.prototype.hasOwnProperty.call(p.sports, q.sport))
+    .sort((a, b) => +(new Date(b.available_until || 0).getTime() > now) - +(new Date(a.available_until || 0).getTime() > now)).slice(0, 80);
+  const hora = new Date(q.at_utc).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  return who.map(p => ({ user: p.id, title: `⚡ ${q.sport} hoy a las ${hora}`,
+    body: cut(`${host?.name || 'Alguien'} busca gente en ${q.place}. ${free === 1 ? 'Queda 1 plaza' : `Quedan ${free} plazas`}: ¡apúntate!`),
+    tag: 'q-' + q.id, url: `${APP}#q=${q.id}` }));
+}
+
 // recordatorios 2 horas antes (los llama el reloj automático cada 10 minutos)
 async function reminders(): Promise<Array<{ kind: string; id: string; notes: Note[] }>> {
   const now = new Date(), soon = new Date(now.getTime() + 2 * 3600e3), out: Array<{ kind: string; id: string; notes: Note[] }> = [];
@@ -145,6 +163,12 @@ Deno.serve(async req => {
 
     if (table === 'reminders') {
       for (const r of await reminders()) if (await once(r.kind, r.id)) for (const n of r.notes) sent += await deliver(n);
+      return json({ sent });
+    }
+    if (table === 'flash') {
+      if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
+      if (!(await once('flash', id))) return json({ sent: 0, reason: 'ya avisado' });
+      for (const n of await flashNotes(id)) sent += await deliver(n);
       return json({ sent });
     }
     if (table === 'quedada_members') {
