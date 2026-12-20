@@ -626,7 +626,7 @@ textarea.in{resize:none;min-height:84px}
 [data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.6)}
 
 /* ===== NEXO PLUS ===== */
-.plustag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:linear-gradient(120deg,#e8b64c,#f3d27a 50%,#d89a3a);color:#3b2a06;font:800 10px/1.6 Manrope,sans-serif;letter-spacing:.12em;vertical-align:.25em}
+.plustag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:linear-gradient(120deg,#7f9cc0,#8b88bd 55%,#a898c4);color:#fff;font:800 10px/1.6 Manrope,sans-serif;letter-spacing:.12em;vertical-align:.25em}
 .plustag.big{font-size:13px;padding:3px 12px;margin:0 0 6px}
 #shPlus{z-index:12}
 .plushead{text-align:center}
@@ -643,14 +643,14 @@ textarea.in{resize:none;min-height:84px}
 .plans b{font-size:22px}
 .plans small{font-weight:700;font-size:12.5px;opacity:.8}
 .plans span{font-size:12px;opacity:.7}
-.plans em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10.5px Manrope,sans-serif;padding:2px 9px;border-radius:99px;background:linear-gradient(120deg,#e8b64c,#f3d27a);color:#3b2a06;font-style:normal}
+.plans em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10.5px Manrope,sans-serif;padding:2px 9px;border-radius:99px;background:linear-gradient(120deg,#7f9cc0,#8b88bd 55%,#a898c4);color:#fff;font-style:normal}
 #plNo{margin-top:8px}
 .plfine{font-size:11.5px;text-align:center;opacity:.7;margin:10px 0 0}
 .plusbtn{display:block;width:100%;text-align:left;margin-top:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(120deg,#2f3552,#4a4f7a);color:#fff;box-shadow:0 10px 24px rgba(40,40,80,.25)}
-.plusbtn b{display:block;font-size:16px;color:#f3d27a}
+.plusbtn b{display:block;font-size:16px;color:#d9d2ff}
 .plusbtn small{opacity:.9}
-.plusbtn.on{background:linear-gradient(120deg,#e8b64c,#f3d27a 55%,#d89a3a);color:#3b2a06}
-.plusbtn.on b{color:#3b2a06}
+.plusbtn.on{background:linear-gradient(120deg,#7f9cc0,#8b88bd 55%,#a898c4);color:#fff}
+.plusbtn.on b{color:#fff}
 .acts .a1.sm{width:44px;height:44px;align-self:center}
 .acts .a1.sm svg{width:18px;height:18px}
 .likesrow{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 10px;padding:12px 14px;border-radius:18px;background:linear-gradient(120deg,rgba(127,156,192,.18),rgba(168,152,196,.28));border:1px solid rgba(139,136,189,.35);text-align:left}
@@ -670,7 +670,7 @@ textarea.in{resize:none;min-height:84px}
 /* tu año: misma letra que la app */
 .yrs h2{font:800 52px/1.02 Manrope,sans-serif;letter-spacing:-.02em}
 .yrs h2.ysp{font-size:44px}
-.yn{font:800 112px/1 Manrope,sans-serif;letter-spacing:-.04em;background:linear-gradient(#fff3c9,#e8b64c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.yn{font:800 112px/1 Manrope,sans-serif;letter-spacing:-.04em;background:linear-gradient(#fff,#d9d2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ycard li span{font:800 34px/1.1 Manrope,sans-serif}
 .ycard em{font:800 20px Manrope,sans-serif;font-style:normal;letter-spacing:.06em}
 
@@ -697,7 +697,7 @@ textarea.in{resize:none;min-height:84px}
 .msg.once.done .oncebtn{font-style:italic;opacity:.7}
 .msg.once.done .oic{stroke:currentColor}
 .msg.once:not(.done):not(.me) .one{background:none}
-.plustop{justify-self:start;height:34px;padding:0 12px;border-radius:99px;background:linear-gradient(120deg,#e8b64c,#f3d27a 50%,#d89a3a);color:#3b2a06;font:800 12px Manrope,sans-serif;letter-spacing:.14em;box-shadow:0 4px 12px rgba(216,154,58,.35)}
+.plustop{justify-self:start;height:34px;padding:0 12px;border-radius:99px;background:linear-gradient(120deg,#7f9cc0,#8b88bd 55%,#a898c4);color:#fff;font:800 12px Manrope,sans-serif;letter-spacing:.14em;box-shadow:0 4px 12px rgba(110,120,170,.35)}
 .qrdone{display:grid;place-items:center;gap:6px;padding:26px 6px;text-align:center}
 .qrdone span{font-size:56px;line-height:1}
 .qrdone b{font-size:20px}

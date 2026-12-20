@@ -1740,7 +1740,7 @@ async function shareYear() {
 async function drawYear(d, y) {
   const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   try { await Promise.all(['800 100px Manrope', '700 40px Manrope', 'italic 700 100px Fraunces'].map(f => document.fonts.load(f))); } catch (e) {}
-  const t = toneOf(d.sport), me = S.me || {};
+  const t = ['#ebe4fb', '#a898c4', '#7f9cc0', '#5d6b94'], me = S.me || {};   // colores de Nexo, sin dorado
   const F = (w, z, fam = 'Manrope, system-ui, sans-serif') => `${w} ${z}px ${fam}`, SERIF = 'Fraunces, Georgia, serif';
   const fit = (txt, w, z, max, fam) => { g.font = F(w, z, fam); while (g.measureText(txt).width > max && z > 20) { z -= 4; g.font = F(w, z, fam); } return z; };
   const track = (txt, x, yy, sp, align = 'center') => { g.letterSpacing = sp + 'px'; g.textAlign = align; g.fillText(txt, x + (align === 'center' ? sp / 2 : 0), yy); g.letterSpacing = '0px'; };
@@ -1776,7 +1776,7 @@ async function drawYear(d, y) {
   g.fillStyle = '#fff'; const nm = (me.name || '').trim(); fit(nm, 800, 64, 860); g.textAlign = 'center'; g.fillText(nm, cx, 590);
   g.fillStyle = 'rgba(255,255,255,.72)'; g.font = F(700, 32); track(`MI ${y} EN MOVIMIENTO`, cx, 646, 9);
   // dato estrella: quedadas
-  const gold = g.createLinearGradient(0, 700, 0, 1000); gold.addColorStop(0, '#fff6d6'); gold.addColorStop(1, '#f0b94a'); g.fillStyle = gold;
+  const gold = g.createLinearGradient(0, 700, 0, 1000); gold.addColorStop(0, '#ffffff'); gold.addColorStop(1, '#d9d2ff'); g.fillStyle = gold;
   const big = String(d.done ?? 0); fit(big, 800, 330, 900); g.letterSpacing = '-12px'; g.textAlign = 'center'; g.fillText(big, cx - 6, 980); g.letterSpacing = '0px';
   g.fillStyle = '#fff'; g.font = F(800, 46); track(pl(d.done, 'QUEDADA', 'QUEDADAS'), cx, 1052, 16);
   // cuatro datos en tarjetas de cristal, rectas
