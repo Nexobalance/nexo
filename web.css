@@ -253,3 +253,54 @@ html.cur-down .cur{width:30px;height:30px;margin:-15px 0 0 -15px}
 .brand img{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 .brand:hover img{transform:rotate(-12deg) scale(1.1)}
 @media(prefers-reduced-motion:reduce){.step:hover .phone.sm,.card:hover span{transform:none}}
+
+/* ===== toque profesional ===== */
+/* barra de progreso de lectura */
+.prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:30;background:var(--grad);transform:scaleX(0);transform-origin:left;pointer-events:none}
+/* enlace activo según la sección */
+.links a.act{color:var(--ink)}
+.links a.act::after{transform:scaleX(1)}
+
+/* iconos de línea */
+.ic svg,.mini svg,.fi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.feats .ic{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;background:var(--cream);color:#5d6b94}
+.feats li:hover .ic{background:var(--grad);color:#fff}
+.card .ic{color:#5d6b94}
+.card .ic svg{width:24px;height:24px}
+.card:hover .ic{background:var(--grad);color:#fff}
+.mini{gap:26px}
+.mini li{display:flex;align-items:center;gap:8px;font-weight:600}
+.mini svg{width:18px;height:18px;color:#8b88bd}
+.float .dot{width:9px;height:9px;border-radius:50%;background:#34c27a;box-shadow:0 0 0 4px rgba(52,194,122,.18);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(52,194,122,0)}}
+.fi{display:grid;place-items:center;color:#f0b400}.fi svg{width:17px;height:17px;fill:#ffd23f;stroke:#e0a800}
+
+/* títulos más finos */
+.sec h2,.end h2{letter-spacing:-.035em}
+.hero h1{letter-spacing:-.04em}
+.eye{display:inline-flex;align-items:center;gap:10px}
+.eye::before{content:"";width:22px;height:2px;border-radius:2px;background:var(--grad)}
+#como .eye,#mas .eye,#plus .eye,#preguntas .eye{display:flex;justify-content:center;width:max-content}
+
+/* selector mensual / anual */
+.bill{position:relative;display:flex;width:max-content;margin:36px auto 0;padding:5px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.bill button{position:relative;z-index:1;font:inherit;font-weight:700;font-size:15px;border:0;background:none;color:var(--mute);padding:10px 22px;border-radius:99px;cursor:pointer;transition:color .3s}
+.bill button.on{color:#fff}
+.bill em{font-style:normal;font-size:12px;padding:2px 7px;margin-left:4px;border-radius:7px;background:#ffd23f;color:#5a4300}
+.bill .knob{position:absolute;top:5px;bottom:5px;left:5px;border-radius:99px;background:var(--grad);transition:transform .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1)}
+.plans{margin-top:30px}
+#pPrice{display:inline-block;transition:opacity .2s,transform .2s}
+#pPrice.sw{opacity:0;transform:translateY(-8px)}
+
+/* final */
+.end p{position:relative;z-index:1;margin:-14px 0 28px;opacity:.85;font-size:18px}
+
+/* pie */
+.foot{border-top:1px solid var(--line);margin-top:90px;padding:60px 0 30px}
+.foot .in{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:30px;align-items:start}
+.foot nav{display:flex;flex-direction:column;gap:10px;margin:0}
+.foot h4{margin:0 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.fbrand p{margin:14px 0 0;max-width:22em}
+.fbot{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);display:flex!important;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+@media(max-width:760px){.foot .in{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}}
+h1,h2,h3{text-wrap:balance}.lead,.card p,.step p{text-wrap:pretty}

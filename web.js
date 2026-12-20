@@ -27,9 +27,9 @@
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { auto(); rot.addEventListener('mouseenter', () => { next(); auto(); }); }
   rot.addEventListener('click', () => { next(); auto(); });
 
-  // barra con línea al bajar
-  const nav = document.getElementById('nav');
-  const onS = () => nav.classList.toggle('on', scrollY > 10);
+  // barra con línea al bajar + barra de progreso
+  const nav = document.getElementById('nav'), prog = document.getElementById('prog');
+  const onS = () => { nav.classList.toggle('on', scrollY > 10); const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
   addEventListener('scroll', onS, { passive: true }); onS();
 
   // puntero: un punto que sigue al ratón y un aro que lo persigue con suavidad
@@ -78,6 +78,24 @@
       b.addEventListener('mouseleave', () => { b.style.transform = ''; });
     });
   }
+
+  // enlace del menú activo según la sección visible
+  const navL = [...document.querySelectorAll('.links a')];
+  if ('IntersectionObserver' in window) {
+    const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) navL.forEach(l => l.classList.toggle('act', l.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('main section[id]').forEach(x => so.observe(x));
+  }
+
+  // precios: mensual / anual
+  const bill = document.querySelector('.bill'), knob = bill.querySelector('.knob'), pp = document.getElementById('pPrice'), pa = document.getElementById('pAlt');
+  const P = { m: ['4,99 €', 'Se paga cada mes · cancela cuando quieras'], y: ['2,50 €', '29,99 € al año · ahorras un 50%'] };
+  const setB = (k, anim) => {
+    bill.querySelectorAll('button').forEach(b => { const on = b.dataset.b === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); if (on) { knob.style.width = b.offsetWidth + 'px'; knob.style.transform = `translateX(${b.offsetLeft - 5}px)`; } });
+    const put = () => { pp.textContent = P[k][0]; pa.textContent = P[k][1]; pp.classList.remove('sw'); };
+    if (anim) { pp.classList.add('sw'); setTimeout(put, 200); } else put();
+  };
+  bill.querySelectorAll('button').forEach(b => b.onclick = () => setB(b.dataset.b, true));
+  setB('y'); document.fonts?.ready.then(() => setB(bill.querySelector('.on').dataset.b));
 
   // aparecer al bajar
   const els = document.querySelectorAll('.rv');
