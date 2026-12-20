@@ -1102,3 +1102,10 @@ html,body{height:100%;overflow:hidden}
 @media(max-height:700px){#deck .card>.photo{height:42%;min-height:120px}}
 #deck .card{left:0;right:0;margin:0 auto;width:min(calc(100% - 12px),420px)}
 @media(max-height:700px) and (min-width:500px){#deck .card>.photo{height:46%}}
+/* foto redonda dentro de la tarjeta */
+#deck .card>.photo{width:auto;max-width:78%;height:44%;min-height:120px;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:6px 6px 0 #cfd3e6,0 0 0 2px #7f9cc0;margin-top:4px}
+#deck .card>.photo .noph{font-size:clamp(44px,min(10vh,20vw),104px)}
+#deck .card>.photo .dots{top:9%}
+[data-theme=dark] #deck .card>.photo{border-color:#20263a;box-shadow:6px 6px 0 #363d58,0 0 0 2px #7f9cc0}
+@media(max-height:700px){#deck .card>.photo{height:40%;min-height:100px}}
+@media(max-height:700px) and (min-width:500px){#deck .card>.photo{height:40%}}
