@@ -983,3 +983,6 @@ html,body{height:100%;overflow:hidden}
 [data-theme=dark] .aldot{box-shadow:0 0 0 2px #252b40}
 #shAlerts label.l{display:block}
 #shAlerts label.l em.opt{display:inline;margin-left:4px;font-size:12px}
+/* tarjeta sin foto: círculo lleno con la inicial grande */
+.photo>.noph{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),transparent 60%),linear-gradient(140deg,var(--acc2,#a898c4),var(--acc,#7f9cc0));color:#fff;font:800 clamp(40px,min(10vh,22vw),104px)/1 Manrope,sans-serif;text-shadow:0 4px 18px rgba(23,24,28,.18);pointer-events:none}
+.card>.pill{position:relative;bottom:auto;left:auto;transform:none;align-self:center;margin-top:-17px;z-index:3;flex:none;box-shadow:0 4px 12px rgba(23,24,28,.15)}
