@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f6f8",
-  "theme_color": "#f5f6f8",
+  "background_color": "#f2eee5",
+  "theme_color": "#1f4a37",
   "icons": [
     {
       "src": "icons/quorum-192.png?v=1",

@@ -38,7 +38,7 @@ function applyG() { document.querySelectorAll('[data-g]').forEach(el => { el.tex
 const mainSport = p => { const k = Object.keys(p?.sports || {}); return p?.main_sport && k.includes(p.main_sport) ? p.main_sport : k[0] || ''; };
 const sportsOrdered = p => { const m = mainSport(p); return Object.entries(p?.sports || {}).sort((a, b) => (b[0] === m) - (a[0] === m)); };
 function tone(p) { return toneOf(mainSport(p)); }
-function setTheme() { const dark = document.documentElement.dataset.theme === 'dark', bg = dark ? '#0f1115' : '#f5f6f8'; const ph = $('phone'); ph.style.setProperty('--bg', bg);  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
+function setTheme() { const dark = document.documentElement.dataset.theme === 'dark', bg = dark ? '#141915' : '#f2eee5'; const ph = $('phone'); ph.style.setProperty('--bg', bg);  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg); }
 const HINT = { 'Gimnasio': 'Pesas, máquinas…', 'Senderismo': 'Rutas de 15 km…', 'Pilates': 'Máquina, suelo…', 'Crossfit': 'RX, escalado…', 'Baloncesto': 'Pachangas, liga…', 'Voleibol': 'Pista, playa…', 'Boxeo': 'Saco, sparring…', 'Baile': 'Salsa, bachata…', 'Triatlón': 'Sprint, olímpico…', 'Esquí': 'Pistas rojas…', 'Golf': 'Hándicap 20…', 'Calistenia': 'Dominadas, muscle-up…', 'Pádel': 'Intermedio, 4ª categoría…', 'Running': '10K, media maratón…', 'Escalada': 'Bloque, 6b…', 'Ciclismo': 'Carretera, MTB…', 'Yoga': 'Vinyasa, hatha…', 'Fútbol': 'Fútbol 7, sala…', 'Tenis': 'Iniciación, NTRP 3.5…', 'Surf': 'Intermedio, longboard…', 'Trekking': 'Montaña, rutas de 20 km…', 'Natación': 'Piscina, aguas abiertas…' };
 const LV = ['Iniciación', 'Intermedio', 'Avanzado'];
 const SPLV = ['Iniciación', 'Intermedio', 'Avanzado', 'Competición'];   // nivel en cada deporte
@@ -1368,7 +1368,7 @@ function renderMe() {
   api.myVenues().then(v => { S.venues = v || []; $('meVenue').hidden = !S.venues.length; if (S.venues.length) $('meVenue').textContent = 'Panel de ' + S.venues[0].name; }).catch(() => {});
   api.myLeague().then(x => {
     const d = x?.done || 0, l = lvlOf(d), r = reliab(x);
-    $('meRel').innerHTML = `<small>Fiabilidad</small><b class="${r === null ? 'new' : relCls(r)}">${r === null ? 'Sin historial' : r + ' %'}</b>
+    $('meRel').innerHTML = `<small>Tu fiabilidad</small><b class="${r === null ? 'new' : relCls(r)}">${r === null ? 'Aún sin datos' : r + '<i>%</i>'}</b>
       <p>${r === null ? 'Se calcula a partir de tu primer plan completado.' : `Asististe a ${x.done} de ${x.done + x.flaky} planes`}</p><i><b style="width:${r || 0}%"></b></i>
       <p class="relnote">${r === null || r >= 85 ? 'Con un 85 % o más puedes acceder al plan sorpresa.' : 'Necesitas un 85 % para acceder al plan sorpresa.'} Cancelar con más de 24 h de antelación no cuenta como ausencia.</p>
       <div class="relst"><span><b>${x?.streak || 0}</b>Semanas seguidas</span><span><b>${x?.pos ? x.pos + 'º' : '—'}</b>Posición en la liga</span><span><b>${x?.month || 0}</b>Puntos del mes</span></div>`;
@@ -1466,35 +1466,44 @@ const WD = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 's�
 const hhmm = iso => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const dayWord = iso => { const d = dayIdx(iso); return d === 0 ? 'hoy' : d === 1 ? 'mañana' : (d < 7 ? 'el ' : 'el ') + WD[new Date(iso).getDay()] + (d >= 7 ? ' ' + new Date(iso).getDate() : ''); };
 const relCls = r => r === null ? 'new' : r >= 90 ? 'ok' : r < 70 ? 'lo' : '';
+const capDots = (n, t) => { const k = Math.min(t, 12); const f = Math.round(n / t * k); return `<span class="qdots" aria-hidden="true">${'<i class="on"></i>'.repeat(f)}${'<i></i>'.repeat(k - f)}</span>`; };
 function qCard(q) {
   const past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, left = Math.max(0, q.slots - q.members), af = S.afters?.[q.id];
-  const badge = q.flash && q.status === 'open' && !past && !q.mine ? '<em class="flash">Relámpago</em>' : q.status === 'cancelled' ? '<em class="no">Cancelado</em>' : q.status === 'done' ? '<em>Hecho</em>'
-    : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntado</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completo</em>' : left <= 3 ? `<em class="hot">${left === 1 ? 'Queda 1 plaza' : `Quedan ${left} plazas`}</em>` : '';
-  return `<button class="qc" data-id="${esc(q.id)}"><span class="qtop"><span class="qs">${esc(q.sport)}</span>${badge}</span>
-    <b>${esc(q.when_label)}${q.duration_min ? ` <span class="qdur2">· ${durTxt(q.duration_min)}</span>` : ''}</b>
-    <span class="qrow">${IC.pin}${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</span>${q.series_id ? `<span class="qrow">${IC.repeat}Cada semana</span>` : ''}${q.private ? `<span class="qrow">${IC.lock}Privado</span>` : ''}${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
-    <span class="qf"><span>Organiza ${esc(q.host_name)}${q.host_verified ? VB : ''}${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">${qUnreadOf(q.id) ? `<span class="cnt" aria-label="${qUnreadOf(q.id)} mensajes sin leer">${qUnreadOf(q.id)}</span>` : ''}<span class="qcap" aria-hidden="true"><i style="width:${Math.min(100, Math.round(q.members / q.slots * 100))}%"></i></span>${q.members}/${q.slots}</span></span>
-    ${af ? `<span class="qafter"><span>Después: ${esc(af.name)}</span><b>${af.discount} % de descuento</b></span>` : ''}</button>`;
+  const badge = q.flash && q.status === 'open' && !past && !q.mine ? '<em class="hot">Relámpago</em>' : q.status === 'cancelled' ? '<em class="no">Cancelado</em>' : q.status === 'done' ? '<em>Hecho</em>'
+    : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Vas</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completo</em>' : left <= 3 ? `<em class="hot">${left === 1 ? 'Última plaza' : `Quedan ${left}`}</em>` : '';
+  return `<button class="qc" data-id="${esc(q.id)}"><span class="qtime"><b>${hhmm(q.at_utc)}</b>${q.duration_min ? `<small>${durTxt(q.duration_min)}</small>` : ''}</span>
+    <span class="qbody"><span class="qtop"><span class="qs">${esc(q.sport)}</span>${badge}</span>
+    <span class="qplace">${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</span>
+    <span class="qmeta">${esc(q.host_name)}${q.host_verified ? VB : ''}${q.level != null ? ' · ' + LV[q.level] : ''}${q.series_id ? ' · Semanal' : ''}${q.private ? ' · Privado' : ''}</span>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
+    <span class="qfoot">${capDots(q.members, q.slots)}<span class="qn">${q.members}/${q.slots}${qUnreadOf(q.id) ? ` <span class="cnt" aria-label="${qUnreadOf(q.id)} mensajes sin leer">${qUnreadOf(q.id)}</span>` : ''}</span></span>
+    ${af ? `<span class="qafter">Después, <b>${esc(af.name)}</b> <i>−${af.discount} %</i></span>` : ''}</span></button>`;
+}
+const dayHead = iso => { const d = dayIdx(iso), w = WD[new Date(iso).getDay()], dt = new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+  return `<h4 class="qday"><b>${d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : w[0].toUpperCase() + w.slice(1)}</b><span>${d <= 1 ? w + ' ' : ''}${dt}</span></h4>`; };
+function qListHTML(list) {
+  const sorted = [...list].sort((a, b) => a.at_utc < b.at_utc ? -1 : 1); let last = null, out = '';
+  for (const q of sorted) { const k = new Date(q.at_utc).toDateString(); if (k !== last) { out += dayHead(q.at_utc); last = k; } out += qCard(q); }
+  return out;
 }
 function renderSorBan() {
   const s = S.sor;
   if (!s || (S.qmine && !s.mine) || (!S.qmine && S.qf === QEV)) { $('qdSor').innerHTML = ''; return; }
-  const t = s.revealed ? esc(s.title || 'Plan sorpresa') : `Plan sorpresa del ${WD[new Date(s.at_utc).getDay()]}`;
-  const sub = s.revealed ? `Desvelado · ${esc(s.when_label)}` : `${s.mine ? 'Inscrito' : 'Inscríbete sin conocer el plan'} · se desvela ${dayWord(s.reveal_at)} a las ${hhmm(s.reveal_at)}`;
-  $('qdSor').innerHTML = `<button type="button" class="sorban" id="sorBan"><span class="sorq" aria-hidden="true">${IC.gift}</span><span class="sort"><b>${t}</b><small>${sub}</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  const t = s.revealed ? esc(s.title || 'Plan sorpresa') : `${WD[new Date(s.at_utc).getDay()][0].toUpperCase() + WD[new Date(s.at_utc).getDay()].slice(1)}, ${hhmm(s.at_utc)}. ¿Te atreves?`;
+  const sub = s.revealed ? `Desvelado · ${esc(s.when_label)}` : `${s.mine ? 'Estás dentro · ' : ''}Se desvela ${dayWord(s.reveal_at)} a las ${hhmm(s.reveal_at)}`;
+  $('qdSor').innerHTML = `<button type="button" class="sorban${s.revealed ? ' rev' : ''}" id="sorBan"><span class="sorseal" aria-hidden="true">Q</span><span class="sort"><small>${s.revealed ? 'Plan sorpresa · desvelado' : 'Plan sorpresa de la semana'}</small><b>${t}</b><span>${sub}</span></span><span class="sorgo" aria-hidden="true">→</span></button>`;
   $('sorBan').onclick = openSor;
 }
 function renderQd() {
   const mine = !!S.qmine;
-  $('qdTitle').textContent = mine ? 'Mis planes' : S.qf === QEV ? 'Eventos' : 'Planes';
-  $('qdCity').textContent = mine ? 'A los que vas y los que organizas' : [S.me?.city, S.me?.zone].filter(Boolean).join(' · ') || 'Cerca de ti';
+  $('qdTitle').innerHTML = mine ? 'Mis planes' : S.qf === QEV ? 'Eventos' : `Planes en <i>${esc(S.me?.zone || S.me?.city || 'tu zona')}</i>`;
+  $('qdCity').textContent = mine ? 'Los que vas y los que organizas' : S.me?.zone && S.me?.city ? S.me.city : 'Cerca de ti';
   $('qdFil').hidden = mine;
   chips('qdFil', QF, [S.qf]);
   $('qdFil').onclick = e => { const b = e.target.closest('.chip'); if (b) { S.qf = +b.dataset.i; renderQd(); } };
   renderSorBan();
   if (!mine && S.qf === QEV) { if (S.qdMapOn) { S.qdMapOn = false; renderQdView(); } renderEvents(); return; }
   const list = qdVisible();
-  $('qdList').innerHTML = list.length ? list.map(qCard).join('') : `<div class="qempty"><b>${mine ? 'Aún no vas a ningún plan' : S.qf ? 'No hay planes para ' + QF[S.qf].toLowerCase() : 'Aún no hay planes cerca'}</b><p>${mine ? 'Apúntate a uno en Planes o crea el tuyo.' : 'Crea uno con día, hora y sitio, y deja que se apunte gente: «Rodaje de 6 km el jueves a las 19:30».'}</p><button class="btn" type="button" id="qdEmptyNew">Crear un plan</button></div>`;
+  $('qdList').innerHTML = list.length ? qListHTML(list) : `<div class="qempty"><b>${mine ? 'Aún no vas a ningún plan' : S.qf ? 'No hay planes para ' + QF[S.qf].toLowerCase() : 'Aún no hay planes cerca'}</b><p>${mine ? 'Apúntate a uno en Planes o crea el tuyo.' : 'Crea uno con día, hora y sitio, y deja que se apunte gente: «Rodaje de 6 km el jueves a las 19:30».'}</p><button class="btn" type="button" id="qdEmptyNew">Crear un plan</button></div>`;
   if ($('qdEmptyNew')) $('qdEmptyNew').onclick = openQNew;
   hydrateWx($('qdList'));
   if (S.qdMapOn) drawQdMap();
@@ -1583,11 +1592,15 @@ async function refreshQ() {
 function renderQ() {
   const q = S.q, [, a1, a2, dp] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
   $('qHead').style.cssText = `--t1:${a1};--t2:${a2};--t3:${dp}`;
-  $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3>
-    <p class="qrow where">${IC.pin}${esc(q.place)} · ${esc(q.city)}</p>${q.duration_min ? `<p class="qrow">${IC.clock}Duración: ${durTxt(q.duration_min)}</p>` : ''}
-    <p class="qrow">${IC.user}Organiza ${esc(q.host_name)}${q.host_verified ? VB : ''} · ${q.level != null ? LV[q.level] : 'Cualquier nivel'}</p>${q.private || q.series_id ? `<p class="qrow">${q.private ? IC.lock + 'Privado' : IC.repeat + 'Se repite cada semana'}</p>` : ''}${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
+  const dw = dayIdx(q.at_utc), wd = WD[new Date(q.at_utc).getDay()];
+  $('qHead').innerHTML = `<div class="tk1"><span class="qs">${esc(q.sport)}${q.series_id ? ' · semanal' : ''}${q.private ? ' · privado' : ''}</span>
+    <h3><b>${hhmm(q.at_utc)}</b><span>${dw === 0 ? 'Hoy' : dw === 1 ? 'Mañana' : wd[0].toUpperCase() + wd.slice(1)}<br>${new Date(q.at_utc).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</span></h3>
+    <p class="where">${esc(q.place)}<small>${esc(q.city)}</small></p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}</div>
+    <div class="tkcut" aria-hidden="true"></div>
+    <div class="tk2"><span><small>Plazas</small><b>${q.members}/${q.slots}</b></span><span><small>Duración</small><b>${q.duration_min ? durTxt(q.duration_min) : '—'}</b></span><span><small>Nivel</small><b>${q.level != null ? LV[q.level] : 'Libre'}</b></span></div>
+    <p class="tkhost">Organiza <b>${esc(q.host_name)}</b>${q.host_verified ? VB : ''}</p>`;
   const rels = S.qmem.filter(m => !m.absent).map(m => reliab(S.qlst?.[m.user_id])).filter(r => r !== null), avg = rels.length ? Math.round(rels.reduce((a, b) => a + b, 0) / rels.length) : null;
-  $('qMemT').innerHTML = `Asistentes (${q.members}/${q.slots})<span>${avg !== null ? `Fiabilidad media: ${avg} %` : ''}</span>`;
+  $('qMemT').innerHTML = `Quién va<span>${avg !== null ? `fiabilidad media <b>${avg} %</b>` : ''}</span>`;
   $('qMem').innerHTML = S.qmem.map(m => { const r = reliab(S.qlst?.[m.user_id]);
     return `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><span class="qmn"><b>${esc(m.profile.name)}${m.profile.verified ? VB : ''}</b><small>${m.user_id === q.host ? 'Organiza' : m.absent ? 'No vino' : m.checked_in && q.status === 'open' ? 'Ha llegado' : ''}</small></span><em class="qrel ${relCls(r)}">${r === null ? 'Nuevo' : r + ' %'}</em></span>`; }).join('')
     + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(2, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><span class="qmn"><b>Plaza libre</b></span></span>').join('') : '');
@@ -1637,11 +1650,11 @@ function renderQAfter() {
   if (!af) { $('qAfter').innerHTML = ''; return; }
   const addr = a => a ? `<span class="addr">${IC.pin}${esc(a)}</span>` : '';
   if (pk && !pk.locked) {
-    $('qAfter').innerHTML = `<div class="perk on"><small>Tu código de descuento</small><b>${esc(pk.name)}</b><span class="pcode">${esc(pk.code)}</span>
-      <p>${pk.discount} % de descuento${pk.offer ? ' en ' + esc(pk.offer).toLowerCase() : ''}. Muéstralo al pagar.${pk.redeemed_at ? ' <em>Ya utilizado.</em>' : ''}</p>${addr(pk.address || af.address)}</div>`;
+    $('qAfter').innerHTML = `<div class="perk on"><div class="pk1"><small>Después del plan</small><b>${esc(pk.name)}</b>${addr(pk.address || af.address)}</div>
+      <div class="pkcut" aria-hidden="true"></div><div class="pk2"><span class="pdisc">−${pk.discount}<i>%</i></span><span class="pcode">${esc(pk.code)}</span><p>${pk.offer ? esc(pk.offer) + '. ' : ''}${pk.redeemed_at ? '<em>Ya utilizado</em>' : 'Enséñalo al pagar.'}</p></div></div>`;
     return;
   }
-  $('qAfter').innerHTML = `<h5 class="qsec">Después del plan</h5><div class="perk"><b>${esc(af.name)}</b><p>${af.offer ? esc(af.offer) + ' · ' : ''}${af.discount} % de descuento para quien registre su llegada con el QR</p>${addr(af.address)}${q.mine && q.status !== 'cancelled' ? `<em class="lock">${IC.lock}Se activa al registrar tu llegada</em>` : ''}</div>`;
+  $('qAfter').innerHTML = `<h5 class="qsec">Después del plan</h5><div class="perk"><div class="pk1"><b>${esc(af.name)}</b><p>${af.offer ? esc(af.offer) : 'Descuento para el grupo'}</p>${addr(af.address)}</div><div class="pkcut" aria-hidden="true"></div><div class="pk2"><span class="pdisc">−${af.discount}<i>%</i></span><p>${q.mine && q.status !== 'cancelled' ? `${IC.lock} Se activa cuando registras tu llegada` : 'Para quien llega y registra su llegada con el QR'}</p></div></div>`;
 }
 // ---------- plan sorpresa ----------
 function openSor() { if (!S.sor) return; renderSor(); openSheet('shSor'); }
