@@ -1638,7 +1638,7 @@ async function openYear() {
     sp ? { c: 'g3', h: `<p>Tu deporte del año</p><h2 class="ysp">${esc(sp)}</h2><p>${d.sports > 1 ? `y has probado <b>${d.sports}</b> deportes distintos` : 'fiel a tu deporte 💪'}</p>` } : null,
     d.streak || d.month ? { c: 'g4', h: `${d.streak ? `<p>Tu mejor racha</p><div class="yn">${d.streak}</div><h3>semana${d.streak === 1 ? '' : 's'} seguidas</h3>` : ''}${d.month ? `<p>Tu mes más activo fue <b>${MES[d.month - 1]}</b></p>` : ''}` } : null,
     { c: 'g5', h: `<p>En la liga sumaste</p><div class="yn">${d.pts}</div><h3>puntos</h3>${d.badges ? `<p>y ganaste <b>${d.badges}</b> insignia${d.badges === 1 ? '' : 's'} de podio 🏅</p>` : ''}${d.top_kudo ? `<p>Lo que más dicen de ti: <b>${esc(KUDOS[d.top_kudo] || d.top_kudo)}</b></p>` : ''}` },
-    { c: 'g6', h: `<div class="ycard" id="yCard"><small>NEXO · ${y}</small><b>${esc(n)}</b><ul><li><span>${d.done}</span>quedadas</li><li><span>${d.people}</span>personas</li><li><span>${d.streak}</span>semanas de racha</li><li><span>${d.pts}</span>puntos</li></ul>${sp ? `<em>${esc(sp)}</em>` : ''}</div><button type="button" class="btn yshare" id="yShare">Compartir mi año</button>` }
+    { c: 'g6', h: `<div class="ypost" id="yPost"><div class="yload">Preparando tu historia…</div></div><div class="ybtns"><button type="button" class="btn yshare" id="yShare">Compartir en historias</button><button type="button" class="ysave" id="ySave">Guardar imagen</button></div>` }
   ].filter(Boolean);
   S.yr = { i: 0, slides, d, y };
   $('yrBars').innerHTML = slides.map(() => '<i><b></b></i>').join('');
@@ -1649,58 +1649,93 @@ function showYear() {
   $('yrSlide').className = 'yrs ' + s.c; $('yrSlide').innerHTML = s.h;
   $('yrBars').querySelectorAll('i').forEach((b, k) => b.className = k < i ? 'done' : k === i ? 'now' : '');
   clearTimeout(S.yr.t); if (i < slides.length - 1) S.yr.t = setTimeout(() => { S.yr.i++; showYear(); }, 5000);
-  if ($('yShare')) $('yShare').onclick = e => { e.stopPropagation(); shareYear(); };
+  if ($('yShare')) { $('yShare').onclick = e => { e.stopPropagation(); shareYear(); }; $('ySave').onclick = e => { e.stopPropagation(); saveYear(); }; yearPreview(); }
+}
+async function yearBlob() {
+  const Y = S.yr; if (!Y.blob) Y.blob = drawYear(Y.d, Y.y).then(cv => new Promise(r => cv.toBlob(r, 'image/png')));
+  return Y.blob;
+}
+async function yearPreview() {
+  const Y = S.yr, blob = await yearBlob(); if (S.yr !== Y || !$('yPost')) return;
+  Y.url = Y.url || URL.createObjectURL(blob);
+  $('yPost').innerHTML = `<img alt="Tu año en Nexo, listo para compartir" src="${Y.url}">`;
+}
+function saveYear() {
+  yearBlob().then(blob => { const a = document.createElement('a'); a.href = S.yr.url || URL.createObjectURL(blob); a.download = `nexo-${S.yr.y}.png`; a.click(); toast('Imagen guardada: súbela a tu historia de Instagram'); });
 }
 $('yrSlide').onclick = e => { if (!S.yr || e.target.closest('button')) return; const r = $('yr').getBoundingClientRect(); if (e.clientX - r.left < r.width / 3) S.yr.i = Math.max(0, S.yr.i - 1); else if (S.yr.i < S.yr.slides.length - 1) S.yr.i++; else return; showYear(); };
 $('yrX').onclick = () => { clearTimeout(S.yr?.t); $('yr').hidden = true; };
 async function shareYear() {
-  const { d, y } = S.yr, W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  try { await Promise.all(['800 100px Manrope', '600 40px Manrope'].map(f => document.fonts.load(f))); } catch (e) {}
-  const F = (w, s) => `${w} ${s}px Manrope, system-ui, sans-serif`;
-  const fit = (t, w, s, max) => { g.font = F(w, s); while (g.measureText(t).width > max && s > 20) { s -= 4; g.font = F(w, s); } return s; };
-  const track = (t, x, yy, sp, align = 'center') => { g.letterSpacing = sp + 'px'; g.textAlign = align; g.fillText(t, x + (align === 'center' ? sp / 2 : 0), yy); g.letterSpacing = '0px'; };
-  // fondo: noche → lavanda, con luces
-  const bg = g.createLinearGradient(0, 0, W * .4, H); bg.addColorStop(0, '#232845'); bg.addColorStop(.45, '#4b4f86'); bg.addColorStop(1, '#a898c4'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const glow = (x, yy, r, c) => { const rg = g.createRadialGradient(x, yy, 0, x, yy, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); };
-  glow(900, 260, 620, 'rgba(127,156,192,.55)'); glow(120, 1500, 700, 'rgba(232,182,76,.22)'); glow(980, 1750, 520, 'rgba(216,190,255,.35)');
-  // arco del logo, enorme, de fondo
-  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 70; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-60, 1240); g.quadraticCurveTo(540, 380, 1140, 1240); g.stroke();
-  // cabecera: logo + NEXO
-  g.font = F(800, 44); g.letterSpacing = '18px'; const nw = g.measureText('NEXO').width - 18; g.letterSpacing = '0px';
-  const ms = 64, gap = 26, mx = (W - (ms + gap + nw)) / 2, my = 120, mg = g.createLinearGradient(mx, my, mx + ms, my + ms); mg.addColorStop(0, '#7f9cc0'); mg.addColorStop(1, '#a898c4');
-  g.fillStyle = mg; g.beginPath(); g.roundRect(mx, my, ms, ms, 16); g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(mx + 17, my + 40); g.quadraticCurveTo(mx + 32, my + 14, mx + 47, my + 40); g.stroke();
-  g.fillStyle = '#fff'; [17, 47].forEach(dx => { g.beginPath(); g.arc(mx + dx, my + 41, 6, 0, 7); g.fill(); });
-  g.fillStyle = '#fff'; g.font = F(800, 44); track('NEXO', mx + ms + gap, 168, 18, 'left');
-  // título
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = F(700, 40); track('MI AÑO EN MOVIMIENTO', W / 2, 300, 10);
-  const ny = new Intl.NumberFormat('es-ES', { useGrouping: false }).format(y);
-  const tg = g.createLinearGradient(0, 330, 0, 560); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#d9d2ff'); g.fillStyle = tg;
-  g.font = F(800, 250); track(ny, W / 2, 545, -8);
-  const nm = (S.me?.name || '').toUpperCase(); g.fillStyle = '#fff'; fit(nm, 800, 56, 900); track(nm, W / 2, 640, 6);
-  // dato estrella
-  const card = (x, yy, w, h, r = 44, fill = 'rgba(255,255,255,.12)') => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, yy, w, h, r); g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.stroke(); };
-  card(90, 710, 900, 420, 56);
-  const gold = g.createLinearGradient(0, 760, 0, 1010); gold.addColorStop(0, '#fff3c9'); gold.addColorStop(1, '#e8b64c'); g.fillStyle = gold;
-  g.font = F(800, 300); track(String(d.done), W / 2, 1010, -10);
-  g.fillStyle = '#fff'; g.font = F(800, 46); track(d.done === 1 ? 'QUEDADA' : 'QUEDADAS', W / 2, 1085, 14);
-  // cuatro datos
-  const stats = [[d.people, d.people === 1 ? 'persona nueva' : 'personas nuevas'], [d.streak, 'semanas de racha'], [d.pts, 'puntos en la liga'], [d.kudos ?? d.sports, d.kudos != null ? 'valoraciones' : 'deportes']];
-  stats.forEach(([v, t], k) => { const x = 90 + (k % 2) * 465, yy = 1160 + Math.floor(k / 2) * 230; card(x, yy, 435, 205, 40);
-    g.fillStyle = '#fff'; g.font = F(800, 110); g.textAlign = 'left'; g.fillText(String(v ?? 0), x + 40, yy + 122);
-    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = F(700, 34); g.fillText(t, x + 42, yy + 172); });
-  // deporte del año
-  if (d.sport) {
-    const sp = d.sport.toUpperCase(), ss = fit(sp, 800, 96, 760), tw = g.measureText(sp).width;
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = F(700, 34); track('MI DEPORTE DEL AÑO', W / 2, 1662, 8);
-    const pw = Math.max(tw, 300) + 120; g.fillStyle = '#fff'; g.beginPath(); g.roundRect((W - pw) / 2, 1690, pw, ss + 44, (ss + 44) / 2); g.fill();
-    g.fillStyle = '#3d3f72'; g.font = F(800, ss); g.textAlign = 'center'; g.fillText(sp, W / 2, 1690 + ss + 6);
-  } else { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(800, 52); track('¿QUEDAMOS?', W / 2, 1800, 6); }
-  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = F(600, 28); track('nexobalance.github.io/nexo', W / 2, 1880, 2);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `nexo-${y}.png`, { type: 'image/png' });
+  const { y } = S.yr, blob = await yearBlob(), file = new File([blob], `nexo-${y}.png`, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${y} en Nexo` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Imagen descargada: súbela a tu historia de Instagram');
+  saveYear();
+}
+// la historia (1080×1920): la misma imagen que se ve en pantalla es la que se comparte
+async function drawYear(d, y) {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  try { await Promise.all(['800 100px Manrope', '700 40px Manrope', 'italic 700 100px Fraunces'].map(f => document.fonts.load(f))); } catch (e) {}
+  const t = toneOf(d.sport), me = S.me || {};
+  const F = (w, z, fam = 'Manrope, system-ui, sans-serif') => `${w} ${z}px ${fam}`, SERIF = 'Fraunces, Georgia, serif';
+  const fit = (txt, w, z, max, fam) => { g.font = F(w, z, fam); while (g.measureText(txt).width > max && z > 20) { z -= 4; g.font = F(w, z, fam); } return z; };
+  const track = (txt, x, yy, sp, align = 'center') => { g.letterSpacing = sp + 'px'; g.textAlign = align; g.fillText(txt, x + (align === 'center' ? sp / 2 : 0), yy); g.letterSpacing = '0px'; };
+  const pl = (n, a, b) => (n === 1 ? a : b);
+  // fondo: noche profunda teñida con los colores de tu deporte
+  const bg = g.createLinearGradient(0, 0, W * .5, H); bg.addColorStop(0, '#151833'); bg.addColorStop(.55, '#2a2d5c'); bg.addColorStop(1, t[3]); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = (x, yy, r, c) => { const rg = g.createRadialGradient(x, yy, 0, x, yy, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); };
+  g.globalAlpha = .55; glow(920, 380, 640, t[1]); g.globalAlpha = .4; glow(80, 1180, 700, t[2]); g.globalAlpha = .35; glow(1000, 1820, 560, '#a898c4'); g.globalAlpha = 1;
+  // grano fino, como una foto
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .06})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  // arco del logo gigante de fondo
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 64; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-80, 1000); g.quadraticCurveTo(540, 120, 1160, 1000); g.stroke();
+  // cabecera: logo + NEXO
+  g.font = F(800, 40); g.letterSpacing = '16px'; const nw = g.measureText('NEXO').width - 16; g.letterSpacing = '0px';
+  const ms = 58, gap = 22, mx = (W - (ms + gap + nw)) / 2, my = 104, mg = g.createLinearGradient(mx, my, mx + ms, my + ms); mg.addColorStop(0, '#7f9cc0'); mg.addColorStop(1, '#a898c4');
+  g.fillStyle = mg; g.beginPath(); g.roundRect(mx, my, ms, ms, 15); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(mx + 15, my + 36); g.quadraticCurveTo(mx + 29, my + 12, mx + 43, my + 36); g.stroke();
+  g.fillStyle = '#fff'; [15, 43].forEach(dx => { g.beginPath(); g.arc(mx + dx, my + 37, 5.5, 0, 7); g.fill(); });
+  g.font = F(800, 40); track('NEXO', mx + ms + gap, 148, 16, 'left');
+  // foto de perfil con aro de historia
+  const cx = W / 2, cy = 380, R = 118;
+  const ring = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); ring.addColorStop(0, t[1]); ring.addColorStop(.5, t[2]); ring.addColorStop(1, '#a898c4');
+  g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, R + 14, 0, 7); g.fill();
+  g.fillStyle = '#151833'; g.beginPath(); g.arc(cx, cy, R + 4, 0, 7); g.fill();
+  const url = api.photoUrl(me.photo_path);
+  const img = url ? await new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => r(null), 4000); im.onload = () => { clearTimeout(to); r(im); }; im.onerror = () => { clearTimeout(to); r(null); }; im.src = url; }) : null;
+  g.save(); g.beginPath(); g.arc(cx, cy, R - 4, 0, 7); g.clip();
+  if (img) { const sc = Math.max((R * 2) / img.width, (R * 2) / img.height), iw = img.width * sc, ih = img.height * sc; g.drawImage(img, cx - iw / 2, cy - ih / 2, iw, ih); }
+  else { g.fillStyle = t[0]; g.fillRect(cx - R, cy - R, R * 2, R * 2); g.fillStyle = '#17181c'; g.font = F(800, 110); g.textAlign = 'center'; g.fillText((me.name || '?').trim()[0]?.toUpperCase() || '?', cx, cy + 40); }
+  g.restore();
+  // nombre y año
+  g.fillStyle = '#fff'; const nm = (me.name || '').trim(); fit(nm, 800, 64, 860); g.textAlign = 'center'; g.fillText(nm, cx, 590);
+  g.fillStyle = 'rgba(255,255,255,.72)'; g.font = F(700, 32); track(`MI ${y} EN MOVIMIENTO`, cx, 646, 9);
+  // dato estrella: quedadas
+  const gold = g.createLinearGradient(0, 700, 0, 1000); gold.addColorStop(0, '#fff6d6'); gold.addColorStop(1, '#f0b94a'); g.fillStyle = gold;
+  const big = String(d.done ?? 0); fit(big, 800, 330, 900); g.letterSpacing = '-12px'; g.textAlign = 'center'; g.fillText(big, cx - 6, 980); g.letterSpacing = '0px';
+  g.fillStyle = '#fff'; g.font = F(800, 46); track(pl(d.done, 'QUEDADA', 'QUEDADAS'), cx, 1052, 16);
+  // pegatinas con los datos (como las de las historias)
+  const stats = [[d.people, pl(d.people, 'persona nueva', 'personas nuevas')], [d.streak, pl(d.streak, 'semana de racha', 'semanas de racha')], [d.pts, pl(d.pts, 'punto en la liga', 'puntos en la liga')], d.kudos != null ? [d.kudos, pl(d.kudos, 'valoración', 'valoraciones')] : [d.sports, pl(d.sports, 'deporte', 'deportes')]];
+  const rots = [-3.5, 2.5, 2, -2.5];
+  stats.forEach(([v, lab], k) => {
+    const w = 430, h = 200, x = 85 + (k % 2) * 480 + w / 2, yy = 1130 + Math.floor(k / 2) * 240 + h / 2;
+    g.save(); g.translate(x, yy); g.rotate(rots[k] * Math.PI / 180);
+    g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
+    g.fillStyle = k % 3 ? '#ffffff' : t[0]; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.fill(); g.shadowColor = 'transparent';
+    const ng = g.createLinearGradient(-w / 2, 0, w / 2, 0); ng.addColorStop(0, t[3]); ng.addColorStop(1, '#4b4f86'); g.fillStyle = ng;
+    g.font = F(800, 104); g.textAlign = 'left'; g.letterSpacing = '-4px'; g.fillText(String(v ?? 0), -w / 2 + 40, 22); g.letterSpacing = '0px';
+    g.fillStyle = '#2a2d5c'; fit(lab, 700, 34, w - 80); g.fillText(lab, -w / 2 + 42, 72);
+    g.restore();
+  });
+  // deporte del año en la letra de Nexo
+  if (d.sport) {
+    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = F(700, 32); track('MI DEPORTE DEL AÑO', cx, 1640, 9);
+    const sp = d.sport.toUpperCase(), z = fit(sp, 'italic 700', 170, 860, SERIF);
+    const sg = g.createLinearGradient(cx - 400, 0, cx + 400, 0); sg.addColorStop(0, '#ffffff'); sg.addColorStop(.5, t[1]); sg.addColorStop(1, t[2]);
+    g.save(); g.translate(cx, 1668 + z * .76); g.rotate(-4 * Math.PI / 180); g.fillStyle = sg; g.font = F('italic 700', z, SERIF); g.textAlign = 'center'; g.fillText(sp, 0, 0); g.restore();
+  } else { g.fillStyle = '#fff'; g.font = F('italic 700', 110, SERIF); g.textAlign = 'center'; g.fillText('¿Quedamos?', cx, 1790); }
+  // pie
+  g.fillStyle = 'rgba(255,255,255,.62)'; g.font = F(700, 28); track('nexobalance.github.io/nexo', cx, 1880, 2);
+  return cv;
 }
 
 // ---------- Nexo Plus ----------

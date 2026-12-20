@@ -556,7 +556,13 @@ textarea.in{resize:none;min-height:84px}
 .yrs.g3{background:linear-gradient(160deg,#8b88bd,#a898c4 50%,#c6a8c6)}
 .yrs.g4{background:linear-gradient(160deg,#4f6a92,#7f9cc0)}
 .yrs.g5{background:linear-gradient(160deg,#6e6aa8,#9a8fc6 60%,#7f9cc0)}
-.yrs.g6{background:linear-gradient(160deg,#3f4a72,#8b88bd)}
+.yrs.g6{background:radial-gradient(120% 80% at 50% 0%,#2a2d5c,#151833);padding:56px 20px 22px;gap:14px;cursor:default}
+.ypost{flex:1;min-height:0;width:100%;display:grid;place-items:center}
+.ypost img{max-height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);animation:yrin .5s ease}
+.yload{font-weight:700;opacity:.7}
+.ybtns{display:flex;flex-direction:column;gap:6px;width:100%;max-width:320px;flex:none}
+.ybtns .yshare{max-width:none;margin:0}
+.ysave{color:#fff;font-weight:700;padding:10px;opacity:.85}
 .yrs h2{font:400 54px/1.02 Anton,Manrope,sans-serif;letter-spacing:.03em;margin:6px 0 10px}
 .yrs h2.ysp{font-size:46px;text-transform:uppercase}
 .yrs h3{font-size:22px;margin:0 0 8px}
