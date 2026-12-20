@@ -26,7 +26,7 @@
 </script>
 <title>Nexo · Planes con gente que viene</title>
 <meta name="description" content="Planes de deporte cerca de ti con gente que de verdad viene: fiabilidad visible, llegada con QR y descuento en el sitio de después.">
-<meta name="theme-color" content="#f4f3fb">
+<meta name="theme-color" content="#f5f6f8">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
@@ -35,8 +35,8 @@
 <meta name="apple-mobile-web-app-title" content="Nexo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261222pl">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Anton&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=20261222sb">
 </head>
 <body>
 <div class="wrap">
@@ -53,7 +53,7 @@
   <!-- ENTRAR / REGISTRO -->
   <section class="screen" id="sAuth" hidden>
    <div class="scroll-y">
-    <div class="logo" style="font-size:30px;margin-top:40px">NEXO</div>
+    <div class="logo" style="font-size:30px;margin-top:40px">Nexo</div>
     <h3>Planes de deporte<br>con gente que viene</h3>
     <p class="sub">Rodajes, pádel, escalada… con día, hora y sitio.</p>
     <div class="seg" role="tablist">
@@ -83,7 +83,7 @@
   <!-- INVITACIÓN A UNA QUEDADA (con enlace, también sin cuenta) -->
   <section class="screen" id="sInv" hidden>
    <div class="scroll-y">
-    <div class="logo" style="margin-top:30px">NEXO</div>
+    <div class="logo" style="margin-top:30px">Nexo</div>
     <p class="invk">Te han invitado a una quedada</p>
     <div class="invcard" id="invCard"></div>
     <div class="invact" id="invAct"></div>
@@ -92,7 +92,7 @@
 
   <!-- NUEVA CONTRASEÑA -->
   <section class="screen" id="sReset" hidden>
-   <div class="logo" style="margin-top:40px">NEXO</div>
+   <div class="logo" style="margin-top:40px">Nexo</div>
    <h3>Nueva contraseña</h3>
    <form id="resetForm">
     <label class="field"><span>Contraseña nueva</span><input class="in" id="rPass" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -103,7 +103,7 @@
 
   <!-- DEPORTES -->
   <section class="screen" id="sSports" hidden>
-   <div class="logo">NEXO</div>
+   <div class="logo">Nexo</div>
    <h3>¿Qué deportes te mueven?</h3>
    <p class="sub">Elige todos los que quieras. Así te encontramos tu gente.</p>
    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="spSearch" type="search" placeholder="Buscar deporte" autocomplete="off" aria-label="Buscar deporte"></label>
@@ -120,7 +120,7 @@
   <section class="screen" id="sEdit" hidden>
    <div class="top">
     <button class="ic" id="edBack" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="logo">NEXO</div><span></span>
+    <div class="logo">Nexo</div><span></span>
    </div>
    <form id="edForm" class="scroll-y" novalidate>
     <h3 id="edTitle">Tu perfil</h3>
@@ -151,7 +151,7 @@
   <section class="screen tabs" id="sDisc" hidden>
    <div class="top">
     <button type="button" class="plustop" id="dPlus" aria-label="Eres Nexo Plus" style="visibility:hidden">PLUS</button>
-    <div class="logo">NEXO</div>
+    <div class="logo">Nexo</div>
     <button class="ic glass" id="dFilter" aria-label="Filtros"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
    </div>
    <div class="deck" id="deck"></div>
@@ -166,7 +166,7 @@
   <!-- NUEVO NEXO -->
   <section class="screen" id="sMatch" hidden>
    <div class="top"><span></span><div></div><button class="ic glass" id="mClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-   <div class="logo" style="font-size:24px;margin-top:-6px">NEXO</div>
+   <div class="logo" style="font-size:24px;margin-top:-6px">Nexo</div>
    <p class="sub" id="mTitle"></p>
    <div class="duo"><div class="av" id="mMe"></div><div class="av" id="mOther"></div></div>
    <div id="mPct"></div>
@@ -176,7 +176,7 @@
 
   <!-- MIS NEXOS -->
   <section class="screen tabs" id="sList" hidden>
-   <div class="logo">NEXO</div>
+   <div class="logo">Nexo</div>
    <div class="pushban" id="pushBan" hidden><span>🔔</span><p><b>Activa los avisos</b>Entérate al momento de mensajes y nexos nuevos.</p><button type="button" id="pbOn">Activar</button><button type="button" class="x" id="pbX" aria-label="Ahora no">✕</button></div>
    <input type="search" class="in srchin" id="lsQ" placeholder="🔍 Buscar personas o mensajes" autocomplete="off" aria-label="Buscar en tus chats">
    <div class="scroll-y"><div id="lsRes"></div><div class="list" id="list"></div></div>
@@ -214,16 +214,14 @@
   <section class="screen" id="sView" hidden>
    <div class="top">
     <button class="ic" id="vBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="logo">NEXO</div><span></span>
+    <div class="logo">Nexo</div><span></span>
    </div>
    <div class="deck" id="vCard"></div>
   </section>
 
   <!-- QUEDADAS -->
   <section class="screen tabs" id="sQd" hidden>
-   <div class="top topw"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><div class="logo">NEXO</div><span class="topr"><button class="ic glass" id="qdAlerts" aria-label="Alertas de quedadas"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="aldot" id="alDot" hidden></i></button><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
-   <p class="sub qdcity" id="qdCity">Planes cerca de ti</p>
-   <h2 class="qdtt" id="qdTitle">Planes cerca</h2>
+   <div class="apphd"><div class="hdt"><small id="qdCity">Planes cerca de ti</small><h2 id="qdTitle">Planes</h2></div><span class="topr"><button class="ic glass" id="qdMapBtn" aria-label="Ver en el mapa"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><button class="ic glass" id="qdAlerts" aria-label="Alertas de quedadas"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="aldot" id="alDot" hidden></i></button><button class="ic glass" id="qdNew" aria-label="Crear quedada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
    <div class="chips qfil" id="qdFil"></div>
    <div class="scroll-y" id="qdScroll"><div id="qdSor"></div><div class="list" id="qdList"></div></div>
    <div class="qmap" id="qdMap" hidden></div>
@@ -233,7 +231,7 @@
   <section class="screen" id="sQ" hidden>
    <div class="top">
     <button class="ic" id="qBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="logo">NEXO</div>
+    <div class="tt">Detalle del plan</div>
     <span></span>
    </div>
    <div class="scroll-y" id="qScroll">
@@ -255,7 +253,7 @@
 
   <!-- LIGA -->
   <section class="screen tabs" id="sLiga" hidden>
-   <div class="logo">NEXO</div>
+   <div class="apphd"><div class="hdt"><small>Clasificación del mes</small><h2>Liga</h2></div></div>
    <div class="scroll-y">
     <div class="lghead">
      <small class="lgeye">Liga mensual</small>
@@ -282,7 +280,7 @@
 
   <!-- MI PERFIL -->
   <section class="screen tabs" id="sMe" hidden>
-   <div class="top"><span></span><div class="logo">NEXO</div><button type="button" class="ic glass" id="meSet" aria-label="Ajustes"><span class="sdot" id="setdot" hidden></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+   <div class="apphd"><div class="hdt"><small>Tu cuenta</small><h2>Perfil</h2></div><span class="topr"><button type="button" class="ic glass" id="meSet" aria-label="Ajustes"><span class="sdot" id="setdot" hidden></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>
    <div class="scroll-y">
     <div class="me-card">
      <div class="av" id="meAv"></div>
@@ -650,10 +648,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261222pl"></script>
+<script src="../config.js?v=20261222sb"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261222pl"></script>
-<script src="../app.js?v=20261222pl"></script>
+<script src="../api.js?v=20261222sb"></script>
+<script src="../app.js?v=20261222sb"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {
