@@ -47,7 +47,7 @@ try { Object.assign(S.filter, JSON.parse(localStorage.getItem('nexo-filter')) ||
 if (!(S.filter.show >= 0 && S.filter.show < SHOW.length)) S.filter.show = 0;
 
 // ---------- utilidades de pantalla ----------
-const SCREENS = ['sLoad', 'sAuth', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sSet', 'sQd', 'sQ', 'sLiga'];
+const SCREENS = ['sLoad', 'sAuth', 'sInv', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sSet', 'sQd', 'sQ', 'sLiga'];
 const TABBED = ['sDisc', 'sQd', 'sLiga', 'sList', 'sMe'];
 function show(id) {
   SCREENS.forEach(s => $(s).hidden = s !== id);
@@ -139,6 +139,9 @@ api.onAuth((ev, user) => {
 });
 async function afterLogin() {
   if (location.hash === '#registro') { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (!S.user) setMode('up'); }   // viene de la web: abre «Crear cuenta»
+  const inv = (location.hash.match(/inv=([0-9a-z]+)/i) || [])[1];
+  if (inv && !S.user) { openInvite(inv); return; }
+  if (inv) { localStorage.setItem('nexo-inv', inv); try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // se abre en cuanto tengas perfil
   if (!S.user) { show('sAuth'); return; }
   show('sLoad');
   $('loadMsg').hidden = true; $('loadBtns').hidden = true;
@@ -390,7 +393,7 @@ $('edForm').onsubmit = async e => {
     S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
     const wasOnb = S.onboarding; S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
-    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); maybeTour(); loadQUnread(); }
+    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); loadQUnread(); if (!pendingInvite()) maybeTour(); }
     loadDeck(); renderMe(); show(wasOnb ? 'sDisc' : 'sMe');
   } catch (err) { $('edErr').textContent = errText(err); }
   finally { $('edSave').disabled = false; }
@@ -1254,12 +1257,21 @@ addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape'
 function openFromHash() {
   const qr = location.hash.match(/qr=([0-9a-z-]+)\.([0-9a-z]+)/i); if (qr && S.user) { qrCheckIn(qr[1], qr[2]); return; }
   const pl = (location.hash.match(/plus=(ok|no|fin)/) || [])[1]; if (pl) { plusReturn(pl); return; }
+  const inv = (location.hash.match(/inv=([0-9a-z]+)/i) || [])[1]; if (inv && S.user) { openInvite(inv); return; }
+  if (S.user && pendingInvite()) return;
   const qid = (location.hash.match(/q=([0-9a-z-]+)/i) || [])[1]; if (qid && S.user) { openQ(qid); return; }
   const id = (location.hash.match(/chat=([0-9a-z-]+)/i) || [])[1]; if (!id || !S.user) return;
   const m = S.matches.find(x => x.id === id);
   if (m) { if (!(S.screen === 'sChat' && S.chat?.id === id)) openChat(m); }
   else loadMatches().then(() => { const m2 = S.matches.find(x => x.id === id); if (m2) openChat(m2); });
 }
+
+// un enlace de Nexo abierto con la app ya en marcha (invitación, quedada, chat)
+window.addEventListener('hashchange', () => {
+  const inv = (location.hash.match(/inv=([0-9a-z]+)/i) || [])[1];
+  if (inv && !S.user) { openInvite(inv); return; }
+  if (S.user && S.me) openFromHash();
+});
 
 // ---------- tiempo real ----------
 let unsub = null;
@@ -1366,7 +1378,7 @@ $('meDel').onclick = async () => {
 };
 
 // ---------- quedadas de grupo ----------
-const QF = ['Todas', 'Mi ciudad', 'Mis quedadas'];
+const QF = ['Todas', 'Mi ciudad', 'Mis quedadas', 'Eventos'];
 const SLOTS = [2, 3, 4, 5, 6, 8, 10, 12];
 const DURS = [30, 45, 60, 90, 120, 180];
 const durTxt = m => !m ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
@@ -1382,12 +1394,13 @@ function qCard(q) {
   const [, a1, a2, dp] = qTone(q), full = q.members >= q.slots, past = new Date(q.at_utc) <= Date.now();
   const badge = q.flash && q.status === 'open' && !past && !q.mine ? '<em class="flash">Relámpago</em>' : q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
   return `<button class="qc${q.flash && q.status === 'open' && !past ? ' isflash' : ''}" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
-    <b>${esc(q.when_label)}${q.duration_min ? ` · ⏱ ${durTxt(q.duration_min)}` : ''}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
+    <b>${esc(q.when_label)}${q.duration_min ? ` · ⏱ ${durTxt(q.duration_min)}` : ''}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}${q.private ? '<span class="qwk priv">🔒 Privada</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
     <span class="qf"><span>${esc(q.host_name)}${q.host_verified ? VB : ''} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">${qUnreadOf(q.id) ? `<span class="cnt" aria-label="${qUnreadOf(q.id)} mensajes sin leer">${qUnreadOf(q.id)}</span>` : ''}👥 ${q.members}/${q.slots}</span></span></button>`;
 }
 function renderQd() {
   chips('qdFil', QF, [S.qf]);
   $('qdFil').onclick = e => { const b = e.target.closest('.chip'); if (b) { S.qf = +b.dataset.i; renderQd(); } };
+  if (S.qf === 3) { if (S.qdMapOn) { S.qdMapOn = false; renderQdView(); } renderEvents(); return; }
   const list = qdVisible();
   $('qdList').innerHTML = list.length ? list.map(qCard).join('') : `<div class="qempty"><b>${S.qf === 2 ? 'Aún no te has apuntado a ninguna' : 'No hay quedadas abiertas'}</b><p>Crea una y deja que se apunte gente: «Busco 3 para fútbol el jueves».</p><button class="btn" type="button" id="qdEmptyNew">Crear quedada</button></div>`;
   if ($('qdEmptyNew')) $('qdEmptyNew').onclick = openQNew;
@@ -1416,7 +1429,7 @@ function openQNew() {
   const mine = Object.keys(S.me?.sports || {}), list = mine.length ? mine : ['Running', 'Pádel', 'Fútbol'];
   chips('qnSport', list, [0]); chips('qnWhen', WHEN, [1]); chips('qnSlots', SLOTS.map(String), [2]); chips('qnDur', DURS.map(durTxt), [2]); chips('qnLvl', ['Cualquiera', ...LV], [0]);
   $('qnDate').min = ymd(new Date()); $('qnDate').value = whenDate(1); $('qnTime').value = '19:00'; $('qnPlace').value = ''; $('qnNote').value = ''; $('qnErr').textContent = ''; $('qnErr').hidden = true;
-  S.qnPos = null; $('qnWeekly').checked = false; $('qnFlash').checked = false; $('qnMap').hidden = true; $('qnPin').hidden = false; $('qnPinTxt').hidden = true; if (S.qnMarker) { S.qnMarker.remove(); S.qnMarker = null; }
+  S.qnPos = null; $('qnWeekly').checked = false; $('qnFlash').checked = false; $('qnPrivate').checked = false; $('qnMap').hidden = true; $('qnPin').hidden = false; $('qnPinTxt').hidden = true; if (S.qnMarker) { S.qnMarker.remove(); S.qnMarker = null; }
   openSheet('shQNew');
 }
 $('qnWhen').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) $('qnDate').value = whenDate(+b.dataset.i); });
@@ -1430,13 +1443,16 @@ $('qnSend').onclick = async () => {
   const lv = picked('qnLvl')[0] || 0, flash = $('qnFlash').checked;
   if (flash && new Date(at) > new Date(Date.now() + 3 * 3600e3)) return err('Una quedada relámpago tiene que empezar en las próximas 3 horas.');
   if (flash && $('qnWeekly').checked) return err('Una quedada relámpago no puede repetirse cada semana.');
+  const priv = $('qnPrivate').checked;
+  if (flash && priv) return err('Una quedada privada no puede ser relámpago: el relámpago avisa a toda tu ciudad.');
   $('qnSend').disabled = true;
   try {
     const pos = S.qnPos || await findPlace(place, S.me.city);
     const id = await api.createQuedada({ duration: DURS[picked('qnDur')[0] ?? 2], lat: pos?.lat ?? null, lon: pos?.lon ?? null, weekly: $('qnWeekly').checked, sport, at_utc: new Date(at).toISOString(), when_label: fmtWhen(at), place, city: S.me.city, slots: SLOTS[picked('qnSlots')[0] ?? 2], level: lv ? lv - 1 : null, note: $('qnNote').value.trim() });
     let fmsg = '¡Quedada publicada!';
+    if (priv) { try { await api.setPrivate(id, true); fmsg = '🔒 Quedada privada creada. Comparte el enlace con quien quieras'; } catch (e2) { fmsg = 'Quedada publicada, pero no como privada: ' + errText(e2); } }
     if (flash) { try { await api.makeFlash(id); fmsg = '⚡ ¡Quedada relámpago! Avisamos a la gente de tu ciudad'; } catch (e2) { fmsg = 'Quedada publicada, pero no como relámpago: ' + errText(e2); } }
-    closeSheets(); toast(fmsg); await loadQd(); openQ(id);
+    closeSheets(); toast(fmsg); await loadQd(); await openQ(id); if (priv) setTimeout(shareQ, 600);
   } catch (e) { err(errText(e)); }
   finally { $('qnSend').disabled = false; }
 };
@@ -1444,25 +1460,33 @@ $('qnSend').onclick = async () => {
 async function openQ(id) {
   if (!S.qd.some(q => q.id === id)) { try { S.qd = await api.quedadas(); } catch (e) {} }
   const q = S.qd.find(x => x.id === id); if (!q) { toast('Esta quedada ya no está disponible'); return; }
-  S.q = q; S.qmsgs = []; S.qmem = []; S.qph = [];
+  S.q = q; S.qmsgs = []; S.qmem = []; S.qph = []; S.qguests = [];
   setTheme({ sports: { [q.sport]: 1 } }); show('sQ'); markQSeen(q.id);
   try { history.replaceState(null, '', '#q=' + q.id); } catch (e) {}
   renderQ();
   try { S.qmem = await api.qMembers(q.id); } catch (e) { toast(errText(e)); }
+  S.qguests = q.mine ? await api.qGuests(q.id).catch(() => []) : [];
   if (q.mine) { try { S.qmsgs = await api.qMessages(q.id); } catch (e) {} if (S.q && S.q.id === q.id) markQSeen(q.id); }
   renderQ(); loadQPh();
 }
 async function refreshQ() {
   if (!S.q) return;
-  try { S.qd = await api.quedadas(); const q = S.qd.find(x => x.id === S.q.id); if (q) S.q = q; S.qmem = await api.qMembers(S.q.id); if (S.q.mine) { S.qmsgs = await api.qMessages(S.q.id); if (S.screen === 'sQ') markQSeen(S.q.id); } } catch (e) {}
+  try { S.qd = await api.quedadas(); const q = S.qd.find(x => x.id === S.q.id); if (q) S.q = q; S.qmem = await api.qMembers(S.q.id); S.qguests = S.q.mine ? await api.qGuests(S.q.id).catch(() => []) : []; if (S.q.mine) { S.qmsgs = await api.qMessages(S.q.id); if (S.screen === 'sQ') markQSeen(S.q.id); } } catch (e) {}
   if (S.screen === 'sQ') renderQ();
 }
 function renderQ() {
   const q = S.q, [, a1, a2, dp] = qTone(q), past = new Date(q.at_utc) <= Date.now(), full = q.members >= q.slots, soon = new Date(q.at_utc) - Date.now() < 864e5;
   $('qHead').style.cssText = `--t1:${a1};--t2:${a2};--t3:${dp}`;
   $('qHead').innerHTML = `<span class="qs">${esc(q.sport)}</span><h3>${esc(q.when_label)}</h3>${q.duration_min ? `<p class="qdur">⏱ Dura ${durTxt(q.duration_min)}</p>` : ''}<p class="where">📍 ${esc(q.place)} · ${esc(q.city)}</p>
-    <p class="qmeta">${q.series_id ? '🔁 Cada semana · ' : ''}${esc(q.host_name)}${q.host_verified ? VB : ''} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
+    <p class="qmeta">${q.private ? '🔒 Privada · ' : ''}${q.series_id ? '🔁 Cada semana · ' : ''}${esc(q.host_name)}${q.host_verified ? VB : ''} organiza · ${q.level != null ? LV[q.level] : 'Cualquier nivel'} · 👥 ${q.members}/${q.slots}</p>${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}`;
   $('qMem').innerHTML = S.qmem.map(m => `<span class="qm${m.absent ? ' abs' : ''}" title="${esc(m.profile.name)}"><span class="av" data-u="${esc(m.user_id)}"></span><small>${m.checked_in && q.status === 'open' ? '✅ ' : ''}${esc(m.profile.name)}${m.profile.verified ? VB : ''}${m.user_id === q.host ? ' ⭐' : ''}</small></span>`).join('') + (q.slots > q.members && q.status === 'open' ? Array.from({ length: Math.min(4, q.slots - q.members) }, () => '<span class="qm free"><span class="av">+</span><small>Libre</small></span>').join('') : '');
+  if (S.qguests?.length) {
+    const free = $('qMem').querySelectorAll('.qm.free'); free.forEach((f, i) => { if (i < S.qguests.length) f.remove(); });
+    $('qMem').insertAdjacentHTML('beforeend', S.qguests.map(g => `<span class="qm guest" title="${esc(g.name)} (sin cuenta)"><span class="av">${esc(g.name.trim()[0]?.toUpperCase() || '?')}</span><small>${esc(g.name)}${q.hosting && q.status === 'open' ? ` <button type="button" class="gx" data-g="${esc(g.id)}" aria-label="Quitar a ${esc(g.name)}">✕</button>` : ''}</small><em>invitada</em></span>`).join(''));
+    $('qMem').onclick = async e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = S.qguests.find(x => x.id === b.dataset.g);
+      if (!g || !await confirmBox(`¿Quitar a ${g.name}?`, 'Se apuntó sin cuenta con tu enlace. Dejará libre su plaza.', 'Quitar')) return;
+      try { await api.removeGuest(g.id); toast(`${g.name} ya no está apuntada`); refreshQ(); } catch (err) { toast(errText(err)); } };
+  }
   $('qMem').querySelectorAll('.av[data-u]').forEach(a => avatar(a, S.qmem.find(m => m.user_id === a.dataset.u).profile));
   renderQPh();
   let act = '';
@@ -1501,8 +1525,10 @@ function qMsgHTML(m) {
   return `<div class="mw ${mine ? 'me' : 'them'}"><div class="msg ${mine ? 'me' : 'them'}">${mine ? '' : `<b class="qwho">${esc(who)}</b>`}${esc(m.body)}<time>${timeTxt(m.created_at)}</time></div></div>`;
 }
 async function shareQ() {
-  const q = S.q, url = location.origin + location.pathname + '#q=' + q.id;
-  const text = `¡Únete a mi quedada de ${q.sport}! 📅 ${q.when_label} · 📍 ${q.place}. Quedan ${Math.max(0, q.slots - q.members)} plazas en Nexo:`;
+  const q = S.q; let code;
+  try { code = await api.qInvite(q.id); } catch (e) { toast(errText(e)); return; }
+  const url = location.origin + location.pathname + '#inv=' + code;
+  const text = `¡Únete a mi quedada de ${q.sport}! 📅 ${q.when_label} · 📍 ${q.place}. Quedan ${Math.max(0, q.slots - q.members)} plazas. Puedes apuntarte aunque no tengas Nexo:`;
   if (navigator.share) { try { await navigator.share({ title: `Quedada de ${q.sport}`, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); }
   catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`), '_blank', 'noopener'); }
@@ -1555,6 +1581,166 @@ $('qForm').onsubmit = async e => {
 };
 $('qText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('qForm').requestSubmit(); } });
 $('qBack').onclick = () => { if (S.q) markQSeen(S.q.id); S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} show('sQd'); loadQd(); };
+// ---------- eventos de la ciudad ----------
+S.ev = null;
+const evDay = iso => { const d = new Date(iso); return { d: d.getDate(), m: d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''), w: d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', ''), h: d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) }; };
+async function loadEvents() {
+  try { S.ev = await api.events(S.me?.city || ''); } catch (e) { S.ev = []; toast(errText(e)); }
+  if (S.qf === 3 && S.screen === 'sQd') renderEvents();
+}
+function evCard(e) {
+  const t = toneOf(e.sport), d = evDay(e.at_utc), faces = (e.faces || []).slice(0, 3);
+  return `<button type="button" class="evc" data-ev="${esc(e.id)}" style="--t1:${t[1]};--t2:${t[2]};--t3:${t[3]}">
+    <span class="evd"><b>${d.d}</b><small>${esc(d.m)}</small></span>
+    <span class="evb"><span class="qs">${esc(e.sport)}</span>${e.status === 'pending' ? '<em class="evp">En revisión</em>' : ''}<b class="evt">${esc(e.title)}</b><small>${esc(d.w)} · ${d.h} · 📍 ${esc(e.place)}</small>
+      <span class="evg">${faces.map(f => `<span class="av" data-f="${esc(f.id)}"></span>`).join('')}<small>${e.going ? (e.going === 1 ? '1 va' : `${e.going} van`) : 'Sé la primera en apuntarte'}</small></span></span>
+    ${e.status === 'ok' ? `<span class="evgo${e.i_go ? ' on' : ''}" data-go="1">${e.i_go ? '✓ Voy' : 'Voy'}</span>` : ''}</button>`;
+}
+function renderEvents() {
+  if (!S.ev) { $('qdList').innerHTML = '<div class="spin" style="margin-top:40px"></div>'; loadEvents(); return; }
+  const city = S.me?.city || 'tu ciudad';
+  $('qdList').innerHTML = `<div class="evhead"><p>Carreras, torneos y marchas en <b>${esc(city)}</b>. Pulsa «Voy» y mira quién más va.</p><button type="button" class="btn ghost sm" id="evNew">${S.isAdmin ? '+ Crear evento' : '+ Sugerir evento'}</button></div>`
+    + (S.ev.length ? S.ev.map(evCard).join('') : `<div class="qempty"><b>Aún no hay eventos en ${esc(city)}</b><p>¿Conoces una carrera, un torneo o una marcha? Sugiérelo y, si encaja, lo publicamos.</p></div>`);
+  $('qdList').querySelectorAll('.evc').forEach(c => { const e = S.ev.find(x => x.id === c.dataset.ev); c.querySelectorAll('.av[data-f]').forEach(a => avatar(a, e.faces.find(f => f.id === a.dataset.f))); });
+  $('evNew').onclick = openEvNew;
+  $('qdList').onclick = async ev => {
+    const c = ev.target.closest('.evc'); if (!c) return; const e = S.ev.find(x => x.id === c.dataset.ev); if (!e) return;
+    if (ev.target.closest('[data-go]')) { await toggleGoing(e); renderEvents(); return; }
+    openEvent(e);
+  };
+}
+async function toggleGoing(e) {
+  const on = !e.i_go;
+  try { await api.setGoing(e.id, on); e.i_go = on; e.going += on ? 1 : -1; toast(on ? `¡Apuntada a ${e.title}!` : 'Ya no vas a este evento'); }
+  catch (err) { toast(errText(err)); }
+}
+async function openEvent(e) {
+  S.evCur = e; const d = evDay(e.at_utc), t = toneOf(e.sport);
+  $('evBody').style.cssText = `--t1:${t[1]};--t2:${t[2]};--t3:${t[3]}`;
+  $('evBody').innerHTML = `<span class="qs">${esc(e.sport)}</span><h4>${esc(e.title)}</h4>
+    <p class="evw">📅 ${esc(d.w)} ${d.d} ${esc(d.m)} · ${d.h}<br>📍 ${esc(e.place)} · ${esc(e.city)}</p>${e.note ? `<p class="qnote">${esc(e.note)}</p>` : ''}
+    ${e.url ? `<a class="evurl" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">Web oficial e inscripción ↗</a>` : ''}
+    ${e.status === 'pending' ? '<p class="qinfo">Lo estamos revisando. Cuando lo aprobemos lo verá toda tu ciudad.</p>' : ''}
+    <h5 class="qct">Quién va${e.going ? ` · ${e.going}` : ''}</h5><div class="evppl" id="evPpl"><div class="spin"></div></div>`;
+  $('evAct').innerHTML = (e.status === 'ok' ? `<button type="button" class="btn${e.i_go ? ' ghost' : ''}" id="evGo">${e.i_go ? 'Ya no voy' : '¡Voy!'}</button><button type="button" class="btn ghost" id="evQ">Crear quedada para ir juntas</button>` : '')
+    + (e.mine || S.isAdmin ? '<button type="button" class="link danger" id="evDel">Borrar evento</button>' : '');
+  openSheet('shEv');
+  if ($('evGo')) $('evGo').onclick = async () => { await toggleGoing(e); closeSheets(); renderEvents(); };
+  if ($('evQ')) $('evQ').onclick = () => { closeSheets(); setTimeout(() => openQNewFor(e), 250); };
+  if ($('evDel')) $('evDel').onclick = async () => { if (!await confirmBox('¿Borrar el evento?', 'Desaparecerá para todo el mundo.', 'Borrar')) return;
+    try { await api.deleteEvent(e.id); S.ev = S.ev.filter(x => x !== e); closeSheets(); renderEvents(); toast('Evento borrado'); } catch (err) { toast(errText(err)); } };
+  let ppl = []; try { ppl = await api.eventPeople(e.id); } catch (err) {}
+  if (S.evCur !== e) return;
+  $('evPpl').innerHTML = ppl.length ? ppl.map(p => `<span class="qm"><span class="av" data-p="${esc(p.id)}"></span><small>${esc(p.name)}${p.verified ? VB : ''}</small></span>`).join('')
+    : `<p class="qinfo">${e.i_go ? 'De momento solo vas tú. ¡Crea una quedada para que se una más gente!' : 'Aún no va nadie de Nexo.'}</p>`;
+  $('evPpl').querySelectorAll('.av[data-p]').forEach(a => avatar(a, ppl.find(p => p.id === a.dataset.p)));
+}
+// crear una quedada ya rellena para ir juntas al evento
+function openQNewFor(e) {
+  openQNew();
+  const mine = [...new Set([e.sport, ...Object.keys(S.me?.sports || {})])]; chips('qnSport', mine, [0]);
+  const at = new Date(new Date(e.at_utc).getTime() - 45 * 60e3);
+  $('qnDate').value = ymd(at); $('qnTime').value = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  $('qnWhen').querySelectorAll('.chip').forEach(c => { c.classList.remove('on'); c.setAttribute('aria-pressed', false); });
+  $('qnPlace').value = e.place.slice(0, 80); $('qnNote').value = `Para ir juntas a «${e.title}»`.slice(0, 300);
+}
+function openEvNew() {
+  const mine = Object.keys(S.me?.sports || {}); S.evSports = [...new Set([...mine, ...SPORTS])];
+  chips('enSport', S.evSports.slice(0, Math.max(mine.length, 10)), [0]);
+  ['enTitle', 'enPlace', 'enUrl', 'enNote', 'enTime'].forEach(i => $(i).value = ''); $('enDate').min = ymd(new Date()); $('enDate').value = ''; $('enErr').textContent = '';
+  $('enCity').textContent = S.me?.city || 'tu ciudad';
+  $('enT').textContent = S.isAdmin ? 'Crear evento' : 'Sugerir evento';
+  $('enInfo').textContent = S.isAdmin ? 'Como administradora, se publica al momento.' : 'El equipo de Nexo lo revisa antes de publicarlo. Mientras, solo lo ves tú.';
+  $('enSend').textContent = S.isAdmin ? 'Publicar evento' : 'Enviar sugerencia';
+  openSheet('shEvNew');
+}
+$('enForm').onsubmit = async ev => {
+  ev.preventDefault(); const err = t => { $('enErr').textContent = t; };
+  const title = $('enTitle').value.trim(), place = $('enPlace').value.trim(), date = $('enDate').value, time = $('enTime').value || '10:00', url = $('enUrl').value.trim();
+  const sport = S.evSports[picked('enSport')[0] ?? 0];
+  if (title.length < 3) return err('Escribe el nombre del evento.');
+  if (!date) return err('Elige el día.');
+  if (!place) return err('Indica dónde es.');
+  if (url && !/^https?:\/\/\S+\.\S+/.test(url)) return err('La web tiene que empezar por https://');
+  const at = new Date(`${date}T${time}`); if (at < new Date()) return err('Elige una fecha futura.');
+  $('enSend').disabled = true;
+  try { await api.proposeEvent({ title, sport, city: S.me.city, place, at_utc: at.toISOString(), url, note: $('enNote').value.trim() });
+    closeSheets(); toast(S.isAdmin ? 'Evento publicado' : 'Sugerencia enviada. La revisamos y, si encaja, saldrá en Eventos'); S.ev = null; renderEvents(); }
+  catch (e) { err(errText(e)); }
+  finally { $('enSend').disabled = false; }
+};
+// panel del equipo: eventos por revisar
+async function loadAdmEv() {
+  let l = []; try { l = await api.adminEvents(); } catch (e) { $('admEv').innerHTML = ''; return; }
+  $('admEv').innerHTML = l.length ? l.map(x => { const d = evDay(x.at_utc); return `<div class="adm admev" data-id="${esc(x.id)}"><p><b>${esc(x.title)}</b> · ${esc(x.sport)}<br><small>${d.d} ${esc(d.m)} · ${d.h} · ${esc(x.place)}, ${esc(x.city)} · propuesto por ${esc(x.by_name || '—')}</small>${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ''}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</p><div class="two"><button class="btn ghost" data-eok="0">Rechazar</button><button class="btn" data-eok="1">Publicar</button></div></div>`; }).join('') : '<p>No hay eventos por revisar.</p>';
+  $('admEv').onclick = async e => { const b = e.target.closest('[data-eok]'); if (!b) return; const row = b.closest('.admev'); row.querySelectorAll('button').forEach(x => x.disabled = true);
+    try { await api.adminEventReview(row.dataset.id, b.dataset.eok === '1'); toast(b.dataset.eok === '1' ? 'Evento publicado' : 'Evento rechazado'); loadAdmEv(); } catch (err) { toast(errText(err)); row.querySelectorAll('button').forEach(x => x.disabled = false); } };
+}
+
+// ---------- invitaciones con enlace (también para quien no tiene cuenta) ----------
+const GKEY = 'nexo-guest', guests = () => { try { return JSON.parse(localStorage.getItem(GKEY) || '{}'); } catch (e) { return {}; } };
+const setGuest = (code, v) => { const g = guests(); if (v) g[code] = v; else delete g[code]; localStorage.setItem(GKEY, JSON.stringify(g)); };
+function leaveInvite() {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (S.user) { show(S.me ? 'sQd' : 'sLoad'); if (S.me) { loadQd(); document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === 'sQd')); } } else show('sAuth');
+}
+// al entrar con cuenta después de abrir un enlace: si te habías apuntado sin cuenta, tu plaza pasa a tu cuenta
+function pendingInvite() {
+  const code = localStorage.getItem('nexo-inv'); if (!code || !S.me) return false;
+  localStorage.removeItem('nexo-inv');
+  const g = guests()[code];
+  if (g?.token) {
+    api.joinByCode(code, g.token).then(async id => { setGuest(code, null); toast('¡Listo! Tu plaza ya está en tu cuenta y puedes usar el chat del grupo'); await loadQd(); openQ(id); })
+      .catch(e => { setGuest(code, null); toast(errText(e)); });
+  } else setTimeout(() => openInvite(code), 0);
+  return true;
+}
+async function openInvite(code) {
+  show('sInv'); $('invAct').innerHTML = ''; $('invCard').innerHTML = '<div class="spin" style="margin:40px auto"></div>';
+  let x = null; try { x = await api.inviteInfo(code); } catch (e) {}
+  if (!x) { $('invCard').innerHTML = '<div class="invbad"><b>Este enlace ya no es válido</b><p>Puede que la quedada se haya borrado. Pide a quien te lo mandó uno nuevo.</p></div>'; $('invAct').innerHTML = '<button type="button" class="btn" id="invGo">Ir a Nexo</button>'; $('invGo').onclick = leaveInvite; return; }
+  if (S.user && S.me) {   // con cuenta: si ya estás dentro, directo a la quedada
+    if (!S.qd.some(q => q.id === x.id)) { try { S.qd = await api.quedadas(); } catch (e) {} }
+    if (S.qd.find(q => q.id === x.id)?.mine) { try { history.replaceState(null, '', '#q=' + x.id); } catch (e) {} openQ(x.id); return; }
+  }
+  const t = toneOf(x.sport), past = new Date(x.at_utc) <= Date.now(), closed = x.status !== 'open' || past, full = x.taken >= x.slots;
+  const hostP = { name: x.host_name, photo_path: x.host_photo };
+  $('invCard').style.cssText = `--t1:${t[1]};--t2:${t[2]};--t3:${t[3]}`;
+  $('invCard').innerHTML = `<span class="qs">${esc(x.sport)}</span><h3>${esc(x.when_label)}</h3>${x.duration_min ? `<p class="qdur">⏱ Dura ${durTxt(x.duration_min)}</p>` : ''}<p class="where">📍 ${esc(x.place)} · ${esc(x.city)}</p>
+    <div class="invhost"><span class="av" id="invAv"></span><span><b>${esc(x.host_name)}</b> organiza</span></div>
+    ${x.note ? `<p class="qnote">${esc(x.note)}</p>` : ''}
+    <p class="invn">👥 ${x.taken} de ${x.slots} plazas${x.people?.length ? ': ' + x.people.slice(0, 8).map(esc).join(', ') + (x.people.length > 8 ? '…' : '') : ''}</p>`;
+  avatar($('invAv'), hostP);
+  const g = guests()[code];
+  if (closed) { $('invAct').innerHTML = `<p class="qinfo no">${x.status === 'cancelled' ? 'Esta quedada se ha cancelado.' : 'Esta quedada ya ha pasado.'}</p><button type="button" class="btn ghost" id="invGo">Ir a Nexo</button>`; $('invGo').onclick = leaveInvite; return; }
+  if (S.user && S.me) {
+    $('invAct').innerHTML = full ? '<p class="qinfo no">Está completa.</p><button type="button" class="btn ghost" id="invGo">Ir a Nexo</button>' : '<button type="button" class="btn" id="invJoin">¡Me apunto!</button><button type="button" class="btn ghost" id="invGo">Ahora no</button>';
+    $('invGo').onclick = leaveInvite;
+    if ($('invJoin')) $('invJoin').onclick = async () => { $('invJoin').disabled = true;
+      try { const id = await api.joinByCode(code, g?.token); setGuest(code, null); toast('¡Te has apuntado! Ya puedes hablar con el grupo'); await loadQd(); openQ(id); }
+      catch (e) { toast(errText(e)); $('invJoin').disabled = false; } };
+    return;
+  }
+  const toAccount = mode => { localStorage.setItem('nexo-inv', code); try { history.replaceState(null, '', location.pathname); } catch (e) {} setMode(mode); show('sAuth'); };
+  if (g) {
+    $('invAct').innerHTML = `<div class="invok"><b>¡Te has apuntado, ${esc(g.name)}! 🎉</b><p>Guarda este enlace para volver a verla. ${esc(x.host_name)} ya te ve en la lista.</p></div>
+      <button type="button" class="btn" id="invUp">Crear cuenta para hablar con el grupo</button><button type="button" class="link" id="invIn">Ya tengo cuenta: entrar</button><button type="button" class="link danger" id="invOut">Ya no puedo ir</button>`;
+    $('invUp').onclick = () => toAccount('up'); $('invIn').onclick = () => toAccount('in');
+    $('invOut').onclick = async () => { if (!await confirmBox('¿Ya no puedes ir?', 'Dejarás libre tu plaza.', 'Desapuntarme')) return; try { await api.guestLeave(g.token); } catch (e) {} setGuest(code, null); toast('Te has desapuntado'); openInvite(code); };
+    return;
+  }
+  $('invAct').innerHTML = full ? '<p class="qinfo no">Está completa.</p>' : `<label class="field"><span>Tu nombre</span><input class="in" id="invName" maxlength="40" autocomplete="given-name" placeholder="Para que sepan quién eres"></label>
+      <div class="err" id="invErr" role="alert"></div><button type="button" class="btn" id="invGuest">Me apunto sin cuenta</button>
+      <p class="invor"><span>o</span></p><button type="button" class="btn ghost" id="invUp">Crear cuenta y apuntarme</button><button type="button" class="link" id="invIn">Ya tengo cuenta: entrar</button>`;
+  if ($('invUp')) { $('invUp').onclick = () => toAccount('up'); $('invIn').onclick = () => toAccount('in'); }
+  if ($('invGuest')) $('invGuest').onclick = async () => {
+    const name = $('invName').value.trim(); if (!name) { $('invErr').textContent = 'Escribe tu nombre.'; return; }
+    $('invGuest').disabled = true;
+    try { const token = await api.guestJoin(code, name); setGuest(code, { token, name }); toast('¡Apuntada!'); openInvite(code); }
+    catch (e) { $('invErr').textContent = errText(e); $('invGuest').disabled = false; }
+  };
+}
+
 // ---------- alertas de quedadas ----------
 const AL_DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const AL_TIME = [['Cualquier hora', 0, 24], ['Mañanas', 6, 14], ['Tardes', 14, 20], ['Noches', 20, 24]];
@@ -1695,7 +1881,7 @@ async function renderVerify() {
   if (S.me?.verified) { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; return; }
   b.disabled = false; b.textContent = 'Verificar mi perfil';
   try { const v = await api.myVerification(); S.verif = v; if (v?.status === 'pending') { b.textContent = 'Verificación en revisión'; b.disabled = true; } else if (v?.status === 'rejected') b.textContent = 'Verificación no aprobada · reintentar'; else if (v?.status === 'approved') { b.innerHTML = `${VB} Perfil verificado`; b.disabled = true; } } catch (e) {}
-  api.isAdmin().then(a => { $('meAdmin').hidden = !a; });
+  api.isAdmin().then(a => { $('meAdmin').hidden = !a; S.isAdmin = a; });
 }
 $('meVerify').onclick = () => {
   S.gesture = GESTURES[Math.floor(Math.random() * GESTURES.length)];
@@ -1733,7 +1919,7 @@ async function loadAdmPh() {
   $('admPh').onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b) return; const row = b.closest('.admph'); row.querySelectorAll('button').forEach(x => x.disabled = true);
     try { await api.adminQReportDone(row.dataset.id, b.dataset.rm === '1'); toast(b.dataset.rm === '1' ? 'Foto quitada' : 'Denuncia descartada'); loadAdmPh(); } catch (err) { toast(errText(err)); row.querySelectorAll('button').forEach(x => x.disabled = false); } };
 }
-$('meAdmin').onclick = () => { openAdmin(); loadAdmPh(); };
+$('meAdmin').onclick = () => { openAdmin(); loadAdmPh(); loadAdmEv(); };
 
 // ---------- valoraciones (solo etiquetas positivas) ----------
 const KUDOS = { puntual: 'Puntual', nivel: 'Buen nivel', rollo: 'Buen rollo', motiva: 'Motiva un montón', repetiria: 'Repetiría', explica: 'Explica genial' };

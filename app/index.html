@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221t">
+<link rel="stylesheet" href="../styles.css?v=20261221u">
 </head>
 <body>
 <div class="wrap">
@@ -77,6 +77,16 @@
     </form>
     <button class="link" id="aForgot" type="button">¿Has olvidado tu contraseña?</button>
     <div class="banner" id="demoBanner" hidden><b>Modo demo.</b> Aún no está conectada a Supabase: lo que hagas se guarda solo en este navegador y los perfiles son de ejemplo. Crea una cuenta inventada para probarla.</div>
+   </div>
+  </section>
+
+  <!-- INVITACIÓN A UNA QUEDADA (con enlace, también sin cuenta) -->
+  <section class="screen" id="sInv" hidden>
+   <div class="scroll-y">
+    <div class="logo" style="margin-top:30px">NEXO</div>
+    <p class="invk">Te han invitado a una quedada</p>
+    <div class="invcard" id="invCard"></div>
+    <div class="invact" id="invAct"></div>
    </div>
   </section>
 
@@ -441,6 +451,7 @@
    <div class="qnmap" id="qnMap" hidden></div>
    <p class="lochint" id="qnPinTxt" hidden></p>
    <label class="sw"><span>🔁 Repetir cada semana <span class="plustag">PLUS</span></span><input type="checkbox" id="qnWeekly"></label>
+   <label class="sw"><span>🔒 Privada: solo con enlace<small class="swsub">No sale en la lista. Solo entra quien tenga tu enlace, aunque no tenga Nexo.</small></span><input type="checkbox" id="qnPrivate"></label>
    <label class="sw"><span>Relámpago: empieza en menos de 3 h<small class="swsub">Avisamos al móvil a la gente de tu ciudad que hace este deporte. Una al día.</small></span><input type="checkbox" id="qnFlash"></label>
    <label class="l">Plazas (contándote a ti)</label><div class="chips" id="qnSlots"></div>
    <label class="l">Nivel</label><div class="chips" id="qnLvl"></div>
@@ -479,6 +490,28 @@
    <div id="admList"></div>
    <h4 class="admh">Fotos denunciadas</h4>
    <div id="admPh"></div>
+   <h4 class="admh">Eventos por revisar</h4>
+   <div id="admEv"></div>
+  </div>
+
+  <div class="sheet" id="shEv" role="dialog" aria-label="Evento">
+   <div class="evbody" id="evBody"></div>
+   <div class="evact" id="evAct"></div>
+  </div>
+
+  <div class="sheet" id="shEvNew" role="dialog" aria-labelledby="enT">
+   <h4 id="enT">Sugerir evento</h4>
+   <p class="sub">Una carrera, un torneo, una marcha… en <b id="enCity"></b>. <span id="enInfo"></span></p>
+   <form id="enForm" novalidate>
+    <label class="l" for="enTitle">Nombre</label><input class="in" id="enTitle" maxlength="80" placeholder="Ej.: San Silvestre de Leganés">
+    <label class="l">Deporte</label><div class="chips" id="enSport"></div>
+    <div class="two"><div><label class="l" for="enDate">Día</label><input class="in" id="enDate" type="date"></div><div><label class="l" for="enTime">Hora</label><input class="in" id="enTime" type="time"></div></div>
+    <label class="l" for="enPlace">Dónde</label><input class="in" id="enPlace" maxlength="80" placeholder="Ej.: Parque de la Chopera">
+    <label class="l" for="enUrl">Web oficial <em class="opt">(opcional)</em></label><input class="in" id="enUrl" type="url" maxlength="300" placeholder="https://">
+    <label class="l" for="enNote">Detalles <em class="opt">(opcional)</em></label><textarea class="in" id="enNote" maxlength="300" rows="2" placeholder="Distancias, precio, nivel…"></textarea>
+    <div class="err" id="enErr" role="alert"></div>
+    <button type="submit" class="btn" id="enSend">Enviar para revisar</button>
+   </form>
   </div>
 
   <div class="sheet" id="shKudos" role="dialog" aria-label="Valorar">
@@ -558,10 +591,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221t"></script>
+<script src="../config.js?v=20261221u"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221t"></script>
-<script src="../app.js?v=20261221t"></script>
+<script src="../api.js?v=20261221u"></script>
+<script src="../app.js?v=20261221u"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

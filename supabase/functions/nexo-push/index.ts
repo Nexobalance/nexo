@@ -94,7 +94,7 @@ async function joinNote(qid: string, user: string): Promise<Note[]> {
 // quedada relámpago → aviso a la gente de la ciudad que hace ese deporte (primero quien quiere entrenar hoy)
 async function flashNotes(qid: string): Promise<Note[]> {
   const { data: q } = await sb.from('quedadas').select('*').eq('id', qid).maybeSingle();
-  if (!q || !q.flash || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
+  if (!q || !q.flash || q.private || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
   const { data: host } = await sb.from('profiles').select('name').eq('id', q.host).maybeSingle();
   const { data: mem } = await sb.from('quedada_members').select('user_id').eq('quedada_id', qid);
   const { data: bl } = await sb.from('blocks').select('blocker, blocked').or(`blocker.eq.${q.host},blocked.eq.${q.host}`);
@@ -112,7 +112,7 @@ async function flashNotes(qid: string): Promise<Note[]> {
 // alertas a medida: deporte, días, franja horaria y «solo relámpago»
 async function alertNotes(qid: string, isFlash: boolean): Promise<Note[]> {
   const { data: q } = await sb.from('quedadas').select('*').eq('id', qid).maybeSingle();
-  if (!q || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
+  if (!q || q.private || q.status !== 'open' || new Date(q.at_utc) < new Date()) return [];
   const { data: al } = await sb.from('quedada_alerts').select('*').eq('active', true).ilike('city', q.city.trim()).limit(2000);
   if (!al?.length) return [];
   const { data: host } = await sb.from('profiles').select('name').eq('id', q.host).maybeSingle();

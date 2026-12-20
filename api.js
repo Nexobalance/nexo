@@ -500,8 +500,8 @@
       // ---- quedadas (demo) ----
       async quedadas() {
         await wait(); const me = meId();
-        return db.quedadas.filter(q => q.status !== 'cancelled' || q.members.includes(me)).map(q => ({ ...q, host_name: db.profiles[q.host]?.name || 'Tú', host_photo: db.profiles[q.host]?.photo_path,
-          members: q.members.length, mine: q.members.includes(me), hosting: q.host === me })).sort((a, b) => a.at_utc < b.at_utc ? -1 : 1);
+        return db.quedadas.filter(q => (q.status !== 'cancelled' && !q.private) || q.members.includes(me)).map(q => ({ ...q, host_name: db.profiles[q.host]?.name || 'Tú', host_photo: db.profiles[q.host]?.photo_path,
+          members: q.members.length + (q.guests || []).length, private: !!q.private, mine: q.members.includes(me), hosting: q.host === me })).sort((a, b) => a.at_utc < b.at_utc ? -1 : 1);
       },
       async createQuedada(q) {
         await wait(); if (new Date(q.at_utc) < Date.now() + 15 * 60e3) err('Elige una fecha entre los próximos 15 minutos y 60 días');
