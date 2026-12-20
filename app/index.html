@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221zf">
+<link rel="stylesheet" href="../styles.css?v=20261222co">
 </head>
 <body>
 <div class="wrap">
@@ -291,6 +291,7 @@
     </div>
     <div class="menu">
      <div class="lvcard" id="meLvl"></div>
+     <button type="button" class="yrbtn cobtn" id="meCoach"><b>⚡ Coach suplente</b><small>¿Tienes un box o das clases? Cubre una clase en minutos</small></button>
      <button type="button" class="yrbtn" id="meYear"><b>✨ Tu año en Nexo</b><small>Tu resumen: quedadas, gente, deporte favorito…</small></button>
      <div class="achv" id="meAch"></div>
     </div>
@@ -323,6 +324,15 @@
      <a class="link" href="../legal.html">Privacidad y condiciones</a>
     </div>
    </div>
+  </section>
+
+  <section class="screen" id="sCoach" hidden>
+   <div class="top">
+    <button class="ic" id="coBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2 class="settl">Coach suplente</h2><span></span>
+   </div>
+   <div class="coseg" id="coSeg" role="tablist" aria-label="Modo"><button type="button" role="tab" data-m="box">Tengo un box</button><button type="button" role="tab" data-m="coach">Soy coach</button></div>
+   <div class="scroll-y" id="coBody" aria-live="polite"></div>
   </section>
 
   <nav class="tabbar" id="tabbar" hidden>
@@ -492,6 +502,8 @@
    <div id="admPh"></div>
    <h4 class="admh">Eventos por revisar</h4>
    <div id="admEv"></div>
+   <h4 class="admh">Boxes y coaches por verificar</h4>
+   <div id="admCo"></div>
   </div>
 
   <div class="sheet" id="shEv" role="dialog" aria-label="Evento">
@@ -571,13 +583,15 @@
    <button class="btn ghost" id="qrClose">Cerrar</button>
   </div>
 
+  <div class="sheet cosheet" id="shCo" role="dialog" aria-label="Coach suplente"><div id="coSheet"></div></div>
+
   <div class="sheet" id="shScanHelp" role="dialog" aria-label="Escanear el QR">
    <h4>Escanea el QR 📷</h4>
    <ol class="scanhelp"><li>Pide a quien organiza que abra el QR de la quedada.</li><li>Abre <b>la cámara de tu móvil</b> y apunta al QR.</li><li>Toca el enlace que aparece: se abrirá Nexo y quedará confirmado.</li></ol>
    <button class="btn" id="scanHelpOk">Entendido</button>
   </div>
 
-  <div class="scan" id="scan" hidden role="dialog" aria-label="Escáner de QR"><video id="scanV" playsinline muted></video><div class="scanframe"></div><p>Apunta al QR de quien organiza</p><button type="button" class="btn ghost" id="scanX">Cancelar</button></div>
+  <div class="scan" id="scan" hidden role="dialog" aria-label="Escáner de QR"><video id="scanV" playsinline muted></video><div class="scanframe"></div><p id="scanTxt">Apunta al QR de quien organiza</p><button type="button" class="btn ghost" id="scanX">Cancelar</button></div>
 
   <div class="sheet" id="shConfirm" role="alertdialog" aria-labelledby="cfT">
    <h4 id="cfT"></h4><p id="cfP"></p>
@@ -591,10 +605,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221zf"></script>
+<script src="../config.js?v=20261222co"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221zf"></script>
-<script src="../app.js?v=20261221zf"></script>
+<script src="../api.js?v=20261222co"></script>
+<script src="../app.js?v=20261222co"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

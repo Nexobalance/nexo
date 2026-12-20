@@ -7,7 +7,7 @@
 (function () {
   var h = location.hash, s = location.search;
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  if (h.indexOf('=') > -1 || /^#(admin|eventos)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
+  if (h.indexOf('=') > -1 || /^#(admin|eventos|coach)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">

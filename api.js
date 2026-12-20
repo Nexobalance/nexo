@@ -181,6 +181,24 @@
       async setAlert(id, patch) { ok(await sb.from('quedada_alerts').update(patch).eq('id', id)); },
       async delAlert(id) { ok(await sb.from('quedada_alerts').delete().eq('id', id)); },
       async makeFlash(id) { ok(await sb.rpc('make_flash', { p_q: id })); },
+      // ---- Coach suplente ----
+      async coachMe() { return ok(await sb.rpc('coach_me')); },
+      async boxSave(name, address) { ok(await sb.rpc('box_save', { p_name: name, p_address: address })); },
+      async coachSave(disc, certs, l1) { ok(await sb.rpc('coach_save', { p_disc: disc, p_certs: certs, p_l1: !!l1 })); },
+      async coachAvailable(on) { ok(await sb.rpc('coach_available', { p_on: !!on })); },
+      async coverCreate(c) { return ok(await sb.rpc('cover_create', { p_disc: c.discipline, p_at: c.starts_at, p_min: c.minutes, p_size: c.group_size, p_level: c.level, p_l1: !!c.need_l1, p_pay: c.pay_eur, p_notes: c.notes || '' })); },
+      async coverBoxList() { return ok(await sb.rpc('cover_box_list')) || []; },
+      async coverCancel(id) { ok(await sb.rpc('cover_cancel', { p_id: id })); },
+      async coverOffers() { return ok(await sb.rpc('cover_offers')) || []; },
+      async coverAccept(id) { ok(await sb.rpc('cover_accept', { p_id: id })); },
+      async coverMine() { return ok(await sb.rpc('cover_mine')) || []; },
+      async coverWithdraw(id) { ok(await sb.rpc('cover_withdraw', { p_id: id })); },
+      async coverCode(id) { return ok(await sb.rpc('cover_code', { p_id: id })); },
+      async coverCheckIn(id, code) { return ok(await sb.rpc('cover_checkin', { p_id: id, p_code: code })); },
+      async coverFinish(id, rating, tags, bench) { ok(await sb.rpc('cover_finish', { p_id: id, p_rating: rating, p_tags: tags, p_bench: !!bench })); },
+      async coverNoShow(id) { ok(await sb.rpc('cover_noshow', { p_id: id })); },
+      async adminCoachPending() { const r = await sb.rpc('admin_coach_pending'); return r.error ? { boxes: [], coaches: [] } : (r.data || { boxes: [], coaches: [] }); },
+      async adminCoachReview(kind, id, okk) { ok(await sb.rpc('admin_coach_review', { p_kind: kind, p_id: id, p_ok: okk })); },
       // ---- quedadas de grupo ----
       async quedadas() { return ok(await sb.rpc('list_quedadas')); },
       async createQuedada(q) {
@@ -292,6 +310,28 @@
           lat: [40.4443, 40.4200, 40.4950, 41.3780][i], lon: [-3.7090, -3.6870, -3.8740, 2.1925][i], series_id: i === 1 ? 's-demo' : null, host_verified: i < 2 }; });
     }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+    // Coach suplente (demo): boxes de ejemplo con clases urgentes en tu ciudad
+    const coD = () => {
+      if (!db.co) {
+        const city = db.profiles[db.user?.id]?.city || 'Madrid', at = (h, d = 0) => { const x = new Date(Date.now() + d * 864e5); x.setHours(h, 0, 0, 0); if (x < Date.now() + 36e5) x.setTime(Date.now() + 2 * 36e5); x.setMinutes(0, 0, 0); return x.toISOString(); };
+        db.co = { box: null, coach: null, bench: [], drops: [], demoCity: city, reqs: [
+          { id: 'cv-d1', box_id: 'bx-norte', discipline: 'CrossFit', starts_at: at(new Date().getHours() + 2), minutes: 60, group_size: 14, level: 'Mixto', need_l1: true, pay_eur: 25, notes: 'El WOD está en la pizarra.', status: 'open', coach_id: null, code: 'demod1', tags: [] },
+          { id: 'cv-d2', box_id: 'bx-fenix', discipline: 'Hyrox', starts_at: at(19, 1), minutes: 60, group_size: 10, level: 'Avanzado', need_l1: false, pay_eur: 30, notes: '', status: 'open', coach_id: null, code: 'demod2', tags: [] },
+          { id: 'cv-d3', box_id: 'bx-sur', discipline: 'Halterofilia', starts_at: at(7, 3), minutes: 90, group_size: 8, level: 'Iniciación', need_l1: false, pay_eur: 28, notes: 'Técnica de arrancada.', status: 'open', coach_id: null, code: 'demod3', tags: [] }] };
+        save();
+      }
+      return db.co;
+    };
+    const boxD = id => { const c = db.co || {}, B = { 'bx-norte': ['Box Norte', 'Centro', 'C/ Mayor 12'], 'bx-fenix': ['Fénix Training', 'Norte', 'Av. de la Libertad 4'], 'bx-sur': ['Box Sur', 'Sur', 'C/ Olmo 7'] };
+      if (c.box && id === c.box.id) return { box_name: c.box.name, box_zone: c.box.zone, box_address: c.box.address, box_city: c.box.city };
+      const b = B[id] || ['Box', '', '']; return { box_name: b[0], box_zone: b[1], box_address: b[2], box_city: c.demoCity || 'Madrid' }; };
+    const cardD = u => { const p = db.profiles[u] || {}, c = db.co || { reqs: [], drops: [], bench: [] }, me = u === db.user?.id;
+      const mine = c.reqs.filter(r => r.coach_id === u && r.status === 'done'), rt = mine.filter(r => r.rating);
+      return { id: u, name: p.name || 'Coach', photo_path: p.photo_path || null, city: p.city, zone: p.zone, verified: !!p.verified || !me,
+        certs: me ? c.coach?.certs : 'CrossFit Level 2 · Técnico en Actividades Físicas', has_l1: me ? !!c.coach?.has_l1 : true, disciplines: me ? c.coach?.disciplines : ['CrossFit', 'Hyrox'],
+        done: mine.length + (me ? 0 : 31), drops: c.drops.filter(d => d.coach === u).length, rating: rt.length ? Math.round(rt.reduce((a, r) => a + r.rating, 0) / rt.length * 10) / 10 : (me ? null : 4.9),
+        benches: c.bench.filter(b => b === u).length + (me ? 0 : 2) }; };
+
     const uid = () => Math.random().toString(36).slice(2, 10);
     const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
     let listeners = [], typers = [];
@@ -501,6 +541,39 @@
       async setAlert(id, patch) { const x = (db.alerts || []).find(a => a.id === id); if (x) Object.assign(x, patch); save(); },
       async delAlert(id) { db.alerts = (db.alerts || []).filter(a => a.id !== id); save(); },
       async makeFlash(id) { const q = db.quedadas.find(x => x.id === id), t = new Date(q.at_utc) - Date.now(); if (t < 0 || t > 3 * 3600e3) err('RELAMPAGO_HORA'); if (db.quedadas.some(x => x.flash && x.host === meId() && Date.now() - new Date(x.created_at || 0) < 20 * 3600e3)) err('RELAMPAGO_LIMITE'); q.flash = true; q.created_at = q.created_at || new Date().toISOString(); save(); },
+      // ---- Coach suplente (demo) ----
+      async coachMe() { await wait(); const c = coD(), me = meId(), mo = new Date(); mo.setDate(1); mo.setHours(0, 0, 0, 0);
+        const done = c.reqs.filter(r => r.coach_id === me && r.status === 'done' && new Date(r.done_at) >= mo);
+        return { box: c.box, coach: c.coach, card: c.coach ? cardD(me) : null, month: done.reduce((a, r) => a + r.pay_eur, 0), month_n: done.length }; },
+      async boxSave(name, address) { await wait(); const c = coD(), p = db.profiles[meId()]; c.box = { id: c.box?.id || 'bx-' + uid(), name, address, city: p.city, zone: p.zone || '', status: 'ok', created_at: new Date().toISOString() }; save(); },
+      async coachSave(disc, certs, l1) { await wait(); const c = coD(); c.coach = { user_id: meId(), disciplines: disc, certs, has_l1: !!l1, available: c.coach ? c.coach.available : true, status: 'ok' }; save(); },
+      async coachAvailable(on) { const c = coD(); if (c.coach) c.coach.available = !!on; save(); },
+      async coverCreate(x) { await wait(); const c = coD(); if (!c.box || c.box.status !== 'ok') err('Tu box aún no está verificado');
+        if (new Date(x.starts_at) < Date.now() + 10 * 60e3) err('Elige una hora entre los próximos 10 minutos y 14 días');
+        const r = { id: 'cv-' + uid(), box_id: c.box.id, ...x, notes: x.notes || '', status: 'open', coach_id: null, code: 'demo' + uid().slice(0, 6), tags: [], created_at: new Date().toISOString() };
+        c.reqs.push(r); save();
+        setTimeout(() => { const y = coD().reqs.find(z => z.id === r.id); if (y && y.status === 'open') { y.status = 'filled'; y.coach_id = 'marcos'; y.accepted_at = new Date().toISOString(); save(); } }, 4000);
+        return r.id; },
+      async coverBoxList() { await wait(); const c = coD(); if (!c.box) return [];
+        return c.reqs.filter(r => r.box_id === c.box.id).map(r => ({ ...r, code: undefined, coach: r.coach_id ? cardD(r.coach_id) : null, notified: 7, bench: c.bench.includes(r.coach_id) }))
+          .sort((a, b) => a.starts_at < b.starts_at ? 1 : -1); },
+      async coverCancel(id) { const r = coD().reqs.find(x => x.id === id); if (!r || !['open', 'filled'].includes(r.status) || r.checkin_at) err('Esta clase ya no se puede cancelar'); r.status = 'cancelled'; save(); },
+      async coverOffers() { await wait(); const c = coD(), me = meId(); if (!c.coach || c.coach.status !== 'ok' || !c.coach.available) return [];
+        return c.reqs.filter(r => r.status === 'open' && r.box_id !== c.box?.id && new Date(r.starts_at) > Date.now() && c.coach.disciplines.includes(r.discipline) && (!r.need_l1 || c.coach.has_l1) && !c.drops.some(d => d.id === r.id && d.coach === me))
+          .map(r => ({ ...r, code: undefined, ...boxD(r.box_id), bench: r.box_id === 'bx-norte' })).sort((a, b) => a.starts_at < b.starts_at ? -1 : 1); },
+      async coverAccept(id) { await wait(); const r = coD().reqs.find(x => x.id === id); if (!r || r.status !== 'open') err('YA_CUBIERTA'); r.status = 'filled'; r.coach_id = meId(); r.accepted_at = new Date().toISOString(); save(); },
+      async coverMine() { await wait(); return coD().reqs.filter(r => r.coach_id === meId()).map(r => ({ ...r, code: undefined, ...boxD(r.box_id) })).sort((a, b) => a.starts_at < b.starts_at ? 1 : -1); },
+      async coverWithdraw(id) { const c = coD(), r = c.reqs.find(x => x.id === id); if (!r || r.coach_id !== meId() || r.status !== 'filled' || r.checkin_at) err('No puedes dejar esta clase');
+        if (new Date(r.starts_at) - Date.now() < 864e5) c.drops.push({ id, coach: meId(), kind: 'withdraw' }); r.status = 'open'; r.coach_id = null; save(); },
+      async coverCode(id) { const r = coD().reqs.find(x => x.id === id); if (!r || r.status !== 'filled') err('La clase no tiene coach');
+        setTimeout(() => { const y = coD().reqs.find(z => z.id === id); if (y && y.status === 'filled' && !y.checkin_at) { y.checkin_at = new Date().toISOString(); save(); } }, 3000); return r.code; },
+      async coverCheckIn(id, code) { const r = coD().reqs.find(x => x.id === id); if (!r || r.code !== code) err('Este QR no es válido'); if (r.coach_id !== meId()) err('Esta clase no es tuya'); r.checkin_at = r.checkin_at || new Date().toISOString(); save(); return boxD(r.box_id).box_name; },
+      async coverFinish(id, rating, tags, bench) { const c = coD(), r = c.reqs.find(x => x.id === id); if (!r || !r.checkin_at) err('El coach aún no ha fichado');
+        Object.assign(r, { status: 'done', done_at: new Date().toISOString(), rating, tags }); c.bench = c.bench.filter(b => b !== r.coach_id); if (bench) c.bench.push(r.coach_id); save(); },
+      async coverNoShow(id) { const c = coD(), r = c.reqs.find(x => x.id === id); if (!r || r.status !== 'filled' || r.checkin_at) err('No se puede marcar'); if (Date.now() < new Date(r.starts_at).getTime() + 15 * 60e3) err('Espera 15 minutos desde la hora de la clase');
+        c.drops.push({ id, coach: r.coach_id, kind: 'noshow' }); r.status = 'cancelled'; save(); },
+      async adminCoachPending() { return { boxes: [], coaches: [] }; },
+      async adminCoachReview() {},
       // ---- quedadas (demo) ----
       async quedadas() {
         await wait(); const me = meId();

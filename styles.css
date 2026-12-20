@@ -1125,3 +1125,76 @@ html,body{height:100%;overflow:hidden}
 input[type=date],input[type=time]{width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 @media(max-width:359px){#shEvNew .two{grid-template-columns:1fr}}
+
+/* ---------- Coach suplente ---------- */
+.cobtn{background:linear-gradient(120deg,#3f5bd0,#4a3fc0 52%,#6a3fb8);margin-top:0}
+.coseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:12px 0 4px;border-radius:99px;background:var(--soft);border:1px solid var(--line);flex:none}
+.coseg button{min-height:40px;border-radius:99px;font-size:14px;font-weight:700}
+.coseg button.on{background:#2f2a8f;color:#fff}
+#coBody{padding-top:6px;padding-bottom:24px}
+#coBody .spin{margin:28px auto}
+.cointro{text-align:center;padding:14px 6px 2px}
+.cointro svg{width:46px;height:46px;padding:11px;border-radius:16px;background:#2f2a8f;color:#fff;stroke-width:2.2}
+.cointro h3{margin:12px 0 6px}
+.cointro p{margin:0;font-size:14px;opacity:.85}
+.cowait{margin-top:12px;padding:14px 16px;border-radius:18px;background:#eceafc;color:#26216f}
+.cowait.no{background:#fbe9e3;color:#7d260f}
+.cowait b{display:block;font-size:15px}.cowait p{margin:4px 0 0;font-size:13.5px}
+.coform .l,.cosheet .l{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+.coform textarea.in{min-height:84px;resize:vertical;line-height:1.4}
+.cosub{margin:4px 0 0;font-size:13px;opacity:.82}
+.cohead{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.cohead>div{flex:1;display:flex;flex-direction:column}
+.cohead small{font-size:12px;font-weight:700;opacity:.6}.cohead b{font-size:16px}.cohead span{font-size:13px;opacity:.75}
+.cotx{font-size:13px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px}
+.coav{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:#3b32a6;color:#fff;font-weight:800;font-size:17px}
+.coav img{width:100%;height:100%;object-fit:cover}
+.cobig{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px 18px;border-radius:20px;text-align:left;color:#fff;background:linear-gradient(120deg,#3f5bd0,#4a3fc0 52%,#6a3fb8);box-shadow:0 14px 28px -14px rgba(59,50,166,.8)}
+.cobig svg{width:26px;height:26px;stroke-width:2.2}
+.cobig b{display:block;font-size:17px}.cobig small{display:block;font-size:13px;opacity:.92}
+.cocard{margin-top:10px;padding:14px 16px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.cocard header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cocard h4{margin:8px 0 0;font-size:17px;line-height:1.25}
+.cocard.st-cancelled,.cocard.st-done{opacity:.85}
+.coeur{margin-left:auto;font-size:17px;font-weight:800}
+.copill{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:800;background:#eceafc;color:#2f2a8f}
+.copill svg{width:13px;height:13px;stroke-width:2.6}
+.copill.w{background:#fff1d6;color:#7a4a00}.copill.ok{background:#e1f3e8;color:#1c6a3d}.copill.d{background:#eceafc;color:#2f2a8f}.copill.x{background:#eee;color:#555}
+.copill.hot{background:#1f1a5c;color:#fff}.copill.bn{background:#e1f3e8;color:#1c6a3d}
+.coact{display:flex;gap:8px;margin-top:12px}
+.coact .btn{margin-top:0;min-height:46px;flex:1}
+.cobuy{align-items:center}.cobuy .coeur{margin:0 4px 0 0;font-size:22px}.cobuy .btn{flex:none;width:auto;padding:0 16px}
+.comini{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:16px;background:#f3f2fb}
+.comini>div{display:flex;flex-direction:column;min-width:0}
+.comini b{font-size:15px}.comini b .vb{width:16px;height:16px;vertical-align:-3px}
+.comini small{font-size:12.5px;opacity:.8}.comini .cocert{opacity:.7}
+.coempty{margin:10px 0 0;padding:14px 16px;border-radius:16px;border:1.5px dashed var(--line);font-size:13.5px;opacity:.85;text-align:center}
+.costat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.costat>div{padding:10px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column}
+.costat>div.comon{grid-column:1/-1;color:#fff;border:0;background:linear-gradient(120deg,#3f5bd0,#4a3fc0 52%,#6a3fb8)}
+.costat b{font-size:19px;font-weight:800}.costat .comon b{font-size:30px;line-height:1.15}
+.costat small{font-size:12px;opacity:.8}.costat .comon small{opacity:.95;font-weight:600}
+.cooffer{background:#1f1a5c;color:#fff;border:0;box-shadow:0 18px 34px -20px rgba(31,26,92,.9)}
+.cooffer .cosub,.cooffer .conote{opacity:.85}
+.cooffer .copill.hot{background:#f6c453;color:#1f1a5c}
+.cooffer .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+.cotags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cotags span{font-size:12.5px;font-weight:700;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.12)}
+.conote{margin:8px 0 0;font-size:13px;font-style:italic}
+.costr{color:#e0a100;letter-spacing:1px}.costr i{font-style:normal;opacity:.25}
+.cosheet{max-height:90%;overflow-y:auto}
+.cosheet .qrbox{background:#fff;border-radius:18px;padding:10px;max-width:260px;margin:10px auto}
+.cosheet .qrbox svg{width:100%;height:auto}
+.costars{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}
+.costars button{width:48px;height:48px;border-radius:14px;font-size:24px;background:#eceafc;color:#b9b4e8}
+.costars button.on{background:#2f2a8f;color:#f6c453}
+.copay{margin:14px 0 0!important;padding:10px 12px;border-radius:14px;background:#eceafc;color:#26216f}
+.cotwo{margin-top:0}.cotwo .field{margin-top:12px}
+.cotwo input[type=date],.cotwo input[type=time]{width:100%;min-width:0;-webkit-appearance:none}
+@media(max-width:359px){.cotwo{grid-template-columns:1fr}}
+[data-theme=dark] :is(.cohead,.cocard:not(.cooffer),.costat>div:not(.comon)){background:var(--cream)}
+[data-theme=dark] .comini{background:rgba(255,255,255,.06)}
+[data-theme=dark] :is(.cowait,.copay,.copill.d,.coseg button:not(.on)){color:inherit}
+[data-theme=dark] :is(.cowait,.copay){background:rgba(169,156,255,.14)}
+[data-theme=dark] .cowait.no{background:rgba(255,120,90,.14)}
+[data-theme=dark] .coseg button.on{background:#5b52d6}

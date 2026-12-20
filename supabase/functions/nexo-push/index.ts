@@ -3,7 +3,8 @@
 //
 //  - GET  → devuelve la clave pública de avisos (la crea la primera vez).
 //  - POST → la llama la base de datos cuando hay un mensaje, un nexo o
-//           una quedada relámpago o un evento sugerido ({ table, id }) y envía el aviso al
+//           una quedada relámpago, un evento sugerido o una clase de
+//           Coach suplente ({ table, id }) y envía el aviso al
 //           móvil de quien corresponda.
 //
 //  No hace falta configurar ninguna clave: las claves de avisos se
@@ -150,6 +151,37 @@ async function eventNotes(id: string): Promise<{ kind: string; notes: Note[] }> 
   return { kind: '', notes: [] };
 }
 
+// Coach suplente: clase urgente → coaches que encajan; aceptada / fichaje → el box; cancelada / valorada → el coach
+async function coverNotes(id: string): Promise<{ kind: string; notes: Note[] }> {
+  const none = { kind: '', notes: [] as Note[] };
+  const { data: r } = await sb.from('cover_requests').select('*').eq('id', id).maybeSingle();
+  if (!r) return none;
+  const { data: b } = await sb.from('boxes').select('*').eq('id', r.box_id).maybeSingle();
+  if (!b) return none;
+  const cuando = new Date(r.starts_at).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  const url = `${APP}#coach`;
+  const coachName = async () => (r.coach_id ? (await sb.from('profiles').select('name').eq('id', r.coach_id).maybeSingle()).data?.name : '') || 'El coach';
+  if (r.status === 'open' && !r.coach_id) {
+    if (new Date(r.starts_at).getTime() < Date.now()) return none;
+    const { data: el } = await sb.rpc('cover_eligible', { p_req: id });
+    const list = ((el || []) as Array<{ user_id: string; bench: boolean }>).sort((x, y) => Number(y.bench) - Number(x.bench));
+    return { kind: 'cvopen' + (r.reopened || 0), notes: list.map(e => ({ user: e.user_id, title: `⚡ Clase urgente: ${r.discipline} · ${cuando}`,
+      body: cut(`${b.name}${b.zone ? ' · ' + b.zone : ''} · ${Number(r.pay_eur)} €. ${e.bench ? 'Estás en su banquillo. ' : ''}La primera persona que acepte se la queda.`), tag: 'cv-' + id, url })) };
+  }
+  if (r.status === 'filled' && r.coach_id && !r.checkin_at)
+    return { kind: 'cvacc:' + r.coach_id, notes: [{ user: b.owner, title: '✅ Clase cubierta', body: cut(`${await coachName()} cubre tu clase de ${r.discipline} (${cuando}).`), tag: 'cv-' + id, url }] };
+  if (r.status === 'filled' && r.checkin_at)
+    return { kind: 'cvin', notes: [{ user: b.owner, title: '📍 Ya ha llegado', body: cut(`${await coachName()} ha fichado en ${b.name} para la clase de ${r.discipline}.`), tag: 'cv-' + id, url }] };
+  if (r.status === 'cancelled' && r.coach_id) {
+    const { data: d } = await sb.from('cover_drops').select('kind').eq('request_id', id).eq('coach_id', r.coach_id).maybeSingle();
+    return { kind: 'cvcan', notes: [{ user: r.coach_id, title: d?.kind === 'noshow' ? '⚠️ Clase marcada como «no viniste»' : '❌ Clase cancelada',
+      body: cut(`${b.name} · ${r.discipline} · ${cuando}`), tag: 'cv-' + id, url }] };
+  }
+  if (r.status === 'done' && r.coach_id)
+    return { kind: 'cvdone', notes: [{ user: r.coach_id, title: `⭐ ${b.name} te ha valorado con ${r.rating}`, body: cut(`${r.discipline} · ${cuando} · ${Number(r.pay_eur)} €`), tag: 'cv-' + id, url }] };
+  return none;
+}
+
 // una sola notificación por persona y quedada (aunque encaje por varios motivos)
 async function onceEach(qid: string, notes: Note[]) {
   let sent = 0; const done = new Set<string>();
@@ -228,6 +260,13 @@ Deno.serve(async req => {
     if (table === 'events') {
       if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
       const r = await eventNotes(id);
+      if (!r.kind || !(await once(r.kind, id))) return json({ sent: 0 });
+      for (const n of r.notes) sent += await deliver(n);
+      return json({ sent });
+    }
+    if (table === 'cover_requests') {
+      if (!uuid(id)) return json({ error: 'petición no válida' }, 400);
+      const r = await coverNotes(id);
       if (!r.kind || !(await once(r.kind, id))) return json({ sent: 0 });
       for (const n of r.notes) sent += await deliver(n);
       return json({ sent });
