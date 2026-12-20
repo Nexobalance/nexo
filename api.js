@@ -211,6 +211,8 @@
         const ps = ok(await sb.from('profiles').select('*').in('id', ms.map(m => m.user_id)));
         return ms.map(m => ({ ...m, profile: ps.find(p => p.id === m.user_id) })).filter(m => m.profile);
       },
+      // mensajes de otros en los chats de mis quedadas (para el numerito sin leer)
+      async qUnread(since) { return ok(await sb.from('quedada_messages').select('id, quedada_id, created_at').neq('sender', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(500)); },
       async qMessages(id) { return ok(await sb.from('quedada_messages').select('*').eq('quedada_id', id).order('created_at').limit(300)); },
       async qSend(id, body) { return ok(await sb.from('quedada_messages').insert({ quedada_id: id, sender: me.id, body }).select().single()); },
 
@@ -501,6 +503,7 @@
       async confirmQuedada(id, absent) { const q = db.quedadas.find(x => x.id === id); q.absent = absent; q.status = 'done'; if (q.members.length - absent.length >= 2) pts(10, 'quedada', id); save(); },
       async qMembers(id) { const q = db.quedadas.find(x => x.id === id); return q.members.map(u => ({ user_id: u, absent: (q.absent || []).includes(u), checked_in: (q.checked || []).includes(u) ? new Date().toISOString() : null, profile: db.profiles[u] })).filter(m => m.profile); },
       async qMessages(id) { await wait(); return [...(db.quedadas.find(x => x.id === id)?.msgs || [])]; },
+      async qUnread(since) { return db.quedadas.filter(q => q.members.includes(meId())).flatMap(q => (q.msgs || []).filter(m => m.sender !== meId() && m.created_at > since).map(m => ({ id: m.id, quedada_id: q.id, created_at: m.created_at }))); },
       async qSend(id, body) {
         const q = db.quedadas.find(x => x.id === id), m = { id: uid(), quedada_id: id, sender: meId(), body, created_at: new Date().toISOString() };
         q.msgs.push(m); save();

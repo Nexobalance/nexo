@@ -136,7 +136,7 @@ async function afterLogin() {
   if (!S.me) { S.sel = []; S.onboarding = true; $('spSearch').value = ''; renderBubbles(); show('sSports'); return; }
   S.onboarding = false; $('dPlus').style.visibility = isPlus(S.me) ? 'visible' : 'hidden';
   api.hasLocation().then(v => { S.hasLoc = v; }).catch(() => {});
-  startLive(); loadMatches().then(openFromHash); loadDeck(); show('sDisc'); refreshPush();
+  startLive(); loadMatches().then(openFromHash); loadDeck(); show('sDisc'); refreshPush(); loadQUnread();
   if (!S.me.gender) { S.sel = []; openEdit(); toast('Nuevo: indica tu género para poder usar los filtros'); }
   else maybeTour();
 }
@@ -292,7 +292,7 @@ $('edForm').onsubmit = async e => {
     S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
     S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
-    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); maybeTour(); }
+    if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); maybeTour(); loadQUnread(); }
     loadDeck(); renderMe(); show(S.screen === 'sEdit' && !S.onboarding ? 'sDisc' : 'sDisc');
   } catch (err) { $('edErr').textContent = errText(err); }
   finally { $('edSave').disabled = false; }
@@ -1257,7 +1257,7 @@ function qCard(q) {
   const badge = q.status === 'cancelled' ? '<em class="no">Cancelada</em>' : q.status === 'done' ? '<em>Hecha</em>' : q.hosting ? '<em class="you">Organizas</em>' : q.mine ? '<em class="ok">Apuntada ✓</em>' : past ? '<em>En curso</em>' : full ? '<em class="no">Completa</em>' : '';
   return `<button class="qc" data-id="${esc(q.id)}" style="--t1:${a1};--t2:${a2};--t3:${dp}"><span class="qs">${esc(q.sport)}</span>${badge}
     <b>${esc(q.when_label)}${q.duration_min ? ` · ⏱ ${durTxt(q.duration_min)}` : ''}</b>${q.series_id ? '<span class="qwk">🔁 Cada semana</span>' : ''}<small>📍 ${esc(q.place)}${sameCity(q.city, S.me?.city) ? '' : ' · ' + esc(q.city)}</small>${q.status === 'open' ? wxSpan(q.city, q.at_utc) : ''}
-    <span class="qf"><span>${esc(q.host_name)}${q.host_verified ? VB : ''} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">👥 ${q.members}/${q.slots}</span></span></button>`;
+    <span class="qf"><span>${esc(q.host_name)}${q.host_verified ? VB : ''} organiza${q.level != null ? ' · ' + LV[q.level] : ''}</span><span class="qn">${qUnreadOf(q.id) ? `<span class="cnt" aria-label="${qUnreadOf(q.id)} mensajes sin leer">${qUnreadOf(q.id)}</span>` : ''}👥 ${q.members}/${q.slots}</span></span></button>`;
 }
 function renderQd() {
   chips('qdFil', QF, [S.qf]);
@@ -1269,9 +1269,16 @@ function renderQd() {
   if (S.qdMapOn) drawQdMap();
 }
 // en la lista general, de una quedada semanal solo se ve la próxima
+// una quedada terminada desaparece sola de las listas: si está hecha o cancelada, o si ya acabó
+// (a quien fue se le deja 48 h más para confirmar la asistencia)
+function qOver(q) {
+  if (q.status === 'done' || q.status === 'cancelled') return true;
+  const end = new Date(q.at_utc).getTime() + (q.duration_min || 60) * 60e3;
+  return Date.now() > end + (q.mine ? 48 * 3600e3 : 0);
+}
 function qdVisible() {
   const seen = new Set();
-  return S.qd.filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)))
+  return S.qd.filter(q => !qOver(q)).filter(q => S.qf === 2 ? q.mine : (q.status === 'open' || q.mine) && (S.qf !== 1 || sameCity(q.city, S.me?.city)))
     .filter(q => S.qf === 2 || !q.series_id || q.status !== 'open' || (!seen.has(q.series_id) && seen.add(q.series_id)));
 }
 $('qdList').onclick = e => { const b = e.target.closest('.qc'); if (b) openQ(b.dataset.id); };
@@ -1306,7 +1313,7 @@ async function openQ(id) {
   if (!S.qd.some(q => q.id === id)) { try { S.qd = await api.quedadas(); } catch (e) {} }
   const q = S.qd.find(x => x.id === id); if (!q) { toast('Esta quedada ya no está disponible'); return; }
   S.q = q; S.qmsgs = []; S.qmem = []; S.qph = [];
-  setTheme({ sports: { [q.sport]: 1 } }); show('sQ');
+  setTheme({ sports: { [q.sport]: 1 } }); show('sQ'); markQSeen(q.id);
   try { history.replaceState(null, '', '#q=' + q.id); } catch (e) {}
   renderQ();
   try { S.qmem = await api.qMembers(q.id); } catch (e) { toast(errText(e)); }
@@ -1405,12 +1412,36 @@ $('qForm').onsubmit = async e => {
   catch (err) { $('qText').value = t; toast(errText(err)); }
 };
 $('qText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('qForm').requestSubmit(); } });
-$('qBack').onclick = () => { S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} show('sQd'); loadQd(); };
+$('qBack').onclick = () => { if (S.q) markQSeen(S.q.id); S.q = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} show('sQd'); loadQd(); };
+// ---------- mensajes sin leer en los chats de quedadas ----------
+S.qun = [];
+const qSeen = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('nexo-qseen') || '{}'); } catch (e) {} if (!o._base) { o._base = new Date().toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(o)); } return o; };
+const qUnreadOf = id => { const sn = qSeen(), t = sn[id] || sn._base; return S.qun.filter(m => m.quedada_id === id && m.created_at > t).length; };
+function paintQUnread() {
+  const sn = qSeen(), gone = new Set(S.qd.filter(qOver).map(q => q.id));
+  const n = S.qun.filter(m => !gone.has(m.quedada_id) && m.created_at > (sn[m.quedada_id] || sn._base)).length;
+  $('qdot').textContent = n ? (n > 99 ? '99+' : n) : '';
+}
+function markQSeen(id) {
+  const sn = qSeen(); sn[id] = new Date().toISOString(); localStorage.setItem('nexo-qseen', JSON.stringify(sn));
+  S.qun = S.qun.filter(m => m.quedada_id !== id); paintQUnread();
+}
+async function loadQUnread() {
+  if (!S.user) return;
+  const since = new Date(Date.now() - 30 * 864e5).toISOString(), base = qSeen()._base;
+  try { S.qun = await api.qUnread(base > since ? base : since); } catch (e) { S.qun = []; }
+  if (S.q && S.screen === 'sQ') S.qun = S.qun.filter(m => m.quedada_id !== S.q.id);
+  paintQUnread(); if (S.screen === 'sQd') renderQd();
+}
 function onQEvent(kind, x) {
   if (!x) return;
   if (kind === 'msg') {
+    const here = S.q && x.quedada_id === S.q.id && S.screen === 'sQ';
     if (S.q && x.quedada_id === S.q.id) { if (!S.qmsgs.some(m => m.id === x.id)) { S.qmsgs.push(x); if (S.screen === 'sQ') renderQ(); } }
-    else if (x.sender !== S.user?.id && !S.notified.has(x.id)) { S.notified.add(x.id); const q = S.qd.find(y => y.id === x.quedada_id); notify({ name: q?.sport || 'Q' }, q ? `Quedada de ${q.sport}` : 'Quedada', x.body, () => openQ(x.quedada_id)); }
+    if (here) markQSeen(x.quedada_id);
+    else if (x.sender !== S.user?.id && !S.qun.some(m => m.id === x.id)) { S.qun.push({ id: x.id, quedada_id: x.quedada_id, created_at: x.created_at }); paintQUnread(); if (S.screen === 'sQd') renderQd(); }
+    if (here) return;
+    if (x.sender !== S.user?.id && !S.notified.has(x.id)) { S.notified.add(x.id); const q = S.qd.find(y => y.id === x.quedada_id); notify({ name: q?.sport || 'Q' }, q ? `Quedada de ${q.sport}` : 'Quedada', x.body, () => openQ(x.quedada_id)); }
   } else if (kind === 'member') {
     if (S.q && x.quedada_id === S.q.id) refreshQ();
     else if (S.screen === 'sQd') loadQd();
@@ -1923,7 +1954,7 @@ $('scanHelpOk').onclick = closeSheets;
 // ---------- barra inferior ----------
 $('tabbar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') loadQd(); if (t === 'sLiga') loadLiga();
+  const t = b.dataset.t; if (t === 'sMe') renderMe(); if (t === 'sList') loadMatches(); if (t === 'sDisc') renderDeck(); if (t === 'sQd') { loadQd().then(loadQUnread); } if (t === 'sLiga') loadLiga();
   show(t);
 };
 
