@@ -25,14 +25,16 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
   e.waitUntil((async () => {
-    // si tienes Nexo abierto y a la vista en ese mismo chat, no hace falta avisar
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return; // con Nexo abierto, el aviso sale dentro de la app
+    const open = wins.some(w => w.visibilityState === 'visible' && w.focused);
+    // Siempre hay que mostrar el aviso: si no, el iPhone (y Chrome) dejan de enviar avisos a Nexo.
+    // Con Nexo abierto y a la vista, el aviso sale dentro de la app y este se quita al momento.
     await self.registration.showNotification(d.title || 'Nexo', {
       body: d.body || 'Tienes novedades en Nexo', tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' },
       icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es',
-      vibrate: [180, 80, 180], silent: false, timestamp: Date.now()
+      vibrate: [180, 80, 180], silent: open, timestamp: Date.now()
     });
+    if (open) (await self.registration.getNotifications({ tag: d.tag })).forEach(n => n.close());
   })());
 });
 self.addEventListener('notificationclick', e => {

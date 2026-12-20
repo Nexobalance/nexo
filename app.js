@@ -979,7 +979,7 @@ async function refreshPush() {
   $('mePush').hidden = !can; $('mePush').textContent = on ? '🔕 Desactivar avisos' : '🔔 Activar avisos';
   $('pushBan').hidden = !can || on || api.mode === 'demo' || localStorage.getItem('nexo-pushban') === 'no';
 }
-async function pushOn() {
+async function pushOn(quiet) {
   if (!pushOK()) {
     if (isIOS && !standalone()) { toast('En iPhone, primero instala Nexo en tu pantalla de inicio y ábrelo desde ahí'); $('meInstall').click(); }
     else toast('Este navegador no permite avisos. Prueba con Chrome, Edge, Firefox o Safari.');
@@ -994,8 +994,8 @@ async function pushOn() {
     if (sub && localStorage.getItem('nexo-pushkey') !== key) { await sub.unsubscribe(); sub = null; }
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
     localStorage.setItem('nexo-pushkey', key);
-    await api.pushSave(sub); toast('¡Avisos activados! 🔔');
-  } catch (e) { toast(errText(e)); }
+    await api.pushSave(sub); if (quiet !== true) toast('¡Avisos activados! 🔔');
+  } catch (e) { if (quiet !== true) toast(errText(e)); }
   refreshPush();
 }
 async function pushOff(quiet) {
@@ -1006,10 +1006,13 @@ $('mePush').onclick = () => S.pushOn ? pushOff() : pushOn();
 $('pbOn').onclick = pushOn;
 // al entrar, si aún no tienes avisos, te lo pedimos una vez (y como mucho una vez por semana si dices «Ahora no»)
 async function maybePushAsk() {
-  if (!S.user || api.mode === 'demo' || tourI >= 0 || document.querySelector('.sheet.show') || S.screen === 'sChat') return;
+  if (!S.user || api.mode === 'demo') return;
+  // permiso dado pero el móvil perdió la suscripción (pasa en iPhone): se renueva sola, sin preguntar
+  if (pushOK() && Notification.permission === 'granted') { if (!(await currentSub().catch(() => null))) await pushOn(true); return; }
+  if (tourI >= 0 || document.querySelector('.sheet.show') || S.screen === 'sChat') return;
   if (Date.now() - (+localStorage.getItem('nexo-pushask') || 0) < 7 * 864e5) return;
   const ios = isIOS && !standalone();
-  if (!ios && (!pushOK() || Notification.permission !== 'default')) { if (pushOK() && Notification.permission === 'granted' && !(await currentSub().catch(() => null))) pushOn(); return; }
+  if (!ios && (!pushOK() || Notification.permission !== 'default')) return;
   $('psTxt').textContent = ios ? 'En iPhone los avisos llegan cuando Nexo está instalada en tu pantalla de inicio. Te enseñamos cómo en un momento.' : 'Te avisamos al móvil de mensajes nuevos, nexos y quedadas aunque tengas Nexo cerrado.';
   $('psYes').textContent = ios ? 'Instalar Nexo' : 'Activar avisos';
   $('shPush').classList.add('show'); $('shade').classList.add('show');
