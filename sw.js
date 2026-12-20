@@ -30,7 +30,8 @@ self.addEventListener('push', e => {
     if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return; // con Nexo abierto, el aviso sale dentro de la app
     await self.registration.showNotification(d.title || 'Nexo', {
       body: d.body || 'Tienes novedades en Nexo', tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' },
-      icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es'
+      icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es',
+      vibrate: [180, 80, 180], silent: false, timestamp: Date.now()
     });
   })());
 });
