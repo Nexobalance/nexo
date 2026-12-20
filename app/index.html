@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600..800,0..100&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261221ze">
+<link rel="stylesheet" href="../styles.css?v=20261221zf">
 </head>
 <body>
 <div class="wrap">
@@ -136,6 +136,7 @@
      <label class="field"><span>Barrio o zona <em class="opt">(opcional)</em></span><span class="sugw"><input class="in" id="edZone" maxlength="60" autocomplete="off" placeholder="Antes, la ciudad" role="combobox" aria-autocomplete="list" aria-controls="edZoneSug" aria-expanded="false"><span class="sugs" id="edZoneSug" role="listbox" hidden></span></span></label>
     </div>
     <div class="field"><span>Género</span><div class="chips" id="edGender"></div></div>
+    <div class="field" id="edTratoF" hidden><span>¿Cómo quieres que te hablemos?</span><div class="chips" id="edTrato"></div></div>
     <div class="field"><span>Tu nivel general</span><div class="chips" id="edLevel"></div></div>
     <div class="field"><span>Cuándo sueles poder</span><div class="chips" id="edSched"></div></div>
     <div id="edSports"></div>
@@ -549,7 +550,7 @@
     <li><span>↩️</span><b>Deshacer</b><small>¿Pasaste a alguien sin querer? Vuelve atrás</small></li>
     <li><span>🔁</span><b>Quedadas semanales</b><small>Crea el plan una vez y se repite solo</small></li>
     <li><span>📅</span><b>Hasta 10 quedadas abiertas</b><small>Gratis: 3</small></li>
-    <li><span>🟢</span><b>Hoy quiero entrenar</b><small>Sal la primera en Descubrir con el 🟢</small></li>
+    <li><span>🟢</span><b>Hoy quiero entrenar</b><small data-g="Sal la primera en Descubrir con el 🟢|Sal el primero en Descubrir con el 🟢|Sal antes que nadie en Descubrir con el 🟢">Sal la primera en Descubrir con el 🟢</small></li>
     <li><span>📸</span><b>30 fotos por deporte</b><small>En tus álbumes. Gratis: 10</small></li>
     <li><span>⭐</span><b>Marca Plus en tu perfil</b><small>Para que se note</small></li>
    </ul>
@@ -590,10 +591,10 @@
  </main>
 </div>
 
-<script src="../config.js?v=20261221ze"></script>
+<script src="../config.js?v=20261221zf"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="../api.js?v=20261221ze"></script>
-<script src="../app.js?v=20261221ze"></script>
+<script src="../api.js?v=20261221zf"></script>
+<script src="../app.js?v=20261221zf"></script>
 <script>
 // Red de seguridad: si algo impide arrancar, no dejar a nadie mirando el círculo de carga
 setTimeout(function () {

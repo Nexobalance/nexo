@@ -30,6 +30,11 @@ const TONE0 = ['#f6efd9', '#ffd23f', '#ffa94d', '#b8862a'];
 const toneOf = k => { const i = GROUPS.findIndex(g => g[1].includes(k)); return i < 0 ? TONE0 : TONES[i]; };
 const sportTag = ([k, v]) => { const t = toneOf(k); return `<span class="tag sp-t" style="--t1:${t[1]};--t2:${t[2]}">${esc(k)} · ${esc(v)}</span>`; };
 // deporte principal: el que elige cada persona (si no, el primero de su lista)
+// cómo hablar a cada persona: f = femenino, m = masculino, n = neutro (lo elige quien no es mujer ni hombre)
+const trato = p => p?.trato || (p?.gender === 'Mujer' ? 'f' : p?.gender === 'Hombre' ? 'm' : 'n');
+const G = (f, m, n, p = S.me) => { const t = trato(p); return t === 'm' ? m : t === 'n' ? n : f; };
+const TRATOS = [['f', 'En femenino'], ['m', 'En masculino'], ['n', 'En neutro']];
+function applyG() { document.querySelectorAll('[data-g]').forEach(el => { el.textContent = G(...el.dataset.g.split('|')); }); }
 const mainSport = p => { const k = Object.keys(p?.sports || {}); return p?.main_sport && k.includes(p.main_sport) ? p.main_sport : k[0] || ''; };
 const sportsOrdered = p => { const m = mainSport(p); return Object.entries(p?.sports || {}).sort((a, b) => (b[0] === m) - (a[0] === m)); };
 function tone(p) { return toneOf(mainSport(p)); }
@@ -61,6 +66,7 @@ if (!(S.filter.show >= 0 && S.filter.show < SHOW.length)) S.filter.show = 0;
 const SCREENS = ['sLoad', 'sAuth', 'sInv', 'sReset', 'sSports', 'sEdit', 'sDisc', 'sMatch', 'sList', 'sChat', 'sView', 'sMe', 'sSet', 'sQd', 'sQ', 'sLiga'];
 const TABBED = ['sDisc', 'sQd', 'sLiga', 'sList', 'sMe'];
 function show(id) {
+  applyG();
   SCREENS.forEach(s => $(s).hidden = s !== id);
   $('tabbar').hidden = !TABBED.includes(id);
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
@@ -288,12 +294,16 @@ $('spBack').onclick = () => show('sSet');
 $('spNext').onclick = () => { openEdit(); if (!S.onboarding && S.me) setTimeout(() => $('edSports').scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); };
 
 // ---------- formulario de perfil ----------
+// «¿Cómo quieres que te hablemos?» solo para quien no marca Mujer ni Hombre
+function syncTrato() { const gi = picked('edGender')[0]; $('edTratoF').hidden = !(gi >= 2); }
 function openEdit() {
   const p = S.me || {};
   $('edTitle').textContent = S.me ? 'Editar perfil' : 'Tu perfil';
   const um = S.user?.user_metadata || {};   // lo que pusiste al crear la cuenta
   $('edName').value = p.name || um.first_name || ''; $('edAge').value = p.age || (um.birthdate ? ageFrom(um.birthdate) : '') || ''; $('edCity').value = p.city || ''; $('edZone').value = p.zone || ''; acReset(!!p.city); $('edBio').value = p.bio || '';
-  chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
+  chips('edGender', GENDERS, p.gender ? [GENDERS.indexOf(p.gender)] : []);
+  { const pick = $('edGender').onclick; $('edGender').onclick = e => { pick(e); syncTrato(); }; }
+  chips('edTrato', TRATOS.map(t => t[1]), p.trato ? [TRATOS.findIndex(t => t[0] === p.trato)] : []); syncTrato(); chips('edLevel', LV, [p.level ?? 1]); chips('edSched', SCHED, (p.schedules || []).map(s => SCHED.indexOf(s)).filter(i => i >= 0), true);
   const sports = S.sel.length ? S.sel : Object.keys(p.sports || {});
   S.edMain = sports.includes(p.main_sport) ? p.main_sport : (sports.includes(mainSport(p)) ? mainSport(p) : sports[0]);
   $('edSports').innerHTML = (sports.length > 1 ? '<p class="mainhint">Toca ⭐ en el deporte que quieras como principal: da color a tu tarjeta y sale el primero.</p>' : '')
@@ -424,6 +434,8 @@ $('edForm').onsubmit = async e => {
   if ($('edZone').value.trim() && !AC.zone.ok) { $('edZone').focus(); return $('edErr').textContent = 'Elige tu barrio o zona de la lista, o déjalo vacío.'; }
   const gi = picked('edGender')[0];
   if (gi === undefined) return $('edErr').textContent = 'Indica tu género (puedes elegir «Prefiero no decirlo»).';
+  const ti = picked('edTrato')[0], tr = gi === 0 ? 'f' : gi === 1 ? 'm' : TRATOS[ti]?.[0];
+  if (!tr) { $('edTrato').scrollIntoView({ block: 'center' }); return $('edErr').textContent = 'Elige cómo quieres que te hablemos.'; }
   const sports = {}; let noLv = '';
   $('edSports').querySelectorAll('.splv').forEach(c => { const k = picked(c.id)[0]; if (k === undefined) noLv = noLv || c.dataset.s; else sports[c.dataset.s] = SPLV[k]; });
   if (noLv) { $('edSports').querySelector(`[data-s="${CSS.escape(noLv)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return $('edErr').textContent = `Elige tu nivel de ${noLv}.`; }
@@ -435,7 +447,7 @@ $('edForm').onsubmit = async e => {
     const oldMore = S.me?.photos || [], photos = [];
     for (const x of S.draftMore || []) photos.push(x.path || await api.uploadPhoto(x.blob));
     const extra = (S.me && 'photos' in S.me) || photos.length ? { photos } : {};
-    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, ...(S.edMain && sports[S.edMain] ? { main_sport: S.edMain } : {}), gender: GENDERS[gi], level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
+    S.me = await api.saveProfile({ name, age, city, zone: $('edZone').value.trim(), bio: $('edBio').value.trim(), sports, ...(S.edMain && sports[S.edMain] ? { main_sport: S.edMain } : {}), gender: GENDERS[gi], trato: tr, level: picked('edLevel')[0] ?? 1, schedules: picked('edSched').map(i => SCHED[i]), photo_path, ...extra });
     oldMore.filter(x => !photos.includes(x)).forEach(x => api.deletePhoto(x).catch(() => {}));
     const wasOnb = S.onboarding; S.sel = []; toast(S.onboarding ? '¡Perfil listo! A buscar tu gente' : 'Perfil guardado');
     if (S.onboarding) { S.onboarding = false; startLive(); loadMatches(); loadQUnread(); if (!pendingInvite()) maybeTour(); }
@@ -498,18 +510,19 @@ function face(p) { const url = api.photoUrl(p.photo_path); return url ? `<img al
 const MEDAL = ['', '🥇', '🥈', '🥉'];
 // niveles de jugador según las quedadas hechas
 const LEVELS = [['Novato', 0], ['Habitual', 3], ['Veterano', 10], ['Leyenda', 25]];
-function lvlOf(done = 0) {
+const LVN = [['Novata', 'Novato', 'Novate'], ['Habitual', 'Habitual', 'Habitual'], ['Veterana', 'Veterano', 'Veterane'], ['Leyenda', 'Leyenda', 'Leyenda']];
+function lvlOf(done = 0, p = S.me) {
   let i = 0; while (i < LEVELS.length - 1 && done >= LEVELS[i + 1][1]) i++;
   const next = LEVELS[i + 1];
-  return { i, name: LEVELS[i][0], next: next?.[0], need: next ? next[1] - done : 0, pct: next ? Math.round((done - LEVELS[i][1]) / (next[1] - LEVELS[i][1]) * 100) : 100 };
+  return { i, name: G(...LVN[i], p), next: next ? G(...LVN[i + 1], p) : undefined, need: next ? next[1] - done : 0, pct: next ? Math.round((done - LEVELS[i][1]) / (next[1] - LEVELS[i][1]) * 100) : 100 };
 }
-const lvlTag = done => { const l = lvlOf(done); return `<span class="lvl lv${l.i}">${l.name}</span>`; };
+const lvlTag = (done, p) => { const l = lvlOf(done, p); return `<span class="lvl lv${l.i}">${l.name}</span>`; };
 const reliab = x => x && x.done + x.flaky > 0 ? Math.round(x.done / (x.done + x.flaky) * 100) : null;
-function leagueLine(id) {
+function leagueLine(id, p) {
   const x = S.lst?.[id] || { done: 0, flaky: 0, badges: [] };
   const r = reliab(x), b = (x.badges || []).slice(0, 3).map(b => MEDAL[b.place]).join('');
   const pn = S.partners?.[id] || 0;
-  return `<div class="lgl">${lvlTag(x.done)}${pn >= 3 ? '<span class="buddy">Compañeros habituales</span>' : ''}${b ? `<span>${b}</span>` : ''}${x.done ? `<span>${x.done} quedada${x.done === 1 ? '' : 's'}${pn ? ` · ${pn} juntos` : ''}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
+  return `<div class="lgl">${lvlTag(x.done, p)}${pn >= 3 ? '<span class="buddy">Compañeros habituales</span>' : ''}${b ? `<span>${b}</span>` : ''}${x.done ? `<span>${x.done} quedada${x.done === 1 ? '' : 's'}${pn ? ` · ${pn} juntos` : ''}</span>` : ''}${r !== null ? `<span class="${r >= 90 ? 'ok' : r < 70 ? 'lo' : ''}">✓ ${r}% fiable</span>` : ''}</div>`;
 }
 function cardHTML(p, cls = '') {
   const c = compat(p), ci = compatInfo(p, c), [, acc, acc2, deep] = tone(p), w = mainSport(p);
@@ -520,7 +533,7 @@ function cardHTML(p, cls = '') {
    <div class="name">${esc(p.name)}, ${esc(p.age)}${vbadge(p)}${plusTag(p)}</div>
    <div class="loc">${esc(p.city)}${p.zone ? ' · ' + esc(p.zone) : ''}${S.km?.[p.id] ? ` · <b>a ${S.km[p.id]} km</b>` : ''}${p.demo ? ' · perfil de ejemplo' : ''}</div>
    ${ci.why.some(w => w.ok) ? `<div class="why">${ci.why.filter(w => w.ok).slice(0, 3).map(w => `<span>${esc(w.t)}</span>`).join(' ')}</div>` : ''}
-   ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id)}${kudosLine(p.id)}
+   ${isAvail(p) ? '<div class="avail">🟢 Hoy quiere entrenar</div>' : ''}${leagueLine(p.id, p)}${kudosLine(p.id)}
    <div class="tags">${sportsOrdered(p).map(sportTag).join('')}</div>
    <div class="tags sch">${(p.schedules || []).map(s => `<span class="tag g">${esc(s)}</span>`).join('')}<span class="tag g">${LV[p.level ?? 1]}</span></div>
    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</article>`;
@@ -1357,15 +1370,15 @@ function renderMe() {
   renderToday(); renderAch(); renderVerify(); renderPlusBtn(); loadAlbums($('meAlb'), S.user.id, true);
   api.myLeague().then(x => {
     const d = x?.done || 0, l = lvlOf(d);
-    $('meLvl').innerHTML = `<div class="lvh"><span>Nivel de jugador</span><small>${d === 1 ? '1 quedada hecha' : d + ' quedadas hechas'}</small></div>
-      <ol class="lvsteps">${LEVELS.map(([n, m], i) => `<li class="${i < l.i ? 'done' : i === l.i ? 'now' : ''}"><i></i><b>${n}</b><small>${m ? m + '+' : 'Inicio'}</small></li>`).join('')}</ol>
+    $('meLvl').innerHTML = `<div class="lvh"><span>${G('Nivel de jugadora', 'Nivel de jugador', 'Tu nivel en Nexo')}</span><small>${d === 1 ? '1 quedada hecha' : d + ' quedadas hechas'}</small></div>
+      <ol class="lvsteps">${LEVELS.map(([, m], i) => `<li class="${i < l.i ? 'done' : i === l.i ? 'now' : ''}"><i></i><b>${G(...LVN[i])}</b><small>${m ? m + '+' : 'Inicio'}</small></li>`).join('')}</ol>
       <p class="lvnext">${l.next ? `${l.need === 1 ? 'Te falta <b>1 quedada</b>' : `Te faltan <b>${l.need} quedadas</b>`} para ser <b>${l.next}</b>` : 'Has llegado al nivel máximo'}</p>`;
   }).catch(() => {});
   $('dPlus').style.visibility = isPlus(p) ? 'visible' : 'hidden';   // solo se ve si tienes Plus
 }
 function renderToday() {
   const on = isAvail(S.me); $('meToday').classList.toggle('on', on); $('meToday').setAttribute('aria-pressed', on);
-  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : 'Nexo Plus · actívalo y sal la primera en Descubrir hoy';
+  $('meTodayTxt').textContent = on ? 'Activado hasta medianoche: apareces antes en Descubrir' : isPlus(S.me) ? 'Actívalo y aparecerás antes en Descubrir hasta medianoche' : `Nexo Plus · actívalo y sal ${G('la primera', 'el primero', 'antes que nadie')} en Descubrir hoy`;
 }
 $('meToday').onclick = async () => {
   const on = !isAvail(S.me), t = new Date(); t.setHours(23, 59, 0, 0);
@@ -1528,7 +1541,7 @@ function renderQ() {
     $('qMem').insertAdjacentHTML('beforeend', S.qguests.map(g => `<span class="qm guest" title="${esc(g.name)} (sin cuenta)"><span class="av">${esc(g.name.trim()[0]?.toUpperCase() || '?')}</span><small>${esc(g.name)}${q.hosting && q.status === 'open' ? ` <button type="button" class="gx" data-g="${esc(g.id)}" aria-label="Quitar a ${esc(g.name)}">✕</button>` : ''}</small><em>invitada</em></span>`).join(''));
     $('qMem').onclick = async e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = S.qguests.find(x => x.id === b.dataset.g);
       if (!g || !await confirmBox(`¿Quitar a ${g.name}?`, 'Se apuntó sin cuenta con tu enlace. Dejará libre su plaza.', 'Quitar')) return;
-      try { await api.removeGuest(g.id); toast(`${g.name} ya no está apuntada`); refreshQ(); } catch (err) { toast(errText(err)); } };
+      try { await api.removeGuest(g.id); toast(`Has quitado a ${g.name} de la quedada`); refreshQ(); } catch (err) { toast(errText(err)); } };
   }
   $('qMem').querySelectorAll('.av[data-u]').forEach(a => avatar(a, S.qmem.find(m => m.user_id === a.dataset.u).profile));
   renderQPh();
@@ -1636,7 +1649,7 @@ function evCard(e) {
   return `<button type="button" class="evc" data-ev="${esc(e.id)}" style="--t1:${t[1]};--t2:${t[2]};--t3:${t[3]}">
     <span class="evd"><b>${d.d}</b><small>${esc(d.m)}</small></span>
     <span class="evb"><span class="qs">${esc(e.sport)}</span>${e.status === 'pending' ? '<em class="evp">En revisión</em>' : ''}<b class="evt">${esc(e.title)}</b><small>${esc(d.w)} · ${d.h} · 📍 ${esc(e.place)}</small>
-      <span class="evg">${faces.map(f => `<span class="av" data-f="${esc(f.id)}"></span>`).join('')}<small>${e.going ? (e.going === 1 ? '1 va' : `${e.going} van`) : 'Sé la primera en apuntarte'}</small></span></span>
+      <span class="evg">${faces.map(f => `<span class="av" data-f="${esc(f.id)}"></span>`).join('')}<small>${e.going ? (e.going === 1 ? '1 va' : `${e.going} van`) : G('Sé la primera en apuntarte', 'Sé el primero en apuntarte', 'Apúntate antes que nadie')}</small></span></span>
     ${e.status === 'ok' ? `<span class="evgo${e.i_go ? ' on' : ''}" data-go="1">${e.i_go ? '✓ Voy' : 'Voy'}</span>` : ''}</button>`;
 }
 function renderEvents() {
@@ -1693,7 +1706,7 @@ function openEvNew() {
   ['enTitle', 'enPlace', 'enUrl', 'enNote', 'enTime'].forEach(i => $(i).value = ''); $('enDate').min = ymd(new Date()); $('enDate').value = ''; $('enErr').textContent = '';
   $('enCity').textContent = S.me?.city || 'tu ciudad';
   $('enT').textContent = S.isAdmin ? 'Crear evento' : 'Sugerir evento';
-  $('enInfo').textContent = S.isAdmin ? 'Como administradora, se publica al momento.' : 'El equipo de Nexo lo revisa antes de publicarlo. Mientras, solo lo ves tú.';
+  $('enInfo').textContent = S.isAdmin ? G('Como administradora, se publica al momento.', 'Como administrador, se publica al momento.', 'Tienes permisos de administración: se publica al momento.') : 'El equipo de Nexo lo revisa antes de publicarlo. Mientras, solo lo ves tú.';
   $('enSend').textContent = S.isAdmin ? 'Publicar evento' : 'Enviar sugerencia';
   openSheet('shEvNew');
 }
@@ -2158,8 +2171,8 @@ async function findPlace(place, city) {
 async function seriesAction(kind) {
   const q = S.q;
   try {
-    if (kind === 'join') { const n = await api.joinSeries(q.series_id); toast(n ? `¡Apuntado fijo! Estás en ${n} semana${n === 1 ? '' : 's'}` : 'Apuntado fijo: entrarás en las próximas semanas con plaza'); }
-    if (kind === 'leave') { if (!await confirmBox('¿Dejar de ir fijo?', 'Te quitamos de las próximas semanas sin penalizar. Si alguna es en menos de 24 h, sigues apuntado a esa.', 'Dejar de ir fijo')) return; const n = await api.leaveSeries(q.series_id); toast(`Ya no vas fijo${n ? ` · te hemos quitado de ${n}` : ''}`); }
+    if (kind === 'join') { const n = await api.joinSeries(q.series_id); toast(n ? `${G('¡Apuntada fija!', '¡Apuntado fijo!', '¡Ya vas cada semana!')} Estás en ${n} semana${n === 1 ? '' : 's'}` : `${G('Apuntada fija', 'Apuntado fijo', 'Ya vas cada semana')}: entrarás en las próximas semanas con plaza`); }
+    if (kind === 'leave') { if (!await confirmBox('¿Dejar de ir fijo?', `Te quitamos de las próximas semanas sin penalizar. Si alguna es en menos de 24 h, ${G('sigues apuntada a esa', 'sigues apuntado a esa', 'en esa sigues dentro')}.`, 'Dejar de ir fijo')) return; const n = await api.leaveSeries(q.series_id); toast(`Ya no vas fijo${n ? ` · te hemos quitado de ${n}` : ''}`); }
     if (kind === 'cancel') { if (!await confirmBox('¿Cancelar todas las semanas?', 'Se cancelan todas las próximas quedadas de esta serie. Si alguna es en menos de 24 h y hay gente, resta 15 puntos.', 'Cancelar la serie')) return; const n = await api.cancelSeries(q.series_id); toast(`Serie cancelada (${n} quedada${n === 1 ? '' : 's'})`); }
     await refreshQ();
   } catch (e) { toast(errText(e)); }

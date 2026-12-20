@@ -1119,3 +1119,9 @@ html,body{height:100%;overflow:hidden}
 #deck .card .kdl{display:none}
 .sdot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px #fff;pointer-events:none}
 .sdot[hidden]{display:none}
+/* fecha y hora: que no se salgan de su hueco en el móvil (iPhone les da un ancho mínimo) */
+#shEvNew .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#shEvNew .two>div{min-width:0}
+input[type=date],input[type=time]{width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+@media(max-width:359px){#shEvNew .two{grid-template-columns:1fr}}

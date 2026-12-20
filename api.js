@@ -38,7 +38,7 @@
       async saveProfile(p) {
         const row = { ...p, id: me.id, updated_at: new Date().toISOString() };
         let r = await sb.from('profiles').upsert(row).select().single();
-        if (r.error && /main_sport/.test(r.error.message || '') && 'main_sport' in row) { delete row.main_sport; r = await sb.from('profiles').upsert(row).select().single(); }   // por si aún no está la columna
+        if (r.error && /main_sport|trato/.test(r.error.message || '') && ('main_sport' in row || 'trato' in row)) { delete row.main_sport; delete row.trato; r = await sb.from('profiles').upsert(row).select().single(); }   // por si aún no está la columna
         return ok(r);
       },
       async uploadPhoto(blob) {
