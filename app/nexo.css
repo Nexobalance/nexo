@@ -1149,3 +1149,68 @@ button.st { cursor: pointer; }
 .tee-f { margin: 12px 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--ink2); }
 .tee-f li { display: flex; gap: 8px; }
 .tee-f li::before { content: ""; width: 6px; height: 6px; margin-top: 7px; flex: none; border-radius: 50%; background: var(--acc); }
+
+/* =============================================================
+   LUJO: azul medianoche con textura, dorado champán, filos de luz
+   y un brillo que recorre las tarjetas principales.
+   ============================================================= */
+:root {
+  --hero: linear-gradient(155deg, #2457ff 0%, #1a35b8 38%, #101f6b 72%, #0a1240 100%);
+  --gold: linear-gradient(120deg, #f7e7bf 0%, #e2bd6b 35%, #fff1c9 55%, #c99a3f 100%);
+  --gold-d: linear-gradient(120deg, #9a6b1c 0%, #c99a3f 40%, #8a5d12 100%);
+  --gold-c: #e2bd6b;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+  --glow: rgba(16, 31, 107, .5);
+}
+/* textura y filo de luz en todo lo azul */
+.tcard.big, .trip-h, .pc.race, .relcard, .lg-ic, .lg-av.drv, .chatc-i, .pday.race .pd-n, .msg.me .bub { position: relative; isolation: isolate; }
+.tcard.big::before, .trip-h::before, .pc.race::before, .relcard::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: var(--grain); opacity: .5; mix-blend-mode: soft-light; }
+.tcard.big, .trip-h, .pc.race { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .35), 0 30px 60px -28px var(--glow); }
+.pc.race::before { left: auto; top: auto; width: auto; height: auto; inset: 0; background: var(--grain); box-shadow: none; }
+/* el punto de la carrera en la línea de tiempo vuelve a su sitio */
+.tl .pc.race { overflow: visible; }
+.tl .pc.race > .pc-h::before { content: ""; position: absolute; left: -25px; top: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(226, 189, 107, .25); }
+/* brillo que recorre la tarjeta al aparecer */
+@keyframes nx-sheen { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(230%) skewX(-18deg); } }
+.tcard.big::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; right: auto; border-radius: 0; z-index: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); animation: nx-sheen 1.6s .35s cubic-bezier(.4, 0, .2, 1) both; pointer-events: none; }
+.tcard.big > * { position: relative; z-index: 1; }
+
+/* dorado en vez de amarillo */
+.title i, .auth h1 i, .aside h1 i { background: var(--gold-d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tcard.big .tc-count b, .th-count b, .pday.race .pd-n b { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tcard.big .tag, .tcard.big .tag.ok { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: inset 0 0 0 1px rgba(226, 189, 107, .6); backdrop-filter: blur(6px); }
+.pc.race .pc-time { background: var(--gold); color: #0a1240; }
+.pd-race { background: linear-gradient(120deg, #fbf1d8, #f3e1b3); color: #6e4b0c; box-shadow: inset 0 0 0 1px rgba(201, 154, 63, .35); }
+.chatc-i em { background: var(--gold); color: #0a1240; }
+.trip-h .tc-d svg { color: var(--gold-c); }
+.cx-fuel { background: linear-gradient(120deg, #fbf3dd, #f4e4ba); box-shadow: inset 0 0 0 1px rgba(201, 154, 63, .25); }
+.cx-fi { background: var(--gold); }
+.lg-chip.hot { background: linear-gradient(120deg, #fbf1d8, #f3e1b3); color: #6e4b0c; }
+.th-count { border-color: rgba(226, 189, 107, .55); }
+.trip-h .facts3 > div, .trip-h .facts3 > div + div { border-color: rgba(255, 255, 255, .16); background: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04)); }
+
+/* filo dorado fino bajo los títulos de sección */
+.lg-st h3, .pd-t h3 { position: relative; }
+.lg-st h3::after { content: ""; display: block; width: 28px; height: 2px; margin-top: 8px; border-radius: 2px; background: var(--gold); }
+
+/* tarjetas blancas: borde de luz y sombra más fina */
+.tcard:not(.big), .pc:not(.race), .carx, .lg-card, .lg-stats > div, .chatc, .mine, .bub, .invite {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 1px 2px rgba(10, 18, 64, .05), 0 18px 40px -30px rgba(10, 18, 64, .45); }
+.carx.on { box-shadow: inset 0 0 0 2px rgba(36, 87, 255, .35), 0 18px 40px -30px rgba(10, 18, 64, .45); border-color: transparent; }
+
+/* botón principal con brillo */
+.btn:not(.ghost):not(.hot):not(.light):not(.outline), .pc-j:not(.on), .send {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 55%), var(--hero); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 24px -14px var(--glow); }
+.btn.ghost { background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 6px 16px -12px rgba(10, 18, 64, .3); }
+.view.full .ftab[aria-pressed="true"], .tee-side button[aria-pressed="true"] { background-image: var(--hero); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 18px -10px var(--glow); }
+
+/* fondo con luz más rica */
+.phone { background:
+  radial-gradient(560px 340px at 115% -8%, rgba(36, 87, 255, .16), transparent 62%),
+  radial-gradient(460px 320px at -20% 38%, rgba(226, 189, 107, .16), transparent 62%),
+  var(--paper); }
+@media (prefers-reduced-motion: reduce) { .tcard.big::after { animation: none; display: none; } }
