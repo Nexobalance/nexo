@@ -1214,3 +1214,114 @@ button.st { cursor: pointer; }
   radial-gradient(460px 320px at -20% 38%, rgba(226, 189, 107, .16), transparent 62%),
   var(--paper); }
 @media (prefers-reduced-motion: reduce) { .tcard.big::after { animation: none; display: none; } }
+
+/* SIN DORADO: platino (blanco y azul hielo) sobre lo azul, cobalto sobre lo claro */
+:root {
+  --gold: linear-gradient(120deg, #ffffff 0%, #dbe6ff 45%, #ffffff 70%, #b9ccff 100%);
+  --gold-d: linear-gradient(120deg, #2457ff 0%, #1a35b8 55%, #101f6b 100%);
+  --gold-c: #cfdcff;
+}
+.pd-race { background: linear-gradient(120deg, #eaf0ff, #dce6ff); color: #1a35b8; box-shadow: inset 0 0 0 1px rgba(36, 87, 255, .2); }
+.cx-fuel { background: linear-gradient(120deg, #eef3ff, #e0e9ff); box-shadow: inset 0 0 0 1px rgba(36, 87, 255, .15); }
+.cx-fi { background: var(--hero); color: #fff; }
+.cx-fuel b { color: #0a1240; }
+.cx-fuel small { color: #4a5880; }
+.lg-chip.hot { background: linear-gradient(120deg, #eaf0ff, #dce6ff); color: #1a35b8; }
+.th-count { border-color: rgba(255, 255, 255, .35); }
+.tcard.big .tag, .tcard.big .tag.ok { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45); }
+.chatc-i em { background: #ffffff; color: #1a35b8; box-shadow: 0 0 0 2px var(--card), 0 4px 10px -4px rgba(10, 18, 64, .5); }
+.pc.race .pc-time { background: #ffffff; color: #1a35b8; }
+.tl .pc.race > .pc-h::before { background: var(--hero); box-shadow: 0 0 0 4px rgba(36, 87, 255, .2); }
+.pday.race .pd-n span { color: rgba(255, 255, 255, .85); }
+.lg-st h3::after { background: var(--hero); }
+.phone { background:
+  radial-gradient(560px 340px at 115% -8%, rgba(36, 87, 255, .16), transparent 62%),
+  radial-gradient(460px 320px at -20% 38%, rgba(120, 160, 255, .14), transparent 62%),
+  var(--paper); }
+
+/* =============================================================
+   POSTAL A COLOR: cada viaje lleva el color y el dibujo de su ciudad.
+   El color llega por variables (--hero, --acc, --glow, --pa, --pb)
+   puestas en la tarjeta o en la pantalla del viaje.
+   ============================================================= */
+:root {
+  --gold: linear-gradient(#fff, #fff);
+  --gold-d: linear-gradient(var(--acc), var(--acc));
+  --gold-c: #fff;
+}
+.phone { background: var(--paper); }
+/* textura de papel (más suave) y sin brillo que recorre */
+.tcard.big::after { display: none; animation: none; }
+.tcard.big::before, .trip-h::before, .pc.race::before, .relcard::before { opacity: .35; }
+
+/* tarjetas de viaje: todas son postales de color */
+.tcard.postal { position: relative; isolation: isolate; overflow: hidden; color: #fff; border: 0;
+  background: var(--hero); border-radius: 24px; padding: 20px 20px 18px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 22px 44px -26px var(--glow); }
+.tcard.postal.big { background: var(--hero); padding: 24px 22px 22px; min-height: 250px; }
+.tcard.postal::before { content: ""; position: absolute; inset: 9px; border-radius: 17px; border: 1.5px dashed rgba(255, 255, 255, .32); pointer-events: none; z-index: 0; background: none; opacity: 1; mix-blend-mode: normal; }
+.tcard.postal > * { position: relative; z-index: 1; }
+.tcard.postal h3, .tcard.postal .tc-count b { color: #fff; background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.tcard.postal h3, .trip-h.postal .title, .invite.postal .title { text-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.tcard.postal .tc-m, .tcard.postal .tc-d, .tcard.postal .tc-f span, .tcard.postal .tc-count span { color: rgba(255, 255, 255, .88); }
+.tcard.postal .tc-d svg { color: #fff; }
+.tcard.postal .tag, .tcard.postal .tag.ok { background: #fff; color: var(--acc); box-shadow: none; }
+.tcard.postal .avs i { box-shadow: 0 0 0 2px var(--pb, var(--acc)); background: rgba(255, 255, 255, .25); color: #fff; }
+.tcard.postal .tc-next { background: rgba(255, 255, 255, .16); color: #fff; border: 0; }
+.tcard.postal .tc-next b, .tcard.postal .tc-next svg { color: #fff; }
+.tcard.postal .tc-top { padding-right: 58px; }
+.tcard.postal h3, .tcard.postal .tc-m, .tcard.postal .tc-d { max-width: 72%; }
+.tcard.postal.big h3, .tcard.postal.big .tc-m, .tcard.postal.big .tc-d { max-width: 68%; }
+.pa-art { position: absolute; right: -6px; bottom: -4px; width: 46%; max-width: 220px; height: auto; opacity: .42; z-index: 0 !important; pointer-events: none; }
+.tcard.postal.big .pa-art { width: 54%; max-width: 260px; opacity: .45; }
+/* sello de correos con el año */
+.pa-stamp { position: absolute !important; top: 16px; right: 16px; width: 44px; height: 52px; display: grid; place-items: center;
+  font: 700 10.5px/1 var(--disp); color: var(--acc); background: #fff; transform: rotate(5deg); border-radius: 3px;
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4.5px color-mix(in srgb, var(--pa) 55%, #fff), 0 6px 14px -8px rgba(0, 0, 0, .35); }
+.tcard.postal .tc-top .tag { margin-right: 4px; }
+
+/* portada del viaje e invitación: la postal en grande */
+.trip-h.postal, .invite.postal { position: relative; overflow: hidden; isolation: isolate; background: var(--hero); color: #fff; border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 26px 50px -28px var(--glow); }
+.trip-h.postal > :not(.pa-art):not(.th-count), .invite.postal > :not(.pa-art) { position: relative; z-index: 1; }
+.trip-h.postal .th-count { z-index: 2; }
+.trip-h.postal .pa-art { width: 62%; max-width: 280px; right: -10px; bottom: auto; top: 90px; opacity: .2; }
+.trip-h.postal .tc-d svg { color: #fff; }
+.trip-h.postal .th-count { border-color: rgba(255, 255, 255, .45); }
+.trip-h.postal .th-count b { color: #fff; background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.trip-h.postal .facts3 > div, .trip-h.postal .facts3 > div + div { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .22); }
+.invite.postal { border-radius: 26px; }
+.invite.postal .eyebrow, .invite.postal .lede, .invite.postal .tc-d, .invite.postal .t-note, .invite.postal .tc-f span { color: rgba(255, 255, 255, .9); }
+.invite.postal .title { color: #fff; }
+.invite.postal .tc-d svg { color: #fff; }
+.invite.postal .avs i { box-shadow: 0 0 0 2px var(--pb); background: rgba(255, 255, 255, .25); color: #fff; }
+
+/* dentro del viaje, lo que antes era azul o dorado toma el color de la ciudad */
+.view[style] .pd-race, .view[style] .lg-chip.hot { background: color-mix(in srgb, var(--pa) 14%, #fff); color: var(--acc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pa) 30%, transparent); }
+.view[style] .cx-fuel { background: color-mix(in srgb, var(--pa) 10%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pa) 22%, transparent); }
+.view[style] .cx-fi { background: var(--hero); color: #fff; }
+.view[style] .chatc-i em { background: var(--pa); color: #fff; }
+.view[style] .pc.race .pc-time { background: #fff; color: var(--acc); }
+.view[style] .tl .pc.race > .pc-h::before { background: var(--hero); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pa) 25%, transparent); }
+.view[style] .carx.on { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pa) 45%, transparent), 0 18px 40px -30px rgba(10, 18, 64, .45); }
+.view[style] .lg-st h3::after { background: var(--hero); }
+.view[style] .tee-sw [aria-checked="true"] i { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--acc); }
+
+/* PLAN SORPRESA: lo organiza Nexo; solo se ve precio, día, hora y duración */
+.pc.sorpresa { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ctext x='8' y='28' font-family='Arial Black,Arial' font-weight='900' font-size='22' fill='%23fff' fill-opacity='.12'%3E%3F%3C/text%3E%3Ctext x='40' y='58' font-family='Arial Black,Arial' font-weight='900' font-size='16' fill='%23fff' fill-opacity='.09' transform='rotate(14 46 52)'%3E%3F%3C/text%3E%3C/svg%3E"),
+    linear-gradient(140deg, #1d1b3a 0%, #3a2e7a 55%, var(--pb, #3a2e7a) 140%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 40px -24px rgba(29, 27, 58, .6); }
+.pc.sorpresa::after { content: ""; position: absolute; inset: 7px; border-radius: 15px; border: 1.5px dashed rgba(255, 255, 255, .28); pointer-events: none; }
+.pc.sorpresa h4 { color: #fff; }
+.pc.sorpresa .pc-time { background: rgba(255, 255, 255, .16); color: #fff; }
+.pc.sorpresa .pc-k { color: #fff; }
+.pc.sorpresa .pc-k svg { color: #ffd84d; }
+.pc.sorpresa .pc-by { color: rgba(255, 255, 255, .7); font-style: italic; }
+.sp-ch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sp-ch span { padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, .14); color: #fff; }
+.sp-ch .sp-pr { background: #fff; color: #1d1b3a; }
+.tl .pc.sorpresa { overflow: visible; }
+.tl .pc.sorpresa > .pc-h { position: relative; }
+.sp-top { margin: 0 16px 8px; }

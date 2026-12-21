@@ -10,7 +10,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const view = $('#view'), tabs = $('#tabs'), sheet = $('#sheet'), scrim = $('#scrim'), sheetBody = $('#sheetBody'), toastEl = $('#toast');
-  const S = { me: null, screen: 'boot', tab: 'home', fromApp: false, tripTab: {} };
+  const S = { me: null, screen: 'boot', tab: 'home', fromApp: false, tripTab: {}, surprise: {} };
   const PENDING = 'nexo-invite';
 
   const CITIES = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Murcia', 'Palma', 'Las Palmas de Gran Canaria', 'Bilbao', 'Alicante', 'Córdoba', 'Valladolid', 'Vigo', 'Gijón', 'A Coruña', 'Vitoria-Gasteiz', 'Granada', 'Elche', 'Oviedo', 'Santa Cruz de Tenerife', 'Pamplona', 'Almería', 'San Sebastián', 'Santander', 'Burgos', 'Castellón de la Plana', 'Albacete', 'Logroño', 'Badajoz', 'Salamanca', 'Huelva', 'Marbella', 'León', 'Tarragona', 'Cádiz', 'Jaén', 'Ourense', 'Girona', 'Lugo', 'Cáceres', 'Toledo', 'Santiago de Compostela', 'Pontevedra', 'Segovia', 'Ávila', 'Guadalajara', 'Huesca', 'Teruel', 'Soria', 'Cuenca', 'Zamora', 'Palencia', 'Lisboa', 'Oporto', 'París', 'Berlín', 'Londres', 'Roma', 'Ámsterdam', 'Nueva York'];
@@ -18,6 +18,7 @@
 
   // ---------- iconos (trazo propio, 24×24) ----------
   const I = {
+    gift: '<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V20a1 1 0 001 1h12a1 1 0 001-1v-7.5M12 8v13M12 8c-1.5-3.5-6-4.5-6-1.5S10 8 12 8zM12 8c1.5-3.5 6-4.5 6-1.5S14 8 12 8z"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     share: '<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
@@ -112,7 +113,7 @@
 
   // ---------- hoja inferior ----------
   let onClose = null;
-  function openSheet(html, after) { sheetBody.innerHTML = html; sheet.scrollTop = 0; scrim.classList.add('on'); sheet.classList.add('on'); after && after(sheetBody); }
+  function openSheet(html, after) { sheetBody.innerHTML = html; sheetBody.setAttribute('style', view.getAttribute('style') || ''); sheet.scrollTop = 0; scrim.classList.add('on'); sheet.classList.add('on'); after && after(sheetBody); }
   function closeSheet() { scrim.classList.remove('on'); sheet.classList.remove('on'); const f = onClose; onClose = null; f && f(); }
   scrim.addEventListener('click', closeSheet);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
@@ -147,8 +148,9 @@
     setTab('home'); return renderHome();
   }
   window.addEventListener('hashchange', () => { if (S.me) route(); });
-  const fullScreen = () => { tabs.hidden = true; view.className = 'view full'; view.scrollTop = 0; };
-  const tabScreen = () => { tabs.hidden = false; view.className = 'view'; view.scrollTop = 0; };
+  const unpaint = () => { view.removeAttribute('style'); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#f3f6fb'; };
+  const fullScreen = () => { tabs.hidden = true; view.className = 'view full'; view.scrollTop = 0; unpaint(); };
+  const tabScreen = () => { tabs.hidden = false; view.className = 'view'; view.scrollTop = 0; unpaint(); };
   const stillOn = h => hashNow() === h;
 
   // ---------- arranque ----------
@@ -270,12 +272,79 @@
     };
   }
 
+  // ---------- postal: cada viaje con el color y el dibujo de su ciudad ----------
+  const POSTAL = {
+    sevilla:   { a: '#f2602a', b: '#c9361a', ink: '#b3330f', art: 'giralda' },
+    lisboa:    { a: '#13a596', b: '#0a6f78', ink: '#0b6e6b', art: 'tranvia' },
+    bilbao:    { a: '#2f9e5f', b: '#136b3d', ink: '#13693b', art: 'museo' },
+    madrid:    { a: '#e8424f', b: '#a81834', ink: '#b01d34', art: 'puerta' },
+    valencia:  { a: '#e5770c', b: '#c4500c', ink: '#a8480a', art: 'ojo' },
+    barcelona: { a: '#2f6df0', b: '#1a3fb8', ink: '#1a43c4', art: 'templo' },
+    paris:     { a: '#e2497f', b: '#a12462', ink: '#a82666', art: 'torre' },
+    berlin:    { a: '#7563e8', b: '#3f2fae', ink: '#4234b0', art: 'puerta' },
+    londres:   { a: '#d63a44', b: '#7e1530', ink: '#8e1730', art: 'reloj' },
+    london:    { a: '#d63a44', b: '#7e1530', ink: '#8e1730', art: 'reloj' },
+    'nueva york': { a: '#1f8fd0', b: '#12509e', ink: '#11579e', art: 'rascacielos' },
+    'new york':   { a: '#1f8fd0', b: '#12509e', ink: '#11579e', art: 'rascacielos' },
+    malaga:    { a: '#1f8fd0', b: '#12509e', ink: '#11579e', art: 'mar' },
+    'san sebastian': { a: '#13a596', b: '#0a6f78', ink: '#0b6e6b', art: 'mar' },
+    donostia:  { a: '#13a596', b: '#0a6f78', ink: '#0b6e6b', art: 'mar' },
+    zaragoza:  { a: '#e5770c', b: '#c4500c', ink: '#a8480a', art: 'templo' },
+    roma:      { a: '#e5770c', b: '#c4500c', ink: '#a8480a', art: 'coliseo' },
+    rome:      { a: '#e5770c', b: '#c4500c', ink: '#a8480a', art: 'coliseo' },
+    oporto:    { a: '#2f6df0', b: '#1a3fb8', ink: '#1a43c4', art: 'tranvia' },
+    porto:     { a: '#2f6df0', b: '#1a3fb8', ink: '#1a43c4', art: 'tranvia' }
+  };
+  const POSTAL_MIX = [
+    { a: '#e8424f', b: '#a81834', ink: '#b01d34' }, { a: '#13a596', b: '#0a6f78', ink: '#0b6e6b' },
+    { a: '#f2602a', b: '#c9361a', ink: '#b3330f' }, { a: '#7563e8', b: '#3f2fae', ink: '#4234b0' },
+    { a: '#2f9e5f', b: '#136b3d', ink: '#13693b' }, { a: '#e2497f', b: '#a12462', ink: '#a82666' },
+    { a: '#1f8fd0', b: '#12509e', ink: '#11579e' }, { a: '#0f8a8a', b: '#0b5560', ink: '#0b6e6b' }];
+  const ART = {
+    giralda: '<path d="M70 100V40h4v-6h-2l4-14 2-8 2 8 4 14h-2v6h4v60z"/><rect x="77" y="4" width="2" height="6" rx="1"/><path d="M40 100V72q14-12 28 0v28zM88 100V64q18-14 36 0v36z" opacity=".6"/><circle cx="130" cy="26" r="9" opacity=".7"/>',
+    tranvia: '<path d="M0 98h160" stroke="#fff" stroke-width="2" fill="none"/><path d="M60 30l20-12" stroke="#fff" stroke-width="2" fill="none"/><rect x="34" y="34" width="92" height="52" rx="10"/><g fill="currentColor" opacity=".9"><rect x="42" y="44" width="16" height="16" rx="3"/><rect x="64" y="44" width="16" height="16" rx="3"/><rect x="86" y="44" width="16" height="16" rx="3"/><rect x="108" y="44" width="10" height="16" rx="3"/></g><circle cx="54" cy="90" r="6"/><circle cx="106" cy="90" r="6"/>',
+    museo: '<path d="M20 100c6-30 22-40 34-40-6-14 6-30 22-26 4-16 26-22 36-8 14-4 26 10 22 24 12 6 14 30 6 50z"/><path d="M40 100c4-16 14-24 26-24M78 100c0-22 14-34 30-34M64 60c6-8 16-10 22-6" stroke="currentColor" stroke-width="3" fill="none" opacity=".5"/>',
+    puerta: '<rect x="20" y="40" width="120" height="10" rx="2"/><path d="M24 50h112v50h-16V72a12 12 0 0 0-24 0v28H96V72a16 16 0 0 0-32 0v28H56V72a12 12 0 0 0-24 0v28H24z"/><path d="M60 40l20-14 20 14z"/>',
+    ojo: '<path d="M10 92q70-70 140 0z"/><ellipse cx="80" cy="80" rx="22" ry="12" fill="currentColor" opacity=".55"/><circle cx="80" cy="80" r="6"/><path d="M0 98h160" stroke="#fff" stroke-width="3"/>',
+    templo: '<path d="M36 100V54l6-30 6 30v46zM58 100V44l7-36 7 36v56zM82 100V40l8-38 8 38v60zM108 100V50l6-30 6 30v50z"/><path d="M30 100V74h100v26z" opacity=".7"/>',
+    torre: '<path d="M80 2l4 22h-2l8 36h-4l14 40h-14c-2-14-4-20-6-20s-4 6-6 20H60l14-40h-4l8-36h-2z"/><path d="M66 60h28M70 46h20" stroke="currentColor" stroke-width="2" opacity=".5"/>',
+    reloj: '<path d="M68 100V30l12-24 12 24v70z"/><circle cx="80" cy="42" r="8" fill="currentColor" opacity=".6"/><path d="M80 37v5l3 3" stroke="#fff" stroke-width="2" fill="none"/><path d="M20 100V70h40v30zM100 100V76h44v24z" opacity=".6"/>',
+    rascacielos: '<path d="M30 100V54h18v46zM52 100V30h20v70zM76 100V8l6-6 6 6v92zM92 100V40h18v60zM114 100V62h20v38z"/><path d="M82 2V-6" stroke="#fff" stroke-width="2"/>',
+    coliseo: '<path d="M20 100V50q60-20 120 0v50z"/><g fill="currentColor" opacity=".55"><rect x="32" y="60" width="10" height="14" rx="5"/><rect x="50" y="58" width="10" height="14" rx="5"/><rect x="68" y="56" width="10" height="14" rx="5"/><rect x="86" y="56" width="10" height="14" rx="5"/><rect x="104" y="58" width="10" height="14" rx="5"/><rect x="122" y="60" width="10" height="14" rx="5"/></g>',
+    mar: '<circle cx="104" cy="40" r="20"/><path d="M0 74q20-10 40 0t40 0 40 0 40 0v26H0z" opacity=".75"/><path d="M0 88q20-10 40 0t40 0 40 0 40 0v12H0z"/>',
+    ciudad: '<path d="M14 100V64h20v36zM38 100V44h22v56zM64 100V56h16v44zM84 100V30l12-10 12 10v70zM112 100V52h18v48zM134 100V70h16v30z"/><circle cx="40" cy="22" r="9" opacity=".7"/>'
+  };
+
+  function postal(t) {
+    const c = norm(t && t.city);
+    let p = POSTAL[c];
+    if (!p) {
+      const key = Object.keys(POSTAL).find(k => c.includes(k));
+      if (key) p = POSTAL[key];
+    }
+    if (!p) {
+      let h = 0; for (const ch of c || norm(t && t.title)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      p = { ...POSTAL_MIX[h % POSTAL_MIX.length], art: 'ciudad' };
+    }
+    return p;
+  }
+  const postalVars = p => `--hero:linear-gradient(150deg, ${p.a} 0%, ${p.b} 100%);--acc:${p.ink};--glow:${p.b}80;--pa:${p.a};--pb:${p.b}`;
+  const postalArt = (p, cls) => `<svg class="${cls || 'pa-art'}" viewBox="0 0 160 100" aria-hidden="true" fill="#fff" color="${p.b}">${ART[p.art] || ART.ciudad}</svg>`;
+  function paintPostal(t) {
+    const p = postal(t);
+    view.setAttribute('style', postalVars(p));
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p.a;
+    return p;
+  }
+
   // ---------- tus viajes ----------
   function tripCard(t, big) {
     const c = countdown(t), extra = t.going - Math.min(5, t.names.length);
     const np = t.next_plan && t.status === 'open' && daysTo(t.end_date) >= 0 ? `<div class="tc-next">${KIND[t.next_plan.kind]?.[1] || ''}<span>Próximo plan: <b>${esc(t.next_plan.title)}</b> · ${esc(shortDay(t.next_plan.day))}${t.next_plan.at_time ? ', ' + esc(t.next_plan.at_time) : ''}</span></div>` : '';
     const me = t.my ? (t.my.status === 'maybe' ? '<span class="tag">Quizá</span>' : `<span class="tag ok">Vas${t.my.distance ? ' · ' + esc(t.my.distance) : ''}</span>`) : '';
-    return `<button class="tcard${big ? ' big' : ''}${t.status === 'cancelled' ? ' off' : ''}" data-t="${esc(t.id)}">
+    const p = postal(t);
+    return `<button class="tcard postal${big ? ' big' : ''}${t.status === 'cancelled' ? ' off' : ''}" data-t="${esc(t.id)}" style="${postalVars(p)}">
+      ${postalArt(p)}<span class="pa-stamp" aria-hidden="true">${esc(String(t.race_date || t.start_date || '').slice(0, 4))}</span>
       <div class="tc-top"><div class="tc-count"><b>${esc(c.big)}</b><span>${esc(c.small)}</span></div>${me}</div>
       <h3>${esc(t.title)}</h3>
       <p class="tc-m">${esc(t.race)} · ${esc(t.city)}</p>
@@ -326,9 +395,9 @@
     if (!stillOn('unirse=' + code)) return;
     if (t?.member) { history.replaceState(null, '', location.pathname + location.search + '#v=' + t.id); return route(); }
     if (!t || t.past) { view.innerHTML = bar + `<div class="empty"><h4>${t ? 'Este viaje ya terminó' : 'Esta invitación ya no vale'}</h4><p>Pide a quien organiza un enlace nuevo.</p><button class="btn" id="hm">Ir a tus viajes</button></div>`; $('#bk').onclick = () => nav('', true); $('#hm').onclick = () => nav('', true); return; }
-    const extra = t.going - Math.min(5, t.names.length);
+    const extra = t.going - Math.min(5, t.names.length), ip = paintPostal(t);
     view.innerHTML = bar + `
-      <article class="invite">
+      <article class="invite postal">${postalArt(ip)}
         <p class="eyebrow">${esc(t.owner_name || 'Alguien')} te invita</p>
         <h1 class="title">${esc(t.title)}</h1>
         <p class="lede">${esc(t.race)} · ${esc(t.city)}</p>
@@ -350,10 +419,12 @@
     const y = keepScroll ? view.scrollTop : 0;
     const bar = t => `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>${t}</h2><button class="iconbtn" id="sh" aria-label="Invitar">${I.share}</button></div>`;
     if (!keepScroll) { view.innerHTML = bar('Viaje') + loading; $('#bk').onclick = back; }
-    let t; try { t = await D.trip(id); } catch (e) { fail(e); }
+    let t; try { [t] = await Promise.all([D.trip(id), D.surprise(id).then(x => { S.surprise[id] = x; }, () => { S.surprise[id] = null; })]); } catch (e) { fail(e); }
     if (!stillOn('v=' + id)) return;
+    if (t) t.surprise = S.surprise[id] || null;
     if (!t) { view.innerHTML = bar('Viaje') + `<div class="empty"><h4>Este viaje no está disponible</h4><p>Puede que lo hayan cancelado o que no estés en el grupo.</p><button class="btn" id="hm">Ir a tus viajes</button></div>`; $('#bk').onclick = back; $('#sh').hidden = true; $('#hm').onclick = () => nav('', true); return; }
     const owner = t.role === 'owner', open = t.status === 'open' && daysTo(t.end_date) >= 0, c = countdown(t);
+    const pp = paintPostal(t);
     const tab = S.tripTab[id] || 'plan';
     const runners = t.people.filter(p => p.status === 'going' && p.distance), regd = runners.filter(p => p.registered).length;
     const my = t.my || {};
@@ -362,7 +433,8 @@
         my.seats ? `llevas coche (${my.seats} plazas)` : my.ride_with ? `vas en el coche de ${esc(t.people.find(p => p.id === my.ride_with)?.name || 'alguien')}` : my.need_ride ? '<span class="hot">buscas coche</span>' : '',
         my.room ? 'necesitas cama' : ''].filter(Boolean).join(' · ');
     view.innerHTML = bar(esc(t.title)) + `
-      <header class="trip-h">
+      <header class="trip-h postal">
+        ${postalArt(pp)}
         <div class="th-count"><b>${esc(c.big)}</b><span>${esc(c.small)}</span></div>
         <p class="eyebrow">${esc(t.race)}</p>
         <h1 class="title">${esc(t.title)}</h1>
@@ -406,7 +478,7 @@
     on('fuelb', () => sheetFuel(t));
     $$('[data-paid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, b.dataset.paid, !!b.dataset.v); toast(b.dataset.v ? 'Marcado como pagado.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
     $$('[data-mypaid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, S.me.id, !!b.dataset.mypaid); toast(b.dataset.mypaid ? '¡Apuntado! Tu conductor ya lo ve.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
-    const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); drawShirt(m, t, { color: 'marino' }); if (document.fonts) document.fonts.ready.then(() => drawShirt(m, t, { color: 'marino' })); sc.onclick = () => sheetShirt(t); }
+    const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); const tc = teeOf(t, 'blanco'); drawShirt(m, t, { color: 'blanco' }); teeReady(t, tc).then(() => drawShirt(m, t, { color: 'blanco' })); sc.onclick = () => sheetShirt(t); }
     $$('[data-pd]', view).forEach(b => b.onclick = () => sheetPlan(t, null, b.dataset.pd));
     $$('[data-idea]', view).forEach(b => b.onclick = () => busy(b, async () => { const [kind, title, day, at_time, note] = IDEAS(t)[+b.dataset.idea]; await D.savePlan({ trip_id: t.id, kind, title, day, at_time, note, place: '', price: null }); toast(`«${title}» propuesto al grupo.`); renderTrip(id, true); }));
     $$('[data-who]', view).forEach(b => b.onclick = () => { const p = t.plan_list.find(x => x.id === b.dataset.who); openSheet(`<p class="sh-k">${esc(KIND[p.kind]?.[0] || 'Plan')}</p><h2 class="sh-h">${esc(p.title)}</h2><p class="sh-p">${plural(p.count, 'persona apuntada', 'personas apuntadas')}</p><div class="list">${p.who.map(n => `<div><span><b>${esc(n)}</b></span></div>`).join('')}</div>`); });
@@ -440,13 +512,25 @@
         <footer class="pc-f"><button class="pc-who" data-who="${esc(p.id)}">${avatars(p.who, p.count - Math.min(5, p.who.length))}<span>${p.count ? plural(p.count, 'se apunta', 'se apuntan') : 'Nadie aún'}</span></button>
           ${open ? `<button class="pc-j${p.joined ? ' on' : ''}" data-join="${esc(p.id)}">${p.joined ? `${I.check}Voy` : 'Me apunto'}</button>` : ''}</footer>
         <p class="pc-by">Lo propone ${esc(p.by || 'alguien')}</p></article>`;
-    return (open ? ideasBox(t) : '') + daysList(t).map(d => {
+    const sp = t.surprise && t.surprise.day ? t.surprise : null, days = daysList(t);
+    const spCard = s => `<article class="pc sorpresa" aria-label="Plan sorpresa organizado por Nexo">
+        <header class="pc-h"><span class="pc-time">${s.at_time ? esc(s.at_time) : 'Hora sorpresa'}</span><span class="pc-k">${I.gift}Plan sorpresa</span></header>
+        <h4>Lo prepara el equipo de Nexo</h4>
+        <div class="sp-ch"><span class="sp-pr">${Number(s.price) > 0 ? esc(eur(Number(s.price))) + ' por persona' : 'Gratis'}</span>${s.duration ? `<span>${/^\d/.test(s.duration) ? 'Dura ' : ''}${esc(s.duration)}</span>` : ''}</div>
+        <p class="pc-by">El resto, sorpresa.</p></article>`;
+    const withSp = (d, ps) => {
+      const html = ps.map(card); if (!sp || sp.day !== d) return html.join('');
+      const at = sp.at_time || '99:99'; let i = ps.findIndex(p => (p.at_time || '99:99') > at); if (i < 0) i = ps.length;
+      html.splice(i, 0, spCard(sp)); return html.join('');
+    };
+    const spOut = sp && !days.includes(sp.day) ? `<div class="tl sp-top">${spCard(sp)}</div>` : '';
+    return (open ? ideasBox(t) : '') + spOut + days.map(d => {
       const ps = t.plan_list.filter(p => p.day === d), race = d === t.race_date, dt = D_(d);
       return `<section class="pday${race ? ' race' : ''}">
         <div class="pd-h"><div class="pd-n"><b>${dt.getDate()}</b><span>${esc(MON[dt.getMonth()].slice(0, 3))}</span></div>
-          <div class="pd-t"><h3>${esc(cap(DOW[dt.getDay()]))}</h3><small>${ps.length ? plural(ps.length, 'plan', 'planes') : 'Sin planes todavía'}</small></div>
+          <div class="pd-t"><h3>${esc(cap(DOW[dt.getDay()]))}</h3><small>${ps.length ? plural(ps.length, 'plan', 'planes') : sp && sp.day === d ? '' : 'Sin planes todavía'}${sp && sp.day === d ? (ps.length ? ' · ' : '') + 'plan sorpresa' : ''}</small></div>
           ${race ? `<span class="pd-race">${KIND.carrera[1]}Día de carrera</span>` : ''}</div>
-        <div class="tl">${ps.map(card).join('')}
+        <div class="tl">${withSp(d, ps)}
           ${open ? `<button class="pc-add" data-pd="${esc(d)}">${I.plus}Proponer un plan el ${esc(DOW[dt.getDay()])}</button>` : ''}</div>
       </section>`;
     }).join('');
@@ -477,11 +561,22 @@
 
   // camiseta del viaje: se dibuja en un lienzo (vista previa y archivo para la imprenta, fondo transparente)
   // ---------- camiseta del viaje (estilo marca de ropa: pecho pequeño + espalda grande) ----------
-  const TEES = [
-    { id: 'crudo', name: 'Crudo', bg: '#eee7da', ink: '#1d2a44', acc: '#c8532f' },
-    { id: 'marino', name: 'Marino', bg: '#1c2948', ink: '#efe9de', acc: '#ffd23f' },
-    { id: 'salvia', name: 'Salvia', bg: '#a7b39c', ink: '#1f2a1f', acc: '#f4efe4' },
-    { id: 'arena', name: 'Arena', bg: '#d8c6a5', ink: '#2a231d', acc: '#1f4fe0' }];
+  const TEE_BASE = [
+    { id: 'blanco', name: 'Blanco', bg: '#f6f4ef' },
+    { id: 'crudo', name: 'Crudo', bg: '#eee7da' },
+    { id: 'marino', name: 'Marino', bg: '#1c2948', ink: '#efe9de' },
+    { id: 'arena', name: 'Arena', bg: '#d8c6a5' }];
+  // cada carrera tiene su camiseta: los dibujos típicos de su ciudad, en el color de la ciudad
+  function teesFor(t) {
+    const p = postal(t);
+    return [...TEE_BASE.map(k => ({ ...k, ink: k.ink || p.ink })), { id: 'ciudad', name: 'Color ' + t.city, bg: p.b, ink: '#fbf6ec' }].map(k => ({ ...k, acc: k.ink }));
+  }
+  const teeOf = (t, id) => { const l = teesFor(t); return l.find(k => k.id === id) || l[1]; };
+  const MOTTO = { sevilla: 'Corre con arte', lisboa: 'Saudade y kilómetros', bilbao: 'Aupa, a correr', madrid: 'De Madrid al cielo', valencia: 'Corre con luz',
+    barcelona: 'Mar, montaña y meta', paris: 'Courir à Paris', berlin: 'Berlin läuft', londres: 'Mind the pace', london: 'Mind the pace', 'nueva york': 'Empire mileage',
+    'new york': 'Empire mileage', roma: 'Tutte le strade', rome: 'Tutte le strade', malaga: 'Sol y zancada', oporto: 'Cuesta arriba, juntos', porto: 'Cuesta arriba, juntos',
+    'san sebastian': 'Olas y kilómetros', donostia: 'Olas y kilómetros', zaragoza: 'Cierzo a favor' };
+  const motto = t => MOTTO[norm(t.city)] || 'Kilómetros compartidos';
   // coordenadas de ciudades con carreras habituales (si no está, la camiseta va sin ellas)
   const COORDS = { sevilla: [37.39, -5.98], valencia: [39.47, -0.38], madrid: [40.42, -3.70], barcelona: [41.39, 2.17], bilbao: [43.26, -2.93], malaga: [36.72, -4.42],
     zaragoza: [41.65, -0.89], 'san sebastian': [43.32, -1.98], donostia: [43.32, -1.98], vitoria: [42.85, -2.67], pamplona: [42.81, -1.64], murcia: [37.98, -1.13], alicante: [38.35, -0.48],
@@ -511,43 +606,157 @@
     const w = [...txt].reduce((a, ch) => a + x.measureText(ch).width + sp, -sp); let px = cx - w / 2; x.textAlign = 'left';
     for (const ch of txt) { x.fillText(ch, px, y); px += x.measureText(ch).width + sp; } x.textAlign = 'center';
   }
-  // espalda: 1800 x 2200, fondo transparente
-  function drawBack(x, t, c) {
-    const W = 1800, year = t.race_date.slice(0, 4);
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    x.fillStyle = c.ink; x.font = `600 46px ${FS}`; spaced(x, `VIAJE EN GRUPO · ${year}`, W / 2, 150, 18);
-    strokeRoute(x, routePts(t.race + t.city), 260, 230, 1280, 560, 16, c.ink, c.acc);
-    // nombre de la carrera, grande
-    const words = t.race.toUpperCase().split(/\s+/); const lines = []; let l = '', size = 170;
-    x.font = `700 ${size}px ${FD}`;
-    words.forEach(w => { const tr = l ? l + ' ' + w : w; if (x.measureText(tr).width > 1500 && l) { lines.push(l); l = w; } else l = tr; }); lines.push(l);
-    if (lines.length > 3) size = 120;
-    let y = 1000;
-    lines.slice(0, 3).forEach(ln => { let s2 = size; x.font = `700 ${s2}px ${FD}`; while (x.measureText(ln).width > 1560 && s2 > 60) { s2 -= 6; x.font = `700 ${s2}px ${FD}`; } x.fillStyle = c.ink; x.fillText(ln, W / 2, y); y += s2 * 1.02; });
-    y += 30;
-    const ct = coordTxt(t.city), date = t.race_date.split('-').reverse().join('.');
-    x.font = `600 44px ${FS}`; x.fillStyle = c.ink; spaced(x, [t.city.toUpperCase(), ct, date].filter(Boolean).join('  ·  '), W / 2, y, 8);
-    y += 70; x.fillStyle = c.acc; x.fillRect(W / 2 - 60, y, 120, 8); y += 110;
-    const names = t.people.filter(p => p.status === 'going').map(p => p.name.toUpperCase()).slice(0, 60);
-    const cols = names.length > 30 ? 4 : names.length > 12 ? 3 : names.length > 5 ? 2 : 1, rows = Math.max(1, Math.ceil(names.length / cols));
-    const fs = Math.max(30, Math.min(54, Math.floor((2060 - y) / rows / 1.55))), colW = 1500 / cols;
-    x.font = `600 ${fs}px ${FS}`; x.fillStyle = c.ink; x.globalAlpha = .82;
-    names.forEach((n, i) => { const cc = Math.floor(i / rows), r = i % rows; spaced(x, n, 150 + colW * cc + colW / 2, y + r * fs * 1.55, fs * .12); });
-    x.globalAlpha = 1; x.fillStyle = c.acc; x.font = `700 40px ${FS}`; spaced(x, t.title.toUpperCase(), W / 2, 2140, 10);
+  // ---------- camiseta de dibujos: cosas típicas de cada ciudad, a una tinta ----------
+  // cada dibujo es de línea, en una caja de 48 x 48
+  const DOO = {
+    // para correr y viajar (sirven en todas las ciudades)
+    zapa: '<path d="M5 33c0-5 2-9 5-11l6 4c5 2 11 2 15 0l8 6c3 2 4 4 4 6v2H5z"/><path d="M5 38h38M16 26l2-3M21 27l2-3M26 27l1-3"/>',
+    medalla: '<path d="M17 5l7 15 7-15M13 5h9M26 5h9"/><circle cx="24" cy="31" r="10"/><path d="M24 25.5l1.7 3.4 3.7.5-2.7 2.6.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.7-2.6 3.7-.5z"/>',
+    crono: '<circle cx="24" cy="28" r="14"/><path d="M24 28v-8M24 28l5 3M20 7h8M24 7v7M36 15l3-3"/>',
+    gafas: '<path d="M4 19h40M7 19c0 9 3 12 8 12s8-4 8-10M25 21c0 6 3 10 8 10s8-3 8-12"/><path d="M11 23l4-3M29 23l4-3"/>',
+    notas: '<path d="M18 34V12l17-5v23"/><circle cx="14" cy="34" r="4"/><circle cx="31" cy="30" r="4"/><path d="M18 18l17-5"/>',
+    camara: '<rect x="5" y="14" width="38" height="25" rx="5"/><circle cx="24" cy="27" r="7"/><path d="M16 14l3-5h10l3 5M36 19h2"/>',
+    avion: '<path d="M4 27l9 1 9-13h5l-5 14 11 1 4-5h3l-2 8 2 8h-3l-4-5-11 1 5 14h-5l-9-13-9 1z" transform="rotate(-30 24 24) scale(.92) translate(2 2)"/>',
+    maleta: '<rect x="8" y="15" width="32" height="24" rx="4"/><path d="M18 15v-5h12v5M16 15v24M32 15v24M14 39v3M34 39v3"/>',
+    pin: '<path d="M24 43s-13-13-13-23a13 13 0 0 1 26 0c0 10-13 23-13 23z"/><circle cx="24" cy="20" r="5"/>',
+    corazon: '<path d="M24 40S7 29 7 18a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 11-17 22-17 22z"/>',
+    copas: '<path d="M10 7h11l-1 11a4.5 4.5 0 0 1-9 0zM27 7h11l-1 11a4.5 4.5 0 0 1-9 0zM15.5 23v14M32.5 23v14M11 37h9M28 37h9M10.5 12h10M27.5 12h10"/>',
+    // ciudades
+    giralda: '<path d="M19 44V21h10v23M16 44h16M20 21l4-11 4 11M24 10V4M22 2h4M22 27h4M22 34h4M24 38v6"/>',
+    abanico: '<path d="M24 41L5 22a26 26 0 0 1 38 0z"/><path d="M24 41L11 15M24 41V11M24 41l13-26M9 26a20 20 0 0 1 30 0"/><circle cx="24" cy="41" r="2"/>',
+    naranja: '<circle cx="24" cy="29" r="13"/><path d="M24 16v-4M24 14c2-6 9-8 13-7-1 5-7 8-13 7z"/><path d="M18 27h.5M28 31h.5M23 35h.5"/>',
+    guitarra: '<circle cx="17" cy="32" r="10"/><circle cx="25" cy="23" r="6.5"/><circle cx="18" cy="31" r="2.8"/><path d="M28 20l12-12M37 5l6 6M12 37l4-4"/>',
+    flamenca: '<path d="M14 42c-2-4 1-7 4-8l2-9h8l2 9c3 1 6 4 4 8-3 2-6 0-8-2-2 2-6 4-12 2z"/><circle cx="24" cy="11" r="5"/><path d="M20 25l-6-6M28 25l6-5M27 7c3-2 6-1 6 2"/>',
+    tranvia: '<rect x="7" y="15" width="34" height="23" rx="5"/><path d="M11 21h26v7H11zM18 21v7M24 21v7M30 21v7M24 15V9M17 5h14M7 33h34"/><circle cx="15" cy="41" r="3"/><circle cx="33" cy="41" r="3"/>',
+    sardina: '<path d="M4 25c9-9 23-11 33 0-10 10-24 9-33 0z"/><path d="M37 25l8-7v14zM15 20c2 3 2 7 0 10M21 19c2 4 2 8 0 12"/><circle cx="9.5" cy="24" r="1"/>',
+    nata: '<path d="M7 27h34l-4 12H11z"/><path d="M7 27c2-6 9-10 17-10s15 4 17 10M17 23h1M27 21h1M23 24h1M31 24h1"/>',
+    azulejo: '<rect x="7" y="7" width="34" height="34" rx="2"/><circle cx="24" cy="24" r="6"/><path d="M7 7l11 11M41 7L30 18M7 41l11-11M41 41L30 30M24 7v5M24 36v5M7 24h5M36 24h5"/>',
+    gallo: '<path d="M14 40h20M24 40v-6M13 22c0 7 5 12 12 12 6 0 10-4 10-10 0-4-2-6-5-7l3-7-6 2-1-4-3 4c-6 0-10 4-10 10z"/><path d="M13 22l-6-2 4 6M35 24c4-2 6-5 6-9"/>',
+    puente: '<path d="M3 35h42M10 35V12M38 35V12M10 14c6 14 22 14 28 0M17 22v13M24 25v10M31 22v13M3 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0 7 3 9 1"/>',
+    museo: '<path d="M4 41h40M8 41c0-10 4-15 10-15 0-8 6-14 12-12 4-6 12-3 11 5 4 4 2 13-2 22"/><path d="M18 26c4 2 6 8 6 15M30 14c-2 8 0 18 4 27"/>',
+    txapela: '<path d="M7 30c0-10 8-16 17-16s17 6 17 16z"/><path d="M5 30h38M24 14v-4M11 34c8 2 18 2 26 0"/>',
+    pintxo: '<path d="M7 31h34l-2 8H9z"/><path d="M9 31c2-5 8-7 15-7s13 2 15 7M24 24V5M21 7h6"/><circle cx="24" cy="18" r="3.5"/>',
+    paraguas: '<path d="M5 25a19 19 0 0 1 38 0c-3-3-7-3-9.5 0-3-3-7-3-9.5 0-3-3-7-3-9.5 0-3-3-7-3-9.5 0z"/><path d="M24 25v13a4 4 0 0 1-8 0M24 6V3M8 36l-1 3M40 34l-1 3M36 42l-1 3"/>',
+    colgante: '<path d="M4 11h40M8 11v33M40 11v33M18 15h12v8H18zM24 11v4M18 15l-10-4M30 15l10-4M4 41c4-3 8 3 12 0s8 3 12 0 8 3 12 0"/>',
+    churros: '<path d="M12 23h20l-2 18H14z"/><path d="M32 27c5 0 5 8 0 8M16 23L12 6M21 23l1-17M26 23l6-15"/>',
+    alcala: '<path d="M6 41V19h36v22M4 19h40M15 19l9-8 9 8M12 41v-9a4 4 0 0 1 8 0v9M28 41v-9a4 4 0 0 1 8 0v9M24 11V7"/>',
+    bocata: '<path d="M5 22c0-4 4-6 19-6s19 2 19 6v4H5zM5 30h38v4c0 3-4 4-19 4S5 37 5 34z"/><path d="M7 27c4-2 6 2 10 0s6 2 10 0 6 2 10 0 4 1 6 0"/>',
+    oso: '<path d="M8 40V28c0-6 5-10 12-10h10c5 0 8 3 8 7l4 2-2 4h-4v9M14 40v-6M30 40v-6"/><circle cx="12" cy="18" r="3"/><circle cx="39" cy="24" r=".8"/>',
+    paella: '<path d="M3 24h7M38 24h7"/><ellipse cx="24" cy="26" rx="14" ry="7"/><path d="M14 25c3-2 5 1 8-1M26 23c3 2 6 0 8 2"/><path d="M19 20a4 4 0 0 1 7 1"/><circle cx="30" cy="27" r="1"/><circle cx="18" cy="28" r="1"/>',
+    falla: '<path d="M24 6c6 8 10 14 10 21a10 10 0 0 1-20 0c0-4 2-8 5-10 0 4 2 6 4 6-2-6-1-12 1-17z"/><path d="M14 42h20M17 42l3-5h8l3 5"/>',
+    ojo: '<path d="M3 33c10-14 32-14 42 0-10 8-32 8-42 0z"/><circle cx="24" cy="31" r="6"/><path d="M3 41h42"/>',
+    templo: '<path d="M10 42V22l3-14 3 14v20M20 42V16l4-13 4 13v26M32 42V22l3-14 3 14v20M6 42h36M20 30h8"/>',
+    lagarto: '<path d="M6 30c4-6 10-8 16-6 6 2 10 0 14-4 3-3 7-2 8 1-2 0-3 1-3 3-4 6-12 10-21 10-6 0-11-1-14-4z"/><path d="M15 26v6M21 25v7M27 24v6M33 21v5M12 34l-3 5M30 32l2 5"/>',
+    playa: '<path d="M24 40V8"/><path d="M8 18a16 16 0 0 1 32 0c-3-3-7-3-8 0-2-3-6-3-8 0-2-3-6-3-8 0-1-3-5-3-8 0z"/><path d="M4 40c4-3 8 3 12 0s8 3 12 0 8 3 12 0 4 1 4 1"/>',
+    eiffel: '<path d="M24 3v6M20 9h8M21 9l-2 14h10L27 9M19 23l-5 19M29 23l5 19M14 31h20M10 42h8M30 42h8M19 42a5 5 0 0 1 10 0"/>',
+    cruasan: '<path d="M6 30c2-8 8-14 18-14s16 6 18 14c-4 2-7 1-9-1-3 4-15 4-18 0-2 2-5 3-9 1z"/><path d="M17 20l3 9M24 17v12M31 20l-3 9"/>',
+    baguette: '<path d="M9 39L39 9c3-3 6 0 3 3L12 42c-3 3-6 0-3-3z"/><path d="M17 31l4 1M23 25l4 1M29 19l4 1"/>',
+    boina: '<path d="M6 28c0-8 8-14 18-14s18 6 18 14c-6 3-30 3-36 0z"/><path d="M24 14l2-4"/>',
+    bigben: '<path d="M17 44V14h14v30M15 44h18M19 14l5-10 5 10"/><circle cx="24" cy="22" r="4"/><path d="M24 20v2l1.5 1.5M20 30h8M20 36h8"/>',
+    bus: '<rect x="8" y="5" width="32" height="34" rx="4"/><path d="M8 20h32M8 12h32M14 12v8M24 12v8M34 12v8"/><circle cx="15" cy="41" r="3"/><circle cx="33" cy="41" r="3"/>',
+    taza: '<path d="M9 18h24v13a9 9 0 0 1-9 9h-6a9 9 0 0 1-9-9z"/><path d="M33 22c6 0 6 9 0 9M16 13c0-3 3-3 3-6M22 13c0-3 3-3 3-6M6 44h30"/>',
+    taxi: '<path d="M6 32v-7l5-9h26l5 9v7z"/><path d="M11 25h26M19 12h10v4H19z"/><circle cx="14" cy="34" r="4"/><circle cx="34" cy="34" r="4"/>',
+    estatua: '<path d="M18 44V30h12v14M15 44h18M20 30l-2-12 6-4 6 4-2 12M30 16l4-12M32 6l4 0M21 13l3-6 3 6"/>',
+    pizza: '<path d="M8 10c10-4 22-4 32 0L24 44z"/><path d="M8 10c10 3 22 3 32 0"/><circle cx="22" cy="20" r="2.5"/><circle cx="28" cy="28" r="2"/><circle cx="19" cy="30" r="1.5"/>',
+    coliseo: '<path d="M5 40V20c12-6 26-6 38 0v20z"/><path d="M5 28c12-4 26-4 38 0M11 40v-6a2.5 2.5 0 0 1 5 0v6M21 40v-6a2.5 2.5 0 0 1 5 0v6M31 40v-6a2.5 2.5 0 0 1 5 0v6M11 24v-2M19 22v-2M27 22v-2M35 23v-2"/>',
+    vespa: '<circle cx="11" cy="36" r="5"/><circle cx="37" cy="36" r="5"/><path d="M16 36h15c0-6-2-11-8-11H11c-4 0-5 4-5 7M31 36l3-24h6M30 12h6M20 25v-6h5"/>',
+    vino: '<path d="M15 5h18c0 12-3 18-9 18s-9-6-9-18zM24 23v15M16 42h16M15.5 12h17"/>',
+    ola: '<path d="M4 36c6 0 8-6 8-12 0-9 8-16 17-16 6 0 10 3 12 8-5-3-11-1-12 4 6-1 10 4 8 9-3-3-8-3-10 1-3 5-8 8-13 8z"/><path d="M4 42c4-3 8 3 12 0s8 3 12 0 8 3 12 0 4 1 4 1"/>',
+    sol: '<circle cx="24" cy="24" r="8"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/>',
+    gaviota: '<path d="M4 24c6-6 12-6 20 2 8-8 14-8 20-2"/><path d="M12 34c3-3 6-3 9 1 3-4 6-4 9-1"/>'
+  };
+  const CITY_DOO = {
+    sevilla: ['giralda', 'abanico', 'naranja', 'guitarra', 'flamenca', 'sol'],
+    lisboa: ['tranvia', 'sardina', 'nata', 'azulejo', 'gallo', 'puente'],
+    oporto: ['tranvia', 'vino', 'azulejo', 'gallo', 'puente', 'sardina'], porto: ['tranvia', 'vino', 'azulejo', 'gallo', 'puente', 'sardina'],
+    bilbao: ['museo', 'txapela', 'pintxo', 'paraguas', 'colgante', 'vino'],
+    'san sebastian': ['ola', 'pintxo', 'txapela', 'gaviota', 'paraguas', 'playa'], donostia: ['ola', 'pintxo', 'txapela', 'gaviota', 'paraguas', 'playa'],
+    madrid: ['alcala', 'churros', 'bocata', 'oso', 'sol', 'copas'],
+    valencia: ['paella', 'naranja', 'falla', 'ojo', 'playa', 'sol'],
+    barcelona: ['templo', 'lagarto', 'playa', 'paella', 'gaviota', 'sol'],
+    malaga: ['playa', 'sardina', 'sol', 'gaviota', 'abanico', 'vino'],
+    paris: ['eiffel', 'cruasan', 'baguette', 'boina', 'vino', 'corazon'],
+    londres: ['bigben', 'bus', 'taza', 'paraguas', 'corazon', 'camara'], london: ['bigben', 'bus', 'taza', 'paraguas', 'corazon', 'camara'],
+    'nueva york': ['estatua', 'taxi', 'pizza', 'taza', 'corazon', 'camara'], 'new york': ['estatua', 'taxi', 'pizza', 'taza', 'corazon', 'camara'],
+    roma: ['coliseo', 'vespa', 'pizza', 'vino', 'taza', 'sol'], rome: ['coliseo', 'vespa', 'pizza', 'vino', 'taza', 'sol']
+  };
+  const TRIP_DOO = ['zapa', 'medalla', 'crono', 'gafas', 'notas', 'camara', 'avion', 'maleta', 'pin', 'corazon', 'copas'];
+  function cityDoo(t) {
+    const c = norm(t.city); const k = CITY_DOO[c] ? c : Object.keys(CITY_DOO).find(n => c.includes(n));
+    return k ? CITY_DOO[k] : ['pin', 'sol', 'taza', 'camara', 'copas', 'gaviota'];
   }
-  // pecho: emblema circular 1000 x 1000
+  function seeded(txt) {
+    let h = 2166136261; for (const ch of txt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+  }
+  const SPARK = 'M0 -7c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7z';
+  // lámina de la espalda: 4 columnas x 4 filas de dibujos, con destellos sueltos (SVG de 1600 x 1600)
+  function doodleSheet(t, ink) {
+    const rnd = seeded(t.id + t.city + t.race), city = cityDoo(t), trip = TRIP_DOO.slice();
+    for (let i = trip.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [trip[i], trip[j]] = [trip[j], trip[i]]; }
+    // la ciudad manda: 6 suyos + el dorsal + 9 del viaje, repartidos
+    const list = [...city, 'DORSAL', ...trip.slice(0, 9)];
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    const num = (t.distances || []).length === 1 ? String(t.distances[0]).replace(/\s/g, '').slice(0, 4) : t.race_date.slice(0, 4);
+    const cell = 400; let g = '';
+    list.slice(0, 16).forEach((k, i) => {
+      const cx = (i % 4) * cell + cell / 2 + (rnd() - .5) * 70, cy = Math.floor(i / 4) * cell + cell / 2 + (rnd() - .5) * 70;
+      const rot = (rnd() - .5) * 26, sc = 5.4 + rnd() * 1.2;
+      const body = k === 'DORSAL'
+        ? `<rect x="5" y="11" width="38" height="27" rx="3"/><circle cx="9.5" cy="15.5" r="1.3"/><circle cx="38.5" cy="15.5" r="1.3"/><circle cx="9.5" cy="33.5" r="1.3"/><circle cx="38.5" cy="33.5" r="1.3"/><text x="24" y="30" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="${num.length > 3 ? 11 : 13}" fill="${ink}" stroke="none">${esc(num)}</text>`
+        : DOO[k];
+      g += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)}) translate(-24 -24)">${body}</g>`;
+    });
+    for (let i = 0; i < 11; i++) {
+      const x = 60 + rnd() * 1480, y = 60 + rnd() * 1480, s = 2.2 + rnd() * 2.6;
+      g += `<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)})" d="${SPARK}"/>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="1600" height="1600" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</svg>`;
+  }
+  // un dibujo suelto (para el pecho)
+  const doodleOne = (k, ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="600" height="600" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${DOO[k] || DOO.pin}</svg>`;
+  const SVG_IMG = {};
+  function svgImg(key, svg) {
+    if (!SVG_IMG[key]) {
+      const img = new Image(), ready = new Promise(res => { img.onload = () => res(img); img.onerror = () => res(null); });
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); SVG_IMG[key] = { img, ready };
+    }
+    return SVG_IMG[key];
+  }
+  const imgNow = e => e && e.img.complete && e.img.naturalWidth ? e.img : null;
+  const sheetImg = (t, c) => svgImg('s|' + t.id + '|' + t.city + '|' + t.race + '|' + c.ink, doodleSheet(t, c.ink));
+  const chestImg = (t, c) => svgImg('c|' + cityDoo(t)[0] + '|' + c.ink, doodleOne(cityDoo(t)[0], c.ink));
+  const teeReady = (t, c) => Promise.all([sheetImg(t, c).ready, chestImg(t, c).ready, document.fonts ? document.fonts.ready : null]);
+
+  // espalda: 1800 x 2200, fondo transparente. Lámina de dibujos + una línea de texto y los nombres
+  function fitFont(x, txt, weight, size, max, fam) { x.font = `${weight} ${size}px ${fam}`; while (x.measureText(txt).width > max && size > 30) { size -= 4; x.font = `${weight} ${size}px ${fam}`; } return size; }
+  function drawBack(x, t, c) {
+    const W = 1800, year = t.race_date.slice(0, 4), city = t.city.toUpperCase();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = c.ink;
+    x.font = `600 40px ${FS}`; spaced(x, `${city}  ·  VIAJE EN GRUPO`, W / 2, 110, 16);
+    const img = imgNow(sheetImg(t, c));
+    if (img) x.drawImage(img, 160, 150, 1560, 1560);
+    // el año en vertical, a un lado
+    x.save(); x.translate(110, 930); x.rotate(-Math.PI / 2); x.font = `700 92px ${FD}`; x.fillText(year, 0, 0); x.restore();
+    let y = 1800;
+    x.font = `italic 700 ${fitFont(x, motto(t), 'italic 700', 84, 1500, FS)}px ${FS}`; x.fillText(motto(t), W / 2, y);
+    y += 80; const date = t.race_date.split('-').reverse().join('.'), ct = coordTxt(t.city);
+    x.font = `600 36px ${FS}`; spaced(x, [t.race.toUpperCase(), date, ct].filter(Boolean).join('  ·  '), W / 2, y, 6);
+    const names = t.people.filter(p => p.status === 'going').map(p => p.name.split(' ')[0].toUpperCase()).slice(0, 40);
+    if (names.length) {
+      x.globalAlpha = .8; const lines = []; let l = '';
+      x.font = `600 32px ${FS}`;
+      names.forEach(n => { const tr = l ? l + '  ·  ' + n : n; if (x.measureText(tr).width > 1500 && l) { lines.push(l); l = n; } else l = tr; }); lines.push(l);
+      lines.slice(0, 4).forEach((ln, i) => spaced(x, ln, W / 2, y + 80 + i * 52, 5)); x.globalAlpha = 1;
+    }
+  }
+  // pecho: 1000 x 1000. El dibujo principal de la ciudad y su nombre debajo
   function drawFront(x, t, c) {
-    const R = 430, cx = 500, cy = 500, year = t.race_date.slice(0, 4);
-    x.strokeStyle = c.ink; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
-    x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R - 120, 0, 7); x.stroke();
-    // texto alrededor
-    const ring = (t.race.toUpperCase() + '  ·  ' + t.city.toUpperCase() + '  ·  ' + year + '  ·  ').slice(0, 64);
-    x.fillStyle = c.ink; x.font = `700 50px ${FS}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const step = (Math.PI * 2) / ring.length;
-    [...ring].forEach((ch, i) => { const ang = -Math.PI / 2 + i * step; x.save(); x.translate(cx + Math.cos(ang) * (R - 60), cy + Math.sin(ang) * (R - 60)); x.rotate(ang + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); });
-    strokeRoute(x, routePts(t.race + t.city, 6), cx - 200, cy - 170, 400, 220, 12, c.ink, c.acc);
-    x.textBaseline = 'alphabetic'; x.font = `700 110px ${FD}`; x.fillStyle = c.ink;
-    const big = (t.distances || []).length === 1 ? t.distances[0] : year; x.fillText(big, cx, cy + 170);
+    const img = imgNow(chestImg(t, c));
+    if (img) x.drawImage(img, 200, 40, 600, 600);
+    x.fillStyle = c.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.font = `700 ${fitFont(x, t.city.toUpperCase(), 700, 120, 900, FD)}px ${FD}`; x.fillText(t.city.toUpperCase(), 500, 790);
+    x.font = `600 52px ${FS}`; spaced(x, t.race_date.slice(0, 4) + '  ·  ' + ((t.distances || []).length === 1 ? t.distances[0] : 'EN GRUPO').toUpperCase(), 500, 900, 10);
   }
   // camiseta dibujada (maqueta) con el diseño encima
   function teePath(x) {
@@ -555,7 +764,7 @@
     x.lineTo(735, 935); x.quadraticCurveTo(450, 965, 165, 935); x.lineTo(170, 330); x.lineTo(130, 395); x.lineTo(15, 330); x.quadraticCurveTo(70, 200, 140, 125); x.closePath();
   }
   function drawShirt(cv, t, opt = {}) {
-    const c = TEES.find(k => k.id === opt.color) || TEES[1], side = opt.side || 'back';
+    const c = teeOf(t, opt.color), side = opt.side || 'back';
     const x = cv.getContext('2d'), k = cv.width / 900;
     x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, 900, 1000);
     x.save(); x.shadowColor = 'rgba(15,31,69,.25)'; x.shadowBlur = 40; x.shadowOffsetY = 18; teePath(x); x.fillStyle = c.bg; x.fill(); x.restore();
@@ -570,27 +779,27 @@
     x.stroke();
     // diseño
     const art = document.createElement('canvas');
-    if (side === 'back') { art.width = 1800; art.height = 2200; drawBack(art.getContext('2d'), t, c); x.drawImage(art, 270, 170, 360, 440); }
+    if (side === 'back') { art.width = 1800; art.height = 2200; drawBack(art.getContext('2d'), t, c); x.drawImage(art, 235, 150, 430, 526); }
     else { art.width = 1000; art.height = 1000; drawFront(art.getContext('2d'), t, c); x.drawImage(art, 520, 210, 120, 120); }
     return c;
   }
   function printFile(t, side, color) {
-    const c = TEES.find(k => k.id === color) || TEES[1], cv = document.createElement('canvas');
+    const c = teeOf(t, color), cv = document.createElement('canvas');
     if (side === 'back') { cv.width = 1800; cv.height = 2200; drawBack(cv.getContext('2d'), t, c); } else { cv.width = 1000; cv.height = 1000; drawFront(cv.getContext('2d'), t, c); }
     return cv;
   }
   function sheetShirt(t) {
-    let color = 'marino', side = 'back';
+    let color = 'blanco', side = 'back';
     openSheet(`<p class="sh-k">Camiseta del viaje</p><h2 class="sh-h">${esc(t.race)}</h2>
       <div class="tee-stage" id="ts"><canvas id="scv" width="900" height="1000"></canvas></div>
       <div class="tee-side"><button type="button" data-side="back" aria-pressed="true">Espalda</button><button type="button" data-side="front" aria-pressed="false">Pecho</button></div>
-      <div class="tee-sw" role="radiogroup" aria-label="Color">${TEES.map(k => `<button type="button" role="radio" data-col="${k.id}" aria-checked="${k.id === color}" style="--c:${k.bg}"><i></i><span>${k.name}</span></button>`).join('')}</div>
-      <ul class="tee-f"><li>Espalda: el trazado del viaje, la carrera, ${coordTxt(t.city) ? 'las coordenadas de ' + esc(t.city) : esc(t.city)} y los nombres de los que vais</li><li>Pecho: emblema redondo pequeño</li><li>Se actualiza sola con quien se apunta</li></ul>
+      <div class="tee-sw" role="radiogroup" aria-label="Color">${teesFor(t).map(k => `<button type="button" role="radio" data-col="${k.id}" aria-checked="${k.id === color}" style="--c:${k.bg}"><i></i><span>${k.name}</span></button>`).join('')}</div>
+      <ul class="tee-f"><li>Única de esta carrera: dibujos de cosas típicas de ${esc(t.city)} mezclados con los del viaje, a una tinta del color de la ciudad</li><li>Espalda: la lámina de dibujos, la frase «${esc(motto(t))}», la carrera y los nombres de los que vais</li><li>Pecho: el dibujo de ${esc(t.city)} en pequeño</li><li>Se actualiza sola con quien se apunta</li></ul>
       ${CFG.SHIRTS_URL ? `<a class="btn block" href="${esc(CFG.SHIRTS_URL)}" target="_blank" rel="noopener sponsored">${I.shirt}Pedir las camisetas</a>` : ''}
       <button class="btn ${CFG.SHIRTS_URL ? 'ghost ' : ''}block" id="sdl" style="margin-top:10px">Descargar archivos para imprimir</button>
       <p class="hint" style="text-align:center;margin-top:10px">Dos PNG en alta calidad con fondo transparente: espalda y pecho.</p>`, b => {
-      const cv = $('#scv', b), draw = () => { const c = drawShirt(cv, t, { color, side }); $('#ts', b).style.setProperty('--tee', c.bg); };
-      draw(); if (document.fonts) document.fonts.ready.then(draw);
+      const cv = $('#scv', b), draw = () => { const c = teeOf(t, color); teeReady(t, c).then(() => { drawShirt(cv, t, { color, side }); $('#ts', b).style.setProperty('--tee', c.bg); }); };
+      draw();
       $$('[data-side]', b).forEach(e => e.onclick = () => { side = e.dataset.side; $$('[data-side]', b).forEach(o => o.setAttribute('aria-pressed', o === e)); draw(); });
       $$('[data-col]', b).forEach(e => e.onclick = () => { color = e.dataset.col; $$('[data-col]', b).forEach(o => o.setAttribute('aria-checked', o === e)); draw(); });
       $('#sdl', b).onclick = () => {
@@ -659,6 +868,7 @@
     if (!stillOn('chat=' + id)) return;
     if (!t) { view.innerHTML = `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>Chat</h2><span style="width:44px"></span></div><div class="empty"><h4>Este chat no está disponible</h4><p>Solo pueden verlo quienes están en el viaje.</p></div>`; $('#bk').onclick = back; return; }
     const open = t.status === 'open';
+    paintPostal(t);
     view.innerHTML = `<div class="topbar chat-top"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button>
         <div class="chat-tt"><h2>${esc(t.title)}</h2><small>${plural(t.going, 'persona', 'personas')} · ${esc(t.race)}</small></div><span style="width:44px"></span></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
@@ -774,7 +984,7 @@
       </article></section>`;
 
     const shirt = `<section class="lg-sec"><div class="lg-st"><h3>Camiseta del viaje</h3><span>con los nombres</span></div>
-      <button class="shirt-c lg-card" id="shirt"><canvas width="450" height="500" aria-hidden="true"></canvas><span><b>La camiseta de ${esc(t.title)}</b><small>Diseño propio del viaje con el trazado, la carrera y los nombres de los ${going.length}. Elige color y pedidla.</small></span>${I.chev}</button></section>`;
+      <button class="shirt-c lg-card" id="shirt"><canvas width="450" height="500" aria-hidden="true"></canvas><span><b>La camiseta de ${esc(t.title)}</b><small>Única de esta carrera: dibujos de cosas típicas de ${esc(t.city)}, la frase del viaje y los nombres de los ${going.length}.</small></span>${I.chev}</button></section>`;
     return `<div class="lg">${stats}${t.distances.length ? signup : ''}${cars}${stay}${shirt}</div>`;
   }
 

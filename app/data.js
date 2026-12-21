@@ -45,6 +45,7 @@
       chat: (id, after) => rpc('nt_chat', { p_trip: id, p_after: after ?? null }),
       send: (id, body) => rpc('nt_send', { p_trip: id, p_body: body }),
       chatDelete: mid => rpc('nt_chat_delete', { p_id: mid }),
+      surprise: id => rpc('nt_surprise', { p_trip: id }),
       fuelPaid: (id, rider, paid) => rpc('nt_fuel_paid', { p_id: id, p_rider: rider, p_paid: !!paid }),
       leave: id => rpc('nt_leave', { p_id: id }),
       savePlan: x => rpc('nt_save_plan', { p_id: x.id || null, p_trip: x.trip_id, p_day: x.day, p_time: x.at_time || '', p_title: x.title, p_place: x.place, p_kind: x.kind, p_note: x.note, p_price: x.price ?? null }),
@@ -259,6 +260,13 @@
         if (T(id).status !== 'open') fail('Este viaje está cancelado');
         if (!b) fail('Escribe algo'); if (b.length > 1000) fail('Como mucho 1.000 caracteres');
         const m = { id: ++db.mid, trip: id, u: '@me', body: b, at: new Date().toISOString() }; db.msgs.push(m); save(); return m.id;
+      },
+      async surprise(id) {
+        await wait(); needMember(id); const t = T(id);
+        // demo: Sevilla con plan sorpresa gratis la víspera; Lisboa de pago
+        if (t.id === 't1') return { day: addDays(t.race_date, -1), at_time: '20:30', price: 0, duration: '2 h' };
+        if (t.id === 't2') return { day: addDays(t.race_date, -1), at_time: '', price: 15, duration: 'Toda la tarde' };
+        return null;
       },
       async chatDelete(mid) {
         await wait(); const m = db.msgs.find(x => x.id === mid); if (!m) return;
