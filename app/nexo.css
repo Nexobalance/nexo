@@ -851,3 +851,71 @@ button.seat { cursor: pointer; }
   .aside ol { border-color: var(--ink); }
   .phone { box-shadow: 0 0 0 10px #ffffff, 0 0 0 11px #d5deee, 0 40px 80px -30px rgba(15, 31, 69, .35); }
 }
+
+/* =============================================================
+   EL PLAN, DÍA A DÍA (formato premium): cabecera de día con fecha
+   grande, línea de tiempo y cada plan en su tarjeta.
+   ============================================================= */
+.pday { padding: 28px 16px 0; }
+.pd-h { display: flex; align-items: center; gap: 14px; padding: 0 6px 14px; }
+.pd-n { width: 56px; height: 60px; flex: none; border-radius: 16px; background: var(--card); display: grid; place-content: center; text-align: center;
+  box-shadow: 0 1px 0 rgba(15, 31, 69, .04), 0 10px 24px -16px var(--glow); }
+.pd-n b { font: 700 24px/1 var(--disp); letter-spacing: -.04em; color: var(--ink); }
+.pd-n span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-top: 3px; }
+.pday.race .pd-n { background-image: var(--hero); }
+.pday.race .pd-n b { color: #ffd23f; }
+.pday.race .pd-n span { color: rgba(255, 255, 255, .8); }
+.pd-t { flex: 1; min-width: 0; }
+.pd-t h3 { font: 700 21px/1.1 var(--disp); letter-spacing: -.03em; margin: 0; }
+.pd-t small { display: block; font-size: 13px; color: var(--mute); margin-top: 3px; }
+.pd-race { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: #fff4c7; color: #7a5a00; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pd-race svg { width: 14px; height: 14px; }
+
+/* línea de tiempo */
+.tl { position: relative; padding-left: 26px; display: grid; gap: 12px; }
+.tl::before { content: ""; position: absolute; left: 33px; top: -8px; bottom: 26px; width: 2px; border-radius: 2px; background: linear-gradient(var(--line), var(--line)); left: 9px; }
+.pc { position: relative; background: var(--card); border-radius: 20px; padding: 16px 16px 14px; box-shadow: 0 1px 0 rgba(15, 31, 69, .04), 0 14px 30px -24px var(--glow); }
+.pc::before { content: ""; position: absolute; left: -22px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 2px var(--line); }
+.pc.on::before { background: var(--acc); box-shadow: 0 0 0 3px var(--accs); }
+.pc-h { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.pc-time { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 9px; background: var(--accs); color: var(--acc); font: 700 13px/1 var(--disp); letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pc-k { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); min-width: 0; }
+.pc-k svg { width: 15px; height: 15px; }
+.pc-pr { font-size: 12.5px; font-weight: 600; color: var(--ink2); padding: 3px 8px; border-radius: 999px; background: var(--line2); white-space: nowrap; }
+.pc-ed { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); }
+.pc-ed:hover { background: var(--line2); color: var(--ink); }
+.pc-ed svg { width: 17px; height: 17px; }
+.pc h4 { font: 600 19px/1.2 var(--sans); letter-spacing: -.02em; margin: 10px 0 0; color: var(--ink); }
+.pc-pl { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 13.5px; color: var(--mute); }
+.pc-pl svg { width: 15px; height: 15px; flex: none; }
+.pc-pl a { color: inherit; text-underline-offset: 2px; }
+.pc-n { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink2); }
+.pc-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); flex-wrap: wrap; }
+.pc-who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); text-align: left; }
+.pc-who > span { white-space: nowrap; }
+.pc-j { margin-left: auto; height: 38px; padding: 0 18px; border-radius: 999px; background: var(--acc); color: #fff; font: 600 14px/1 var(--sans); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  box-shadow: 0 8px 18px -10px var(--glow); transition: transform .08s; }
+.pc-j:active { transform: scale(.97); }
+.pc-j.on { background: color-mix(in srgb, var(--ok) 12%, var(--card)); color: var(--ok); box-shadow: none; }
+.pc-j svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.pc-by { margin: 10px 0 0; font-size: 12px; color: var(--mute); }
+
+/* la carrera: tarjeta azul con brillo */
+.pc.race { background-image: var(--hero); color: #fff; padding: 18px; box-shadow: 0 22px 44px -22px var(--glow); overflow: hidden; }
+.pc.race::after { content: ""; position: absolute; right: -70px; top: -90px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .25), transparent 65%); pointer-events: none; }
+.pc.race::before { background: #ffd23f; box-shadow: 0 0 0 4px #fff4c7; width: 12px; height: 12px; left: -23px; }
+.pc.race .pc-time { background: #ffd23f; color: #0f1f45; }
+.pc.race .pc-k { color: rgba(255, 255, 255, .85); }
+.pc.race h4 { color: #fff; font: 700 24px/1.1 var(--disp); letter-spacing: -.03em; }
+.pc.race .pc-pl, .pc.race .pc-n { color: rgba(255, 255, 255, .85); }
+.pc.race .pc-ed { color: #fff; position: relative; z-index: 1; }
+.pc.race .pc-ed:hover { background: rgba(255, 255, 255, .15); }
+.pc.race .pc-f { border-color: rgba(255, 255, 255, .2); }
+.pc.race .pc-who { color: rgba(255, 255, 255, .9); }
+.pc.race .avs i { box-shadow: 0 0 0 2px #1f3fc7; background: rgba(255, 255, 255, .22); color: #fff; }
+
+/* proponer un plan */
+.pc-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--acc) 35%, var(--line)); color: var(--acc); font-weight: 600; font-size: 14px; background: transparent; }
+.pc-add:hover { background: var(--accs); }
+.pc-add svg { width: 18px; height: 18px; }
+a.btn { text-decoration: none; }

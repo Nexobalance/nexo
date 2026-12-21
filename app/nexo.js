@@ -422,25 +422,26 @@
   }
   function planTab(t, open) {
     const runners = t.people.filter(p => p.status === 'going' && p.distance), cheer = t.people.filter(p => p.status === 'going' && !p.distance);
+    const where = p => p.place ? `<p class="pc-pl">${I.pin}<a href="${mapUrl(p.place + ', ' + t.city)}" target="_blank" rel="noopener">${esc(p.place)}</a></p>` : '';
+    const edit = p => p.mine_edit && open ? `<button class="pc-ed" data-pe="${esc(p.id)}" aria-label="Editar el plan">${I.edit}</button>` : '';
+    const card = p => p.kind === 'carrera' ? `<article class="pc race">
+        <header class="pc-h"><span class="pc-time">${p.at_time ? esc(p.at_time) : 'Hora por decidir'}</span><span class="pc-k">${KIND.carrera[1]}La carrera</span>${edit(p)}</header>
+        <h4>${esc(p.title)}</h4>${where(p)}${p.note ? `<p class="pc-n">${esc(p.note)}</p>` : ''}
+        <footer class="pc-f"><span class="pc-who">${avatars(runners.map(r => r.name), runners.length - Math.min(5, runners.length))}<span>${plural(runners.length, 'corre', 'corren')}${cheer.length ? ` · ${cheer.length} ${cheer.length === 1 ? 'anima' : 'animan'}` : ''}</span></span></footer></article>`
+      : `<article class="pc${p.joined ? ' on' : ''}">
+        <header class="pc-h"><span class="pc-time">${p.at_time ? esc(p.at_time) : 'Sin hora'}</span><span class="pc-k">${KIND[p.kind]?.[1] || ''}${esc(KIND[p.kind]?.[0] || 'Plan')}</span>${p.price != null ? `<span class="pc-pr">~${esc(euros(p.price))}</span>` : ''}${edit(p)}</header>
+        <h4>${esc(p.title)}</h4>${where(p)}${p.note ? `<p class="pc-n">${esc(p.note)}</p>` : ''}
+        <footer class="pc-f"><button class="pc-who" data-who="${esc(p.id)}">${avatars(p.who, p.count - Math.min(5, p.who.length))}<span>${p.count ? plural(p.count, 'se apunta', 'se apuntan') : 'Nadie aún'}</span></button>
+          ${open ? `<button class="pc-j${p.joined ? ' on' : ''}" data-join="${esc(p.id)}">${p.joined ? `${I.check}Voy` : 'Me apunto'}</button>` : ''}</footer>
+        <p class="pc-by">Lo propone ${esc(p.by || 'alguien')}</p></article>`;
     return (open ? ideasBox(t) : '') + daysList(t).map(d => {
-      const ps = t.plan_list.filter(p => p.day === d), race = d === t.race_date;
-      return `<section class="pday${race ? ' race' : ''}"><div class="day-h"><h3>${esc(cap(DOW[D_(d).getDay()]))}<small>${D_(d).getDate()} de ${MON[D_(d).getMonth()]}</small></h3><span>${race ? 'Día de carrera' : plural(ps.length, 'plan', 'planes')}</span></div>
-        ${ps.map(p => p.kind === 'carrera' ? `<div class="plan racep">
-            <div class="pl-t">${p.at_time ? esc(p.at_time) : '—'}</div>
-            <div class="pl-b"><span class="pl-k">${KIND.carrera[1]}La carrera</span><b>${esc(p.title)}</b>${p.place ? `<small>${I.pin}<a href="${mapUrl(p.place + ', ' + t.city)}" target="_blank" rel="noopener">${esc(p.place)}</a></small>` : ''}
-              ${p.note ? `<p>${esc(p.note)}</p>` : ''}
-              <div class="pl-f">${avatars(runners.map(r => r.name), runners.length - Math.min(5, runners.length))}<span>${plural(runners.length, 'corre', 'corren')}${cheer.length ? ` · ${cheer.length} ${cheer.length === 1 ? 'anima' : 'animan'}` : ''}</span></div></div>
-            ${p.mine_edit && open ? `<button class="iconbtn sm" data-pe="${esc(p.id)}" aria-label="Editar">${I.edit}</button>` : ''}</div>`
-          : `<div class="plan${p.joined ? ' on' : ''}">
-            <div class="pl-t">${p.at_time ? esc(p.at_time) : '—'}</div>
-            <div class="pl-b"><span class="pl-k">${KIND[p.kind]?.[1] || ''}${esc(KIND[p.kind]?.[0] || 'Plan')}${p.price != null ? ` · ~${esc(euros(p.price))}` : ''}</span><b>${esc(p.title)}</b>
-              ${p.place ? `<small>${I.pin}<a href="${mapUrl(p.place + ', ' + t.city)}" target="_blank" rel="noopener">${esc(p.place)}</a></small>` : ''}
-              ${p.note ? `<p>${esc(p.note)}</p>` : ''}
-              <div class="pl-f"><button class="pl-who" data-who="${esc(p.id)}">${avatars(p.who, p.count - Math.min(5, p.who.length))}<span>${p.count ? plural(p.count, 'se apunta', 'se apuntan') : 'Nadie aún'}</span></button>
-                ${open ? `<button class="pl-j${p.joined ? ' on' : ''}" data-join="${esc(p.id)}">${p.joined ? `${I.check}Voy` : 'Me apunto'}</button>` : ''}</div>
-              <span class="pl-by">Lo propone ${esc(p.by || 'alguien')}</span></div>
-            ${p.mine_edit && open ? `<button class="iconbtn sm" data-pe="${esc(p.id)}" aria-label="Editar">${I.edit}</button>` : ''}</div>`).join('')}
-        ${open ? `<button class="addplan" data-pd="${esc(d)}">${I.plus}Proponer un plan el ${esc(DOW[D_(d).getDay()])}</button>` : ''}
+      const ps = t.plan_list.filter(p => p.day === d), race = d === t.race_date, dt = D_(d);
+      return `<section class="pday${race ? ' race' : ''}">
+        <div class="pd-h"><div class="pd-n"><b>${dt.getDate()}</b><span>${esc(MON[dt.getMonth()].slice(0, 3))}</span></div>
+          <div class="pd-t"><h3>${esc(cap(DOW[dt.getDay()]))}</h3><small>${ps.length ? plural(ps.length, 'plan', 'planes') : 'Sin planes todavía'}</small></div>
+          ${race ? `<span class="pd-race">${KIND.carrera[1]}Día de carrera</span>` : ''}</div>
+        <div class="tl">${ps.map(card).join('')}
+          ${open ? `<button class="pc-add" data-pd="${esc(d)}">${I.plus}Proponer un plan el ${esc(DOW[dt.getDay()])}</button>` : ''}</div>
       </section>`;
     }).join('');
   }
