@@ -41,6 +41,8 @@
       cancelTrip: id => rpc('nt_cancel_trip', { p_id: id }),
       setMe: (id, m) => rpc('nt_set_me', { p_id: id, p_status: m.status, p_distance: m.distance || '', p_registered: !!m.registered, p_room: !!m.room, p_seats: m.seats || 0, p_need_ride: !!m.need_ride }),
       ride: (id, driver) => rpc('nt_ride', { p_id: id, p_driver: driver || null }),
+      fuel: (id, cost) => rpc('nt_fuel', { p_id: id, p_cost: cost }),
+      fuelPaid: (id, rider, paid) => rpc('nt_fuel_paid', { p_id: id, p_rider: rider, p_paid: !!paid }),
       leave: id => rpc('nt_leave', { p_id: id }),
       savePlan: x => rpc('nt_save_plan', { p_id: x.id || null, p_trip: x.trip_id, p_day: x.day, p_time: x.at_time || '', p_title: x.title, p_place: x.place, p_kind: x.kind, p_note: x.note, p_price: x.price ?? null }),
       deletePlan: id => rpc('nt_delete_plan', { p_id: id }),
@@ -65,7 +67,7 @@
     const PEOPLE = { lucia: 'Lucía', carmen: 'Carmen', marcos: 'Marcos', hugo: 'Hugo', diego: 'Diego', nora: 'Nora', javi: 'Javi', elena: 'Elena', pablo: 'Pablo', sara: 'Sara' };
     function seed() {
       const r1 = sunday(8), r2 = sunday(15), r3 = sunday(6);
-      const P = (u, o = {}) => ({ u, role: 'member', status: 'going', distance: '', registered: false, room: false, seats: 0, need_ride: false, ride_with: null, at: Date.now() - Math.random() * 9e8, ...o });
+      const P = (u, o = {}) => ({ u, role: 'member', status: 'going', distance: '', registered: false, room: false, seats: 0, need_ride: false, ride_with: null, fuel_cost: 0, fuel_paid: false, at: Date.now() - Math.random() * 9e8, ...o });
       return {
         user: null, accounts: {}, profiles: {},
         trips: [
@@ -78,9 +80,9 @@
           { id: 't3', code: 'BILBAO10', title: 'Escapada a Bilbao', race: '10K nocturna de Bilbao', city: 'Bilbao', race_date: addDays(r3, -1), start_date: addDays(r3, -1), end_date: r3,
             distances: ['10K'], about: 'Carrera de noche, pintxos después y domingo de resaca bonita.', signup_url: '', signup_deadline: null, stay_note: '', owner: 'nora', status: 'open' }],
         people: {
-          t1: [P('lucia', { distance: '42K', registered: true, room: true, seats: 3 }), P('carmen', { distance: '42K', registered: true, room: true, ride_with: 'lucia' }),
+          t1: [P('lucia', { distance: '42K', registered: true, room: true, seats: 3, fuel_cost: 96 }), P('carmen', { distance: '42K', registered: true, room: true, ride_with: 'lucia', fuel_paid: true }),
             P('marcos', { distance: '42K', room: true, need_ride: true }), P('hugo', { distance: '', room: true, ride_with: 'diego' }),
-            P('diego', { distance: '42K', registered: true, room: true, seats: 4 }), P('nora', { distance: '42K', registered: true, ride_with: 'diego' }),
+            P('diego', { distance: '42K', registered: true, room: true, seats: 4, fuel_cost: 84 }), P('nora', { distance: '42K', registered: true, ride_with: 'diego' }),
             P('javi', { status: 'maybe', distance: '42K' }), P('elena', { distance: '', room: true, need_ride: true })],
           t2: [P('lucia', { role: 'owner', distance: '21K', registered: true, room: true }), P('sara', { distance: '10K', room: true }), P('pablo', { distance: '21K' }), P('nora', { status: 'maybe', distance: '10K' })],
           t3: [P('nora', { role: 'owner', distance: '10K', registered: true, seats: 3 }), P('javi', { distance: '10K' }), P('hugo', { distance: '10K', ride_with: 'nora' })]
@@ -114,10 +116,11 @@
     function ownerIn(t) { if (isMe(t.owner) && me() && !ppl(t.id).some(p => isMe(p.u))) ppl(t.id).unshift({ u: '@me', role: 'owner', status: 'going', distance: '', registered: false, room: false, seats: 0, need_ride: false, ride_with: null, at: Date.now() - 1e9 }); }
     function fixRides(id) {
       const ps = ppl(id);
-      ps.forEach(r => { if (r.ride_with) { const d = ps.find(x => x.u === r.ride_with); if (!d || d.status !== 'going' || !d.seats) { r.ride_with = null; r.need_ride = true; } } });
-      ps.filter(d => d.seats > 0).forEach(d => ps.filter(r => r.ride_with === d.u).sort((a, b) => a.at - b.at).slice(d.seats).forEach(r => { r.ride_with = null; r.need_ride = true; }));
+      ps.forEach(r => { if (r.ride_with) { const d = ps.find(x => x.u === r.ride_with); if (!d || d.status !== 'going' || !d.seats) { r.ride_with = null; r.need_ride = true; r.fuel_paid = false; } } });
+      ps.filter(d => d.seats > 0).forEach(d => ps.filter(r => r.ride_with === d.u).sort((a, b) => a.at - b.at).slice(d.seats).forEach(r => { r.ride_with = null; r.need_ride = true; r.fuel_paid = false; }));
+      ps.forEach(d => { if (!d.seats) d.fuel_cost = 0; });
     }
-    const pj = p => ({ status: p.status, distance: p.distance, registered: p.registered, room: p.room, seats: p.seats, need_ride: p.need_ride, ride_with: p.ride_with === '@me' ? me() : p.ride_with });
+    const pj = p => ({ status: p.status, distance: p.distance, registered: p.registered, room: p.room, seats: p.seats, need_ride: p.need_ride, ride_with: p.ride_with === '@me' ? me() : p.ride_with, fuel_cost: p.fuel_cost || 0, fuel_paid: !!p.fuel_paid });
     const idOf = u => isMe(u) ? me() : u;
     function tj(t) {
       const ps = ppl(t.id), m = mineP(t.id), r = roleOf(t.id);
@@ -214,11 +217,23 @@
       },
       async ride(id, driver) {
         await wait(); const p = mineP(id); if (!p || p.status !== 'going') fail('Primero dinos que vas');
-        if (!driver) { p.ride_with = null; p.need_ride = true; save(); return; }
+        if (!driver) { p.ride_with = null; p.need_ride = true; p.fuel_paid = false; save(); return; }
         if (p.seats) fail('Llevas tu propio coche');
         const d = ppl(id).find(x => x.u === driver); if (!d || d.status !== 'going' || !d.seats) fail('Ese coche ya no está disponible');
         if (ppl(id).filter(x => x.ride_with === driver && x !== p).length >= d.seats) fail('Ese coche ya está lleno');
-        p.ride_with = driver; p.need_ride = false; p.at = Date.now(); save();
+        p.fuel_paid = p.ride_with === driver && !!p.fuel_paid; p.ride_with = driver; p.need_ride = false; p.at = Date.now(); save();
+      },
+      async fuel(id, cost) {
+        await wait(); needMember(id); const p = mineP(id);
+        if (!p.seats || p.status !== 'going') fail('Solo quien lleva coche puede poner la gasolina');
+        if (cost == null || isNaN(cost) || cost < 0 || cost > 2000) fail('Pon una cantidad entre 0 y 2.000 €');
+        p.fuel_cost = Math.round(cost * 100) / 100; save();
+      },
+      async fuelPaid(id, rider, paid) {
+        await wait(); needMember(id); const r = ppl(id).find(x => idOf(x.u) === rider);
+        if (!r || !r.ride_with) fail('Esa persona no va en ningún coche');
+        if (!isMe(r.u) && !isMe(r.ride_with)) fail('Solo quien paga o quien conduce puede marcarlo');
+        r.fuel_paid = !!paid; save();
       },
       async leave(id) {
         await wait(); if (roleOf(id) === 'owner') fail('Organizas este viaje: no puedes salir. Puedes cancelarlo.');

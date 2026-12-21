@@ -35,6 +35,7 @@
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
     car: '<svg viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 13l2-6a2 2 0 012-1.4h10A2 2 0 0119 7l2 6v3H3z"/><circle cx="7.5" cy="13.5" r=".5"/><circle cx="16.5" cy="13.5" r=".5"/></svg>',
     shirt: '<svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z"/></svg>',
+    fuel: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h7a2 2 0 012 2v16M3 21h13M7 8h5M15 9h2a2 2 0 012 2v6a1.5 1.5 0 003 0V9l-3-3"/></svg>',
     bed: '<svg viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6M7 11.5a1.5 1.5 0 100-.01"/></svg>',
     bib: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5M7 5V3M17 5V3"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg>'
@@ -396,6 +397,9 @@
     // pestaña plan
     $$('[data-join]', view).forEach(b => b.onclick = () => busy(b, async () => { const on = await D.togglePlan(b.dataset.join); toast(on ? '¡Apuntado al plan!' : 'Te has quitado del plan.'); renderTrip(id, true); }));
     $$('[data-pe]', view).forEach(b => b.onclick = () => sheetPlan(t, t.plan_list.find(p => p.id === b.dataset.pe)));
+    on('fuelb', () => sheetFuel(t));
+    $$('[data-paid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, b.dataset.paid, !!b.dataset.v); toast(b.dataset.v ? 'Marcado como pagado.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
+    $$('[data-mypaid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, S.me.id, !!b.dataset.mypaid); toast(b.dataset.mypaid ? '¡Apuntado! Tu conductor ya lo ve.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
     const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); drawShirt(m, t, true); if (document.fonts) document.fonts.ready.then(() => drawShirt(m, t, true)); sc.onclick = () => sheetShirt(t); }
     $$('[data-pd]', view).forEach(b => b.onclick = () => sheetPlan(t, null, b.dataset.pd));
     $$('[data-idea]', view).forEach(b => b.onclick = () => busy(b, async () => { const [kind, title, day, at_time, note] = IDEAS(t)[+b.dataset.idea]; await D.savePlan({ trip_id: t.id, kind, title, day, at_time, note, place: '', price: null }); toast(`«${title}» propuesto al grupo.`); renderTrip(id, true); }));
@@ -514,6 +518,34 @@
     });
   }
 
+  // gasolina: lo que cuesta el coche, dividido entre quienes van (conductor incluido)
+  const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+  function sheetFuel(t) {
+    const me = t.people.find(p => p.id === S.me.id) || {}, riders = t.people.filter(p => p.ride_with === S.me.id && p.status === 'going').length;
+    openSheet(`<p class="sh-k">Gasolina del coche</p><h2 class="sh-h">¿Cuánto cuesta el viaje en tu coche?</h2>
+      <p class="sh-p">Gasolina y peajes, ida y vuelta. Se divide entre todos los que vais en el coche, tú incluido.</p>
+      <form class="form" id="ff">
+        <div class="calc"><p class="lab">Calcúlalo (opcional)</p>
+          <div class="calc-g">
+            <label>Km de ida<input class="input" type="number" inputmode="decimal" min="0" max="3000" name="km" placeholder="530"></label>
+            <label>Litros / 100 km<input class="input" type="number" inputmode="decimal" step="0.1" min="2" max="20" name="l" value="6.5"></label>
+            <label>€ / litro<input class="input" type="number" inputmode="decimal" step="0.01" min="0.5" max="4" name="pr" placeholder="1,60"></label>
+            <label>Peajes (€)<input class="input" type="number" inputmode="decimal" step="0.01" min="0" max="500" name="tl" value="0"></label>
+          </div></div>
+        <div class="field"><label for="fc">Total del coche (€)</label><input class="input big" id="fc" type="number" inputmode="decimal" step="0.01" min="0" max="2000" name="cost" value="${me.fuel_cost || ''}" placeholder="0" required></div>
+        <p class="fsplit" id="fs"></p>
+        <p class="err"></p><button class="btn block">Guardar</button>
+        ${me.fuel_cost > 0 ? '<button type="button" class="link bad" id="f0" style="margin-top:14px">Quitar la gasolina</button>' : ''}</form>`, b => {
+      const f = $('#ff', b), n = riders + 1;
+      const split = () => { const c = parseFloat(f.cost.value); $('#fs', b).innerHTML = c > 0 ? `Entre ${n} ${n === 1 ? 'persona' : 'personas'}: <b>${eur(c / n)}</b> cada una.` : ''; };
+      const calc = () => { const km = parseFloat(f.km.value), l = parseFloat(f.l.value), pr = parseFloat(f.pr.value), tl = parseFloat(f.tl.value) || 0; if (km > 0 && l > 0 && pr > 0) { f.cost.value = (Math.round((km * 2 * l / 100 * pr + tl) * 100) / 100).toFixed(2); split(); } };
+      ['km', 'l', 'pr', 'tl'].forEach(k => f[k].oninput = calc); f.cost.oninput = split; split();
+      const go = (v, msg) => busy(f.querySelector('.btn'), async () => { await D.fuel(t.id, v); closeSheet(); toast(msg); renderTrip(t.id, true); });
+      f.onsubmit = ev => { ev.preventDefault(); const v = parseFloat(f.cost.value); if (!(v >= 0) || v > 2000) { $('.err', b).textContent = 'Pon una cantidad entre 0 y 2.000 €.'; return; } go(v, 'Gasolina guardada. Tus pasajeros ya ven lo que les toca.'); };
+      const z = $('#f0', b); if (z) z.onclick = () => go(0, 'Gasolina quitada.');
+    });
+  }
+
   function logisticsTab(t, open, regd, nRun) {
     const going = t.people.filter(p => p.status === 'going');
     const drivers = going.filter(p => p.seats > 0), seeking = going.filter(p => p.need_ride && !p.ride_with), beds = going.filter(p => p.room);
@@ -525,8 +557,14 @@
     const cars = `<section class="sec"><div class="sec-h"><h3>Coches</h3><span>${drivers.reduce((a, d) => a + d.seats - going.filter(r => r.ride_with === d.id).length, 0)} plazas libres</span></div>
       ${drivers.map(d => {
         const riders = going.filter(r => r.ride_with === d.id), free = d.seats - riders.length, mineCar = my?.ride_with === d.id;
-        return `<div class="car${mineCar ? ' on' : ''}"><div class="car-h">${I.car}<b>Coche de ${esc(d.name)}${d.id === S.me.id ? ' (tú)' : ''}</b><span class="${free ? '' : 'hot'}">${free ? plural(free, 'plaza libre', 'plazas libres') : 'Lleno'}</span></div>
-          <div class="seats">${Array.from({ length: d.seats }, (_, i) => riders[i] ? `<span class="seat on">${esc(riders[i].name)}</span>` : '<span class="seat">Libre</span>').join('')}</div>
+        const myCar = d.id === S.me.id, share = d.fuel_cost > 0 ? d.fuel_cost / (riders.length + 1) : 0, paidN = riders.filter(r => r.fuel_paid).length;
+        const seat = r => r ? (myCar && d.fuel_cost > 0 ? `<button class="seat on${r.fuel_paid ? ' paid' : ''}" data-paid="${esc(r.id)}" data-v="${r.fuel_paid ? '' : '1'}" aria-pressed="${r.fuel_paid}">${r.fuel_paid ? I.check : ''}${esc(r.name)}</button>` : `<span class="seat on${r.fuel_paid && d.fuel_cost > 0 ? ' paid' : ''}">${r.fuel_paid && d.fuel_cost > 0 ? I.check : ''}${esc(r.name)}</span>`) : '<span class="seat">Libre</span>';
+        const fuel = d.fuel_cost > 0 ? `<div class="fuel">${I.fuel}<span><b>${eur(d.fuel_cost)}</b> de gasolina y peajes · <b>${eur(share)}</b> cada uno${riders.length ? ` · ${paidN} de ${riders.length} ${riders.length === 1 ? 'ha pagado' : 'han pagado'}` : ''}</span></div>` : '';
+        const owe = mineCar && d.fuel_cost > 0 ? (my.fuel_paid ? `<div class="owe ok">${I.check}<span>Ya le has pagado <b>${eur(share)}</b> a ${esc(d.name)}.</span><button class="link" data-mypaid="">Deshacer</button></div>`
+          : `<div class="owe"><span>Le debes <b>${eur(share)}</b> a ${esc(d.name)}<small>Págale por Bizum o en mano y márcalo aquí.</small></span><button class="btn sm" data-mypaid="1">Ya le he pagado</button></div>`) : '';
+        return `<div class="car${mineCar ? ' on' : ''}"><div class="car-h">${I.car}<b>Coche de ${esc(d.name)}${myCar ? ' (tú)' : ''}</b><span class="${free ? '' : 'hot'}">${free ? plural(free, 'plaza libre', 'plazas libres') : 'Lleno'}</span></div>
+          <div class="seats">${Array.from({ length: d.seats }, (_, i) => seat(riders[i])).join('')}</div>${fuel}${owe}
+          ${myCar && open ? `<button class="btn ghost sm" id="fuelb">${I.fuel}${d.fuel_cost > 0 ? 'Cambiar la gasolina' : 'Dividir la gasolina'}</button>${d.fuel_cost > 0 && riders.length ? '<small class="hint" style="display:block;margin:8px 0 0 30px">Toca un nombre para marcar que te ha pagado.</small>' : ''}` : ''}
           ${open && imGoing && !my.seats && d.id !== S.me.id ? (mineCar ? '<button class="link bad" data-ride="">Dejar mi plaza</button>' : free ? `<button class="btn ghost sm" data-ride="${esc(d.id)}">Voy con ${esc(d.name)}</button>` : '') : ''}</div>`;
       }).join('') || '<p class="hint" style="padding:12px 0">Nadie ha dicho todavía que lleva coche.</p>'}
       ${seeking.length ? `<div class="notice">${I.info}<span><b>Buscan plaza:</b> ${seeking.map(p => esc(p.name)).join(', ')}.</span></div>` : ''}

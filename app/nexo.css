@@ -773,3 +773,29 @@ body { font-size: 15.5px; }
   body, body { background: #ebe7f5; }
   .phone { box-shadow: 0 0 0 10px #ffffff, 0 0 0 11px #d9d3ea, 0 40px 80px -30px rgba(28, 24, 51, .35); }
 }
+
+/* gasolina compartida */
+.fuel { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px 30px; font-size: 13px; color: var(--ink2); }
+.fuel svg { width: 16px; height: 16px; color: var(--acc); margin-top: 1px; }
+.fuel b { font-weight: 600; color: var(--ink); }
+.owe { display: flex; align-items: center; gap: 12px; margin: 0 0 12px 30px; padding: 12px 14px; border-radius: 12px; background: var(--accs); font-size: 14px; }
+.owe > span { flex: 1; }
+.owe small { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
+.owe b { font-weight: 700; }
+.owe.ok { background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ok); }
+.owe.ok svg { width: 18px; height: 18px; }
+.owe.ok .link { color: var(--ok); font-size: 13px; }
+.car .owe .btn { margin-left: 0; }
+.seat { display: inline-flex; align-items: center; gap: 4px; }
+.seat svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.seat.paid { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: transparent; color: var(--ok); }
+button.seat { cursor: pointer; }
+.car .btn.sm svg { width: 16px; height: 16px; }
+.calc { padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.calc .lab { margin: 0 0 10px; }
+.calc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-g label { display: grid; gap: 6px; font-size: 12.5px; color: var(--mute); }
+.calc-g .input { min-height: 44px; }
+.input.big { font-size: 26px; font-weight: 600; }
+.fsplit { margin: 0; font-size: 14px; color: var(--ink2); min-height: 20px; }
+.fsplit b { color: var(--acc); }
