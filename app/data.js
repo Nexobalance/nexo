@@ -42,6 +42,9 @@
       setMe: (id, m) => rpc('nt_set_me', { p_id: id, p_status: m.status, p_distance: m.distance || '', p_registered: !!m.registered, p_room: !!m.room, p_seats: m.seats || 0, p_need_ride: !!m.need_ride }),
       ride: (id, driver) => rpc('nt_ride', { p_id: id, p_driver: driver || null }),
       fuel: (id, cost) => rpc('nt_fuel', { p_id: id, p_cost: cost }),
+      chat: (id, after) => rpc('nt_chat', { p_trip: id, p_after: after ?? null }),
+      send: (id, body) => rpc('nt_send', { p_trip: id, p_body: body }),
+      chatDelete: mid => rpc('nt_chat_delete', { p_id: mid }),
       fuelPaid: (id, rider, paid) => rpc('nt_fuel_paid', { p_id: id, p_rider: rider, p_paid: !!paid }),
       leave: id => rpc('nt_leave', { p_id: id }),
       savePlan: x => rpc('nt_save_plan', { p_id: x.id || null, p_trip: x.trip_id, p_day: x.day, p_time: x.at_time || '', p_title: x.title, p_place: x.place, p_kind: x.kind, p_note: x.note, p_price: x.price ?? null }),
@@ -101,7 +104,24 @@
           { id: 'p11', trip: 't3', day: addDays(r3, -1), at_time: '23:00', title: 'Pintxos por el Casco Viejo', place: 'Plaza Nueva', kind: 'cena', note: '', price: 20, by: 'javi', who: ['javi', 'nora'] }]
       };
     }
+    // mensajes de ejemplo del chat de cada viaje
+    function seedMsgs() {
+      const ago = m => new Date(Date.now() - m * 60000).toISOString();
+      const M = (id, trip, u, body, min) => ({ id, trip, u, body, at: ago(min) });
+      return [
+        M(1, 't1', 'lucia', '¡Ya está creado el viaje! Apuntaos a los planes que os apetezcan 🙌', 60 * 26),
+        M(2, 't1', 'diego', 'Yo llevo coche, me quedan 4 plazas. Salgo el viernes a las 16:00 desde Moncloa.', 60 * 25),
+        M(3, 't1', 'carmen', 'Me pido ir con Lucía. Lucía, ¿te hago Bizum de la gasolina ya o al volver?', 60 * 24),
+        M(4, 't1', 'lucia', 'Cuando quieras, ya lo he puesto en la app 😄', 60 * 23),
+        M(5, 't1', 'elena', '¿Alguien sabe si en la feria del corredor dan la camiseta con el dorsal?', 180),
+        M(6, 't1', 'nora', 'Sí, el año pasado la daban allí. Llevad el DNI.', 170),
+        M(7, 't1', 'hugo', 'Yo no corro pero me encargo de las fotos en el km 30 📸', 45),
+        M(8, 't2', 'lucia', 'Bienvenidos a Lisboa a tope 🇵🇹 ¿Alguien mira vuelos?', 60 * 50),
+        M(9, 't2', 'sara', 'Yo miro el tren nocturno, que es más divertido', 60 * 49),
+        M(10, 't3', 'nora', 'Pintxos después de la carrera, eso no se negocia 😂', 60 * 30)];
+    }
     let db; try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { db = seed(); }
+    if (!db.msgs) { db.msgs = seedMsgs(); db.mid = 100; }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* lleno */ } };
     const me = () => db.user;
     const isMe = u => !!me() && (u === me() || u === '@me');
@@ -228,6 +248,22 @@
         if (!p.seats || p.status !== 'going') fail('Solo quien lleva coche puede poner la gasolina');
         if (cost == null || isNaN(cost) || cost < 0 || cost > 2000) fail('Pon una cantidad entre 0 y 2.000 €');
         p.fuel_cost = Math.round(cost * 100) / 100; save();
+      },
+      async chat(id, after) {
+        await wait(); needMember(id); const owner = roleOf(id) === 'owner';
+        return db.msgs.filter(m => m.trip === id && (after == null || m.id > after)).slice(-200)
+          .map(m => ({ id: m.id, user: idOf(m.u), name: nameOf(m.u), body: m.body, at: m.at, mine: isMe(m.u), can_delete: isMe(m.u) || owner }));
+      },
+      async send(id, body) {
+        await wait(); needMember(id); const b = (body || '').trim();
+        if (T(id).status !== 'open') fail('Este viaje está cancelado');
+        if (!b) fail('Escribe algo'); if (b.length > 1000) fail('Como mucho 1.000 caracteres');
+        const m = { id: ++db.mid, trip: id, u: '@me', body: b, at: new Date().toISOString() }; db.msgs.push(m); save(); return m.id;
+      },
+      async chatDelete(mid) {
+        await wait(); const m = db.msgs.find(x => x.id === mid); if (!m) return;
+        if (!isMe(m.u) && roleOf(m.trip) !== 'owner') fail('Solo puedes borrar tus mensajes');
+        db.msgs = db.msgs.filter(x => x !== m); save();
       },
       async fuelPaid(id, rider, paid) {
         await wait(); needMember(id); const r = ppl(id).find(x => idOf(x.u) === rider);

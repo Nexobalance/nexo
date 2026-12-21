@@ -36,6 +36,8 @@
     car: '<svg viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 13l2-6a2 2 0 012-1.4h10A2 2 0 0119 7l2 6v3H3z"/><circle cx="7.5" cy="13.5" r=".5"/><circle cx="16.5" cy="13.5" r=".5"/></svg>',
     shirt: '<svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z"/></svg>',
     fuel: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h7a2 2 0 012 2v16M3 21h13M7 8h5M15 9h2a2 2 0 012 2v6a1.5 1.5 0 003 0V9l-3-3"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z"/><path d="M11.5 13.5L20 4"/></svg>',
     bed: '<svg viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6M7 11.5a1.5 1.5 0 100-.01"/></svg>',
     bib: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5M7 5V3M17 5V3"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg>'
@@ -138,6 +140,7 @@
     closeSheet();
     if ((m = h.match(/^unirse=([A-Za-z0-9]+)$/))) { localStorage.removeItem(PENDING); return renderInvite(m[1].toUpperCase()); }
     if ((m = h.match(/^v=(.+)$/))) return renderTrip(m[1]);
+    if ((m = h.match(/^chat=(.+)$/))) return renderChat(m[1]);
     if ((m = h.match(/^viaje-editar=(.+)$/))) return renderTripForm(m[1]);
     if (h === 'viaje-nuevo') return renderTripForm(null);
     if (h === 'perfil') { setTab('me'); return renderMe(); }
@@ -368,6 +371,7 @@
         <div class="facts3"><div><b>${t.going}</b><span>${t.going === 1 ? 'va' : 'van'}${t.maybe ? ` · ${t.maybe} quizá` : ''}</span></div><div><b>${t.plan_list.length}</b><span>${t.plan_list.length === 1 ? 'plan' : 'planes'}</span></div><div><b>${runners.length}</b><span>${runners.length === 1 ? 'corre' : 'corren'}</span></div></div>
         ${t.status === 'cancelled' ? `<div class="notice hot">${I.info}<span>Este viaje está cancelado.</span></div>` : ''}
       </header>
+      ${t.my ? `<button class="chatc" id="chatc"><span class="chatc-i">${I.chat}<em id="chatn" hidden></em></span><span><b>Chat del grupo</b><small id="chatp">Habla con el grupo del viaje</small></span>${I.chev}</button>` : ''}
       ${t.my && open ? `<button class="mine" id="mine"><span class="ini s">${initial(S.me.name)}</span><span><small>Tu parte</small>${myLine}</span>${I.edit}</button>` : ''}
       <nav class="filters" role="tablist">${[['plan', 'Plan'], ['gente', 'Gente'], ['logistica', 'Coches y camas']].map(([k, l]) => `<button class="ftab" role="tab" data-tab2="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>
       <div id="tabc">${tab === 'plan' ? planTab(t, open) : tab === 'gente' ? peopleTab(t) : logisticsTab(t, open, regd, runners.length)}</div>
@@ -384,6 +388,8 @@
     $$('[data-tab2]', view).forEach(b => b.onclick = () => { S.tripTab[id] = b.dataset.tab2; renderTrip(id, true); });
     const on = (k, f) => { const b = $('#' + k); if (b) b.onclick = f; };
     on('mine', () => sheetMine(t));
+    on('chatc', () => nav('chat=' + t.id));
+    if (t.my) chatPreview(t.id);
     on('m-inv', () => sheetInvite(t, inviteUrl(), inviteTxt));
     on('m-ed', () => nav('viaje-editar=' + t.id));
     on('m-cn', async () => {
@@ -545,6 +551,83 @@
       f.onsubmit = ev => { ev.preventDefault(); const v = parseFloat(f.cost.value); if (!(v >= 0) || v > 2000) { $('.err', b).textContent = 'Pon una cantidad entre 0 y 2.000 €.'; return; } go(v, 'Gasolina guardada. Tus pasajeros ya ven lo que les toca.'); };
       const z = $('#f0', b); if (z) z.onclick = () => go(0, 'Gasolina quitada.');
     });
+  }
+
+  // ---------- chat del grupo ----------
+  const SEEN = 'nexo-chat-seen';
+  const seenGet = id => { try { return JSON.parse(localStorage.getItem(SEEN) || '{}')[id] || 0; } catch (e) { return 0; } };
+  const seenSet = (id, n) => { try { const o = JSON.parse(localStorage.getItem(SEEN) || '{}'); if ((o[id] || 0) < n) { o[id] = n; localStorage.setItem(SEEN, JSON.stringify(o)); } } catch (e) { /* nada */ } };
+  const hhmm = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+  function dayLabel(iso) {
+    const d = new Date(iso), n = new Date(), y = new Date(); y.setDate(n.getDate() - 1);
+    if (dayKey(iso) === dayKey(n.toISOString())) return 'Hoy';
+    if (dayKey(iso) === dayKey(y.toISOString())) return 'Ayer';
+    return cap(DOW[d.getDay()]) + ' ' + d.getDate() + ' de ' + MON[d.getMonth()];
+  }
+  const linkify = txt => esc(txt).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`).replace(/\n/g, '<br>');
+  async function chatPreview(id) {
+    try {
+      const ms = await D.chat(id, null); const p = $('#chatp'), n = $('#chatn'); if (!p || !stillOn('v=' + id)) return;
+      const last = ms[ms.length - 1], unread = ms.filter(m => !m.mine && m.id > seenGet(id)).length;
+      p.textContent = last ? `${last.mine ? 'Tú' : last.name}: ${last.body}` : 'Aún no hay mensajes. ¡Rompe el hielo!';
+      if (unread) { n.hidden = false; n.textContent = unread > 9 ? '9+' : unread; }
+    } catch (e) { /* si el chat aún no está instalado, la tarjeta se queda con su texto */ }
+  }
+  async function renderChat(id) {
+    S.screen = 'app'; fullScreen(); view.classList.add('chatv');
+    view.innerHTML = `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2 id="ct">Chat del grupo</h2><span style="width:44px"></span></div>${loading}`;
+    $('#bk').onclick = back;
+    let t, ms;
+    try { [t, ms] = await Promise.all([D.trip(id), D.chat(id, null)]); } catch (e) { return fail(e); }
+    if (!stillOn('chat=' + id)) return;
+    if (!t) { view.innerHTML = `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>Chat</h2><span style="width:44px"></span></div><div class="empty"><h4>Este chat no está disponible</h4><p>Solo pueden verlo quienes están en el viaje.</p></div>`; $('#bk').onclick = back; return; }
+    const open = t.status === 'open';
+    view.innerHTML = `<div class="topbar chat-top"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button>
+        <div class="chat-tt"><h2>${esc(t.title)}</h2><small>${plural(t.going, 'persona', 'personas')} · ${esc(t.race)}</small></div><span style="width:44px"></span></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      ${open ? `<form class="composer" id="cf"><textarea id="cm" rows="1" maxlength="1000" placeholder="Escribe al grupo…" aria-label="Mensaje"></textarea><button class="send" id="cs" aria-label="Enviar" disabled>${I.send}</button></form>`
+        : '<p class="hint" style="text-align:center;padding:16px">Este viaje está cancelado: el chat es solo de lectura.</p>'}`;
+    $('#bk').onclick = back;
+    const box = $('#msgs');
+    let lastId = 0, lastUser = null, lastDay = null;
+    const nearBottom = () => view.scrollHeight - view.scrollTop - view.clientHeight < 140;
+    const toBottom = () => { view.scrollTop = view.scrollHeight; requestAnimationFrame(() => { view.scrollTop = view.scrollHeight; }); };
+    function add(list) {
+      const html = list.map(m => {
+        let out = '';
+        const dk = dayKey(m.at);
+        if (dk !== lastDay) { out += `<div class="mday"><span>${esc(dayLabel(m.at))}</span></div>`; lastDay = dk; lastUser = null; }
+        const first = m.user !== lastUser; lastUser = m.user; lastId = Math.max(lastId, m.id);
+        return out + `<div class="msg${m.mine ? ' me' : ''}${first ? ' first' : ''}" data-mid="${m.id}" ${m.can_delete ? 'data-del="1"' : ''}>
+          ${!m.mine && first ? `<span class="m-av">${initial(m.name)}</span>` : '<span class="m-sp"></span>'}
+          <div class="bub">${!m.mine && first ? `<b class="m-n">${esc(m.name)}</b>` : ''}<p>${linkify(m.body)}</p><time>${hhmm(m.at)}</time></div></div>`;
+      }).join('');
+      if (html) box.insertAdjacentHTML('beforeend', html);
+      seenSet(id, lastId);
+    }
+    if (!ms.length) box.innerHTML = `<div class="chat-empty">${I.chat}<b>Empieza la conversación</b><p>Todo lo del viaje en un sitio: horarios, quién lleva qué, fotos de la carrera…</p></div>`;
+    add(ms); toBottom();
+    box.onclick = async ev => {
+      const el = ev.target.closest('.msg[data-del]'); if (!el || ev.target.closest('a')) return;
+      if (!await confirmSheet({ k: 'Mensaje', h: '¿Borrar este mensaje?', p: 'Desaparecerá para todo el grupo.', ok: 'Borrar', bad: true })) return;
+      try { await D.chatDelete(+el.dataset.mid); el.remove(); toast('Mensaje borrado.'); } catch (e) { fail(e); }
+    };
+    async function poll() {
+      if (!stillOn('chat=' + id)) return clearInterval(timer);
+      try { const nw = await D.chat(id, lastId); if (nw.length && stillOn('chat=' + id)) { const stick = nearBottom(); $('.chat-empty', box)?.remove(); add(nw); if (stick) toBottom(); } } catch (e) { /* reintento en la siguiente vuelta */ }
+    }
+    const timer = setInterval(poll, 4000);
+    const f = $('#cf'); if (!f) return;
+    const ta = $('#cm'), sb = $('#cs');
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; sb.disabled = !ta.value.trim(); };
+    ta.oninput = grow;
+    ta.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !('ontouchstart' in window)) { ev.preventDefault(); f.requestSubmit(); } };
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const txt = ta.value.trim(); if (!txt) return;
+      sb.disabled = true;
+      try { await D.send(id, txt); ta.value = ''; grow(); await poll(); toBottom(); ta.focus(); } catch (e) { sb.disabled = false; fail(e); }
+    };
   }
 
   function logisticsTab(t, open, regd, nRun) {
