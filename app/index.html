@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nexo · Tu club de running, con gente que viene</title>
-<meta name="description" content="Sesiones de tu club de running con grupos por ritmo. Ves quién va, registras tu llegada con un código y tienes descuento en el bar de después.">
-<meta name="theme-color" content="#f7f8fa">
+<title>Nexo · Viajes en grupo a carreras</title>
+<meta name="description" content="Organiza el viaje del grupo a una carrera: quién va, los planes de esos días, coches, camas y dorsales.">
+<meta name="theme-color" content="#0e0f11">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
 <link rel="icon" type="image/svg+xml" href="../icons/mark.svg">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
@@ -15,25 +15,24 @@
 <meta name="apple-mobile-web-app-title" content="Nexo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="nexo.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nexo.css?v=4">
 </head>
 <body>
 <div class="stage">
  <aside class="aside" aria-hidden="true">
   <p class="aside-brand"><img src="../icons/mark.svg" alt="" width="34" height="34">Nexo</p>
-  <h1>Tu club de running,<br>con gente <i>que viene</i>.</h1>
+  <h1>Vamos todos a la carrera.<br><i>Lo demás es el plan.</i></h1>
   <ol>
-   <li><span><b>Elige tu ritmo</b> en cada sesión del club. Ves quién va y lo fiable que es cada persona.</span></li>
-   <li><span><b>Registra tu llegada</b> con el código de quien marca el ritmo. Así sube tu fiabilidad.</span></li>
-   <li><span><b>Después, al bar del club</b>, con descuento para quien ha venido.</span></li>
+   <li><span><b>Crea el viaje</b> y pasa el enlace por el grupo de WhatsApp.</span></li>
+   <li><span><b>Entre todos, el plan:</b> la cena de la víspera, el tapeo, la celebración.</span></li>
+   <li><span><b>Coches, camas y dorsales</b>, cada cosa en su sitio.</span></li>
   </ol>
  </aside>
  <main class="phone" id="phone">
   <div class="view" id="view"><div class="boot"><img src="../icons/mark.svg" alt="" width="56" height="56"><div class="spin" aria-label="Cargando"></div></div></div>
-  <nav class="tabs t3" id="tabs" hidden aria-label="Secciones">
-   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg><span>Inicio</span></button>
-   <button type="button" data-tab="clubs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg><span>Clubes</span></button>
+  <nav class="tabs t2" id="tabs" hidden aria-label="Secciones">
+   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Viajes</span></button>
    <button type="button" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Perfil</span></button>
   </nav>
   <div class="scrim" id="scrim"></div>
@@ -44,7 +43,7 @@
 <script src="../config.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="../vendor/qrcode/qrcode.js"></script>
-<script src="data.js?v=1"></script>
-<script src="nexo.js?v=1"></script>
+<script src="data.js?v=2"></script>
+<script src="nexo.js?v=2"></script>
 </body>
 </html>

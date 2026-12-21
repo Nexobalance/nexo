@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <script>
-// Enlaces de la app (código de llegada, sesiones, clubes, emails de confirmación) y la app instalada → directos a la app
+// Enlaces de la app (invitaciones, viajes, emails de confirmación) y la app instalada → directos a la app
 (function () {
   var h = location.hash, s = location.search;
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  if (h.indexOf('=') > -1 || /^#(clubes|perfil|club-nuevo)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
+  if (h.indexOf('=') > -1 || /^#(perfil|viaje-nuevo)$/.test(h) || /[?&](code|error|token_hash)=/.test(s) || inst) location.replace('app/' + s + h);
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nexo · Gestión de clubes de running</title>
-<meta name="description" content="Nexo organiza tu club de running: sesiones semanales con grupos por ritmo, registro de llegada con código, fiabilidad de cada corredor, patrocinio medible y un panel con los datos del club.">
+<title>Nexo · Viajes en grupo a carreras</title>
+<meta name="description" content="Nexo organiza el viaje de tu grupo a una carrera: el plan del finde día a día, quién va y a qué distancia, coches, camas y dorsales. Todo con un enlace, sin descargas.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Nexo · Gestión de clubes de running">
-<meta property="og:description" content="Sesiones por ritmo, llegada con código, patrocinio medible y panel del club. Gratis y sin descargas.">
+<meta property="og:title" content="Nexo · Viajes en grupo a carreras">
+<meta property="og:description" content="Vamos todos a la carrera. Lo demás es el plan. Organiza el finde de tu grupo con un enlace.">
 <meta property="og:image" content="https://nexobalance.github.io/nexo/icons/icon-512.png?v=2">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="web.css?v=20">
+<link rel="stylesheet" href="web.css?v=21">
 </head>
 <body>
 
@@ -35,17 +35,17 @@
  <div class="wrap bar">
   <a class="brand" href="#contenido" aria-label="Nexo, inicio"><img src="icons/mark.svg" alt="" width="28" height="28"><span>Nexo</span></a>
   <nav class="links" aria-label="Secciones">
-   <a href="#producto">Producto</a><a href="#como">Cómo empezar</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
+   <a href="#producto">Cómo funciona</a><a href="#como">Empezar</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
   </nav>
   <div class="nact">
    <a class="btn ghost sm" href="app/">Entrar</a>
-   <a class="btn sm" href="app/#club-nuevo">Crear mi club</a>
+   <a class="btn sm" href="app/#viaje-nuevo">Organizar un viaje</a>
   </div>
   <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnav"><i></i><i></i></button>
  </div>
  <nav class="mnav" id="mnav" aria-label="Menú">
-  <a href="#producto">Producto</a><a href="#como">Cómo empezar</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
-  <div class="mbtns"><a class="btn ghost" href="app/">Entrar</a><a class="btn" href="app/#club-nuevo">Crear mi club</a></div>
+  <a href="#producto">Cómo funciona</a><a href="#como">Empezar</a><a href="#comparativa">Comparativa</a><a href="#preguntas">Preguntas</a>
+  <div class="mbtns"><a class="btn ghost" href="app/">Entrar</a><a class="btn" href="app/#viaje-nuevo">Organizar un viaje</a></div>
  </nav>
 </header>
 
@@ -55,33 +55,33 @@
  <section class="hero">
   <div class="wrap hgrid">
    <div class="htext">
-    <p class="pill"><span class="dot" aria-hidden="true"></span>Para clubes de running</p>
-    <h1>Organiza tu club de running y consigue que la gente venga.</h1>
-    <p class="lead">Nexo reúne en un solo sitio las sesiones semanales, los grupos por ritmo, el registro de llegada y el patrocinio de los locales de tu zona. Sin encuestas de WhatsApp ni hojas de cálculo.</p>
+    <p class="pill"><span class="dot" aria-hidden="true"></span>Viajes en grupo a carreras</p>
+    <h1>Vamos todos a la carrera. Lo demás es el plan.</h1>
+    <p class="lead">La carrera dura una mañana. El viaje, todo el finde. Nexo reúne en un solo enlace la cena de pasta, el tapeo, la comida de celebración, quién conduce y dónde duerme cada uno.</p>
     <div class="ctas">
-     <a class="btn lg" href="app/#club-nuevo">Crear mi club</a>
+     <a class="btn lg" href="app/#viaje-nuevo">Organizar un viaje</a>
      <a class="btn ghost lg" href="app/?demo">Ver la demo</a>
     </div>
     <ul class="checks">
-     <li>Gratis para clubes y corredores</li>
+     <li>Gratis</li>
      <li>Funciona en el navegador, sin descargas</li>
-     <li>Listo en unos minutos</li>
+     <li>Se invita con un enlace o un código</li>
     </ul>
    </div>
    <div class="hvis" aria-hidden="true">
-    <figure class="phone back"><img src="img/club-panel.webp?v=2" alt="" width="585" height="1170"></figure>
-    <figure class="phone front"><img src="img/club-session.webp?v=2" alt="" width="585" height="1170"></figure>
+    <figure class="phone back"><img src="img/viaje-home.webp?v=2" alt="" width="585" height="1170"></figure>
+    <figure class="phone front"><img src="img/viaje-plan.webp?v=2" alt="" width="585" height="1170"></figure>
    </div>
   </div>
  </section>
 
- <!-- QUÉ INCLUYE (resumen) -->
+ <!-- QUÉ INCLUYE -->
  <section class="strip" aria-label="Qué incluye Nexo">
   <div class="wrap sgrid">
-   <div><b>Sesiones</b><span>Semanales o puntuales, con plazas por ritmo</span></div>
-   <div><b>Llegada</b><span>Código QR o de 6 cifras en el punto de salida</span></div>
-   <div><b>Fiabilidad</b><span>Quién viene de verdad, sesión a sesión</span></div>
-   <div><b>Patrocinio</b><span>Cupones que el local valida y el club mide</span></div>
+   <div><b>El plan</b><span>Cenas, visitas y celebración, día a día</span></div>
+   <div><b>La gente</b><span>Quién va, quién corre y a qué distancia</span></div>
+   <div><b>Coches</b><span>Plazas libres y quién va con quién</span></div>
+   <div><b>Camas y dorsales</b><span>Quién necesita sitio y quién está inscrito</span></div>
   </div>
  </section>
 
@@ -90,27 +90,27 @@
   <div class="wrap">
    <header class="sh">
     <p class="eyebrow">El problema</p>
-    <h2>Llevar un club con un grupo de WhatsApp tiene un límite</h2>
-    <p class="sub">Cuando el club crece, el organizador dedica más tiempo a cuadrar listas que a correr.</p>
+    <h2>El viaje se organiza en un grupo de WhatsApp de 300 mensajes</h2>
+    <p class="sub">Siempre hay alguien que pregunta lo mismo dos veces y alguien que se entera tarde.</p>
    </header>
    <div class="cards3">
     <article class="card">
-     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5m0-5-5 5"/></svg></span>
-     <h3>Gente que se apunta y no viene</h3>
-     <p>Las plazas se llenan con quien dice «voy» y luego no aparece. Quien sí iba a venir se queda fuera.</p>
-     <p class="fix"><b>Con Nexo:</b> cada corredor tiene una fiabilidad y la lista de espera da prioridad a los que cumplen.</p>
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+     <h3>Los planes se pierden en el chat</h3>
+     <p>La cena del sábado se propuso el martes, entre fotos y audios. Nadie sabe ya a qué hora era ni quién iba.</p>
+     <p class="fix"><b>Con Nexo:</b> cada plan tiene día, hora, sitio y la lista de quién se apunta.</p>
     </article>
     <article class="card">
-     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
-     <h3>Grupos descompensados</h3>
-     <p>Veinte personas a 5:00 y dos a 6:30. Nadie sabe cuántos van a cada ritmo hasta que llegan.</p>
-     <p class="fix"><b>Con Nexo:</b> cada sesión tiene grupos por ritmo con sus propias plazas y quien marca el ritmo.</p>
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg></span>
+     <h3>Coches y camas a ojo</h3>
+     <p>Tres personas sin coche, dos coches con sitio y nadie que lo cuadre. Lo mismo con quién duerme dónde.</p>
+     <p class="fix"><b>Con Nexo:</b> cada conductor indica sus plazas y quien necesita sitio pulsa «Voy con…».</p>
     </article>
     <article class="card">
-     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
-     <h3>Patrocinio difícil de justificar</h3>
-     <p>El bar de la esquina invita a algo, pero no sabe cuánta gente del club pasa por allí.</p>
-     <p class="fix"><b>Con Nexo:</b> cada llegada genera un cupón y el local ve cuántos se canjean al mes.</p>
+     <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span>
+     <h3>¿Quién se ha inscrito ya?</h3>
+     <p>Las inscripciones cierran y alguien se queda sin dorsal porque daba por hecho que otro lo había hecho.</p>
+     <p class="fix"><b>Con Nexo:</b> cada persona marca su distancia y si ya tiene dorsal, con la fecha límite a la vista.</p>
     </article>
    </div>
   </div>
@@ -120,64 +120,64 @@
  <section class="sec alt" id="producto">
   <div class="wrap">
    <header class="sh">
-    <p class="eyebrow">Producto</p>
-    <h2>Todo lo que necesita un club, en una sola herramienta</h2>
+    <p class="eyebrow">Cómo funciona</p>
+    <h2>Todo el finde en una sola pantalla</h2>
    </header>
 
    <div class="feat">
     <div class="ftext">
-     <p class="tag">01 · Sesiones</p>
-     <h3>Sesiones semanales con grupos por ritmo</h3>
-     <p>Crea la sesión del martes una vez y Nexo publica sola las de las dos próximas semanas. Cada corredor elige su ritmo al apuntarse.</p>
+     <p class="tag">01 · El plan</p>
+     <h3>El plan del finde, día a día</h3>
+     <p>Cualquiera del grupo puede proponer un plan: la cena de pasta del viernes, el tapeo del sábado, la comida de celebración del domingo. Los demás se apuntan con un toque.</p>
      <ul class="ticks">
-      <li>Hasta seis ritmos por sesión, cada uno con sus plazas</li>
-      <li>Lista de espera automática cuando un grupo se llena</li>
-      <li>Sesiones de prueba abiertas a quien todavía no es socio</li>
+      <li>Día, hora, sitio y precio aproximado</li>
+      <li>Se ve quién se apunta a cada plan</li>
+      <li>Ideas rápidas para empezar si el plan está vacío</li>
      </ul>
     </div>
-    <div class="shot"><figure class="phone"><img src="img/club-session.webp?v=2" alt="Ficha de una sesión del club con el ritmo elegido" width="585" height="1170" loading="lazy"></figure></div>
+    <div class="shot"><figure class="phone"><img src="img/viaje-plan.webp?v=2" alt="Plan del viaje con los planes de cada día" width="585" height="1170" loading="lazy"></figure></div>
    </div>
 
    <div class="feat rev">
     <div class="ftext">
-     <p class="tag">02 · Llegada</p>
-     <h3>Registro de llegada con un código</h3>
-     <p>En el punto de salida, el organizador enseña un código. Cada corredor lo escanea o escribe las seis cifras. Así se sabe quién ha venido de verdad.</p>
+     <p class="tag">02 · Invitación</p>
+     <h3>Se invita con un enlace</h3>
+     <p>Quien organiza comparte el enlace o el código del viaje por el grupo. Cada persona entra, ve el plan y dice si va o si quizá.</p>
      <ul class="ticks">
-      <li>Válido desde una hora antes hasta dos horas después</li>
-      <li>Borrarse con menos de 12 horas cuenta como falta</li>
-      <li>La fiabilidad de cada corredor se calcula sola</li>
+      <li>Enlace, código de 8 letras o QR</li>
+      <li>Vale también para quien no corre y viene a animar</li>
+      <li>Solo quien está en el viaje ve los detalles</li>
      </ul>
     </div>
-    <div class="shot"><figure class="phone"><img src="img/club-code.webp?v=2" alt="Código de llegada con QR y seis cifras" width="585" height="1170" loading="lazy"></figure></div>
+    <div class="shot"><figure class="phone"><img src="img/viaje-invite.webp?v=2" alt="Invitación al viaje con código QR" width="585" height="1170" loading="lazy"></figure></div>
    </div>
 
-   <div class="feat" id="patrocinio">
+   <div class="feat">
     <div class="ftext">
-     <p class="tag">03 · Patrocinio</p>
-     <h3>Patrocinio que se puede medir</h3>
-     <p>Un bar o una tienda de la zona ofrece un descuento al club. Tras registrar su llegada, cada corredor recibe un código personal que el local valida desde su propio panel.</p>
+     <p class="tag">03 · Coches y camas</p>
+     <h3>Coches, camas y dorsales, sin hoja de cálculo</h3>
+     <p>Cada conductor indica cuántas plazas le quedan. Quien busca sitio elige con quién va. Si un conductor deja de ir, sus pasajeros vuelven a aparecer como «buscan plaza».</p>
      <ul class="ticks">
-      <li>Cada código se usa una sola vez y caduca</li>
-      <li>El local ve los canjes del mes y los grupos que vienen</li>
-      <li>El club tiene datos reales para negociar su patrocinio</li>
+      <li>Plazas libres de cada coche a la vista</li>
+      <li>Quién necesita cama y la nota del alojamiento</li>
+      <li>Quién tiene ya dorsal y hasta cuándo hay inscripción</li>
      </ul>
     </div>
-    <div class="shot"><figure class="phone"><img src="img/club-perk.webp?v=2" alt="Cupón de descuento del patrocinador tras la sesión" width="585" height="1170" loading="lazy"></figure></div>
+    <div class="shot"><figure class="phone"><img src="img/viaje-cars.webp?v=2" alt="Coches con plazas libres y personas que buscan plaza" width="585" height="1170" loading="lazy"></figure></div>
    </div>
 
    <div class="feat rev">
     <div class="ftext">
-     <p class="tag">04 · Panel</p>
-     <h3>Los datos del club, de un vistazo</h3>
-     <p>El panel muestra cómo evoluciona el club semana a semana, a partir de las llegadas registradas.</p>
+     <p class="tag">04 · La carrera</p>
+     <h3>La carrera, en el centro del plan</h3>
+     <p>El día de la carrera aparece destacado, con la hora de salida, el punto de encuentro y quién corre y quién anima.</p>
      <ul class="ticks">
-      <li>Llegadas por semana durante las últimas ocho</li>
-      <li>Porcentaje de nuevos que vuelven a venir</li>
-      <li>Faltas y códigos canjeados en el patrocinador</li>
+      <li>Hasta cuatro distancias por viaje, del 5K al ultra</li>
+      <li>El grupo ordenado por distancia</li>
+      <li>Cuenta atrás hasta el día de la carrera</li>
      </ul>
     </div>
-    <div class="shot"><figure class="phone"><img src="img/club-panel.webp?v=2" alt="Panel del club con llegadas por semana" width="585" height="1170" loading="lazy"></figure></div>
+    <div class="shot"><figure class="phone"><img src="img/viaje-race.webp?v=2" alt="El día de la carrera destacado en el plan" width="585" height="1170" loading="lazy"></figure></div>
    </div>
   </div>
  </section>
@@ -186,13 +186,13 @@
  <section class="sec" id="como">
   <div class="wrap">
    <header class="sh">
-    <p class="eyebrow">Cómo empezar</p>
-    <h2>Tu club funcionando en tres pasos</h2>
+    <p class="eyebrow">Empezar</p>
+    <h2>El viaje listo en tres pasos</h2>
    </header>
    <ol class="steps">
-    <li><span class="num">1</span><h3>Crea el club</h3><p>Nombre, ciudad, zona y punto de encuentro habitual. Puedes añadir el Instagram del club.</p></li>
-    <li><span class="num">2</span><h3>Añade las sesiones</h3><p>Día, hora, distancia y ritmos. Las semanales se publican solas cada semana.</p></li>
-    <li><span class="num">3</span><h3>Comparte el enlace</h3><p>Pásalo por el grupo del club. Cada corredor crea su cuenta y se apunta a su ritmo.</p></li>
+    <li><span class="num">1</span><h3>Crea el viaje</h3><p>La carrera, la ciudad y la fecha. Nexo propone los días del viaje y añade la carrera al plan.</p></li>
+    <li><span class="num">2</span><h3>Comparte el enlace</h3><p>Pásalo por el grupo. Cada persona dice si va, a qué distancia y si tiene coche o necesita sitio.</p></li>
+    <li><span class="num">3</span><h3>Llenad el plan</h3><p>Entre todos proponéis cenas, visitas y la celebración. Cada uno se apunta a lo que quiera.</p></li>
    </ol>
   </div>
  </section>
@@ -202,31 +202,31 @@
   <div class="wrap">
    <header class="sh">
     <p class="eyebrow">Para quién</p>
-    <h2>Pensado para las tres partes del club</h2>
+    <h2>Para cualquier grupo que viaja a una carrera</h2>
    </header>
    <div class="cards3 roles">
     <article class="card">
-     <h3>Organizadores</h3>
+     <h3>Grupos de amigos</h3>
      <ul class="ticks">
-      <li>Sesiones semanales sin repetir el trabajo</li>
-      <li>Responsables de ritmo con su propio acceso</li>
-      <li>Panel con la evolución del club</li>
+      <li>El maratón que lleváis meses diciendo</li>
+      <li>Un sitio para todo, no un chat más</li>
+      <li>Cada uno ve lo que le toca</li>
      </ul>
     </article>
     <article class="card">
-     <h3>Corredores</h3>
+     <h3>Clubes de running</h3>
      <ul class="ticks">
-      <li>Todas las sesiones de sus clubes en una pantalla</li>
-      <li>Grupo a su ritmo, con plaza asegurada</li>
-      <li>Descuentos en locales de la zona al llegar</li>
+      <li>El viaje del club a la carrera de la temporada</li>
+      <li>Hasta 80 personas por viaje</li>
+      <li>Coches y alojamiento sin cuadrar a mano</li>
      </ul>
     </article>
     <article class="card">
-     <h3>Bares y tiendas</h3>
+     <h3>Quien viene a animar</h3>
      <ul class="ticks">
-      <li>Clientes que llegan en grupo después de correr</li>
-      <li>Validación del código desde el móvil</li>
-      <li>Canjes del mes contados, sin estimaciones</li>
+      <li>Parejas, familia y amigos que no corren</li>
+      <li>Se apuntan a los planes como uno más</li>
+      <li>Saben dónde y cuándo animar</li>
      </ul>
     </article>
    </div>
@@ -238,19 +238,19 @@
   <div class="wrap narrow">
    <header class="sh">
     <p class="eyebrow">Comparativa</p>
-    <h2>Nexo frente a WhatsApp y una hoja de cálculo</h2>
+    <h2>Nexo frente a WhatsApp y una encuesta</h2>
    </header>
    <div class="tablewrap">
     <table class="cmp">
-     <thead><tr><th scope="col">Función</th><th scope="col">WhatsApp + hoja</th><th scope="col" class="us">Nexo</th></tr></thead>
+     <thead><tr><th scope="col">Función</th><th scope="col">WhatsApp + encuesta</th><th scope="col" class="us">Nexo</th></tr></thead>
      <tbody>
-      <tr><th scope="row">Apuntarse a una sesión</th><td><span class="y">Sí</span>, a mano</td><td class="us"><span class="y">Sí</span></td></tr>
-      <tr><th scope="row">Plazas por ritmo</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
-      <tr><th scope="row">Lista de espera automática</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
-      <tr><th scope="row">Saber quién vino de verdad</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span>, con código</td></tr>
-      <tr><th scope="row">Fiabilidad de cada corredor</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
-      <tr><th scope="row">Cupones del patrocinador medidos</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
-      <tr><th scope="row">Estadísticas del club</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Saber quién va</th><td><span class="y">Sí</span>, con encuesta</td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Plan del finde por días</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Quién se apunta a cada plan</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Plazas libres en cada coche</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Quién necesita cama</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Quién tiene ya dorsal</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
+      <tr><th scope="row">Grupo por distancia</th><td><span class="n">No</span></td><td class="us"><span class="y">Sí</span></td></tr>
      </tbody>
     </table>
    </div>
@@ -263,15 +263,15 @@
    <div class="price">
     <div>
      <p class="eyebrow">Precio</p>
-     <h2>Gratis para clubes y corredores</h2>
-     <p class="sub">Crea tu club y empieza a usar todas las funciones sin tarjeta.</p>
+     <h2>Gratis</h2>
+     <p class="sub">Crea el viaje e invita a tu grupo sin tarjeta.</p>
     </div>
     <ul class="ticks">
-     <li>Hasta 3 clubes por organizador</li>
-     <li>Hasta 10 sesiones semanales por club</li>
-     <li>Patrocinadores, panel y registro de llegada incluidos</li>
+     <li>Hasta 10 viajes organizados a la vez</li>
+     <li>Hasta 80 personas y 40 planes por viaje</li>
+     <li>Viajes de hasta 8 días</li>
     </ul>
-    <a class="btn lg" href="app/#club-nuevo">Crear mi club</a>
+    <a class="btn lg" href="app/#viaje-nuevo">Organizar un viaje</a>
    </div>
   </div>
  </section>
@@ -285,13 +285,12 @@
    </header>
    <div class="faq">
     <details><summary>¿Hay que descargar algo?</summary><p>No. Nexo funciona en el navegador del móvil o del ordenador. Si quieres, puedes añadirla a la pantalla de inicio y se abre como una app.</p></details>
-    <details><summary>¿Cómo funciona el código de llegada?</summary><p>Desde una hora antes de la sesión, el organizador o un responsable de ritmo pulsa «Mostrar código de llegada». Cada corredor escanea el QR o escribe las seis cifras. El código vale hasta dos horas después de terminar.</p></details>
-    <details><summary>¿Cómo se calcula la fiabilidad?</summary><p>Es el porcentaje de sesiones a las que una persona vino de las que se apuntó. Cuenta como falta no venir sin avisar o borrarse con menos de 12 horas. Quien no tiene historial todavía no tiene fiabilidad.</p></details>
-    <details><summary>¿Qué pasa cuando un grupo se llena?</summary><p>Quien se apunta pasa a la lista de espera. Si alguien se borra, entra el primero de la lista, con prioridad para los corredores más fiables.</p></details>
-    <details><summary>¿Puede venir alguien que no es socio?</summary><p>Sí. Cualquier persona con cuenta puede apuntarse a una sesión como prueba. Después de un par de sesiones, Nexo le propone unirse al club.</p></details>
-    <details><summary>¿Cómo se suma un bar o una tienda?</summary><p>El organizador lo añade como patrocinador con el descuento y el email de la persona responsable, que necesita una cuenta en Nexo. Desde su perfil, esa persona valida los códigos y ve los canjes del mes.</p></details>
-    <details><summary>¿Puedo tener más de un organizador?</summary><p>Sí. Puedes nombrar responsables de ritmo entre los socios. Pueden mostrar el código de llegada en las sesiones.</p></details>
-    <details><summary>¿Qué datos se guardan?</summary><p>Los mínimos para que funcione: nombre, ciudad, ritmo habitual y las sesiones a las que te apuntas. Puedes borrar tu cuenta desde el perfil. Más detalle en <a href="legal.html">privacidad y condiciones</a>.</p></details>
+    <details><summary>¿Los invitados necesitan cuenta?</summary><p>Sí, una cuenta con email y contraseña. Al abrir el enlace ven la invitación, crean la cuenta y entran directamente al viaje.</p></details>
+    <details><summary>¿Puede venir alguien que no corre?</summary><p>Sí. Al apuntarse elige «Vengo a animar» en lugar de una distancia. Aparece en el grupo como quien viene a animar y se apunta a los planes como cualquiera.</p></details>
+    <details><summary>¿Quién puede proponer planes?</summary><p>Cualquier persona del viaje. Quien propone un plan puede editarlo o borrarlo; quien organiza el viaje también. La carrera la crea Nexo y no se puede borrar.</p></details>
+    <details><summary>¿Cómo funcionan los coches?</summary><p>Quien tiene coche indica cuántas plazas le quedan. Quien busca sitio pulsa «Voy con…» en el coche que prefiera. Si el conductor deja de ir, sus pasajeros vuelven a aparecer como que buscan plaza.</p></details>
+    <details><summary>¿Nexo reserva el alojamiento o la inscripción?</summary><p>No. Nexo organiza al grupo. El alojamiento se apunta como nota del viaje y la inscripción se hace en la web de la carrera, que puedes enlazar con su fecha límite.</p></details>
+    <details><summary>¿Qué datos se guardan?</summary><p>Los mínimos para que funcione: nombre, ciudad y los viajes y planes a los que te apuntas. Puedes borrar tu cuenta desde el perfil. Más detalle en <a href="legal.html">privacidad y condiciones</a>.</p></details>
    </div>
   </div>
  </section>
@@ -300,10 +299,10 @@
  <section class="end">
   <div class="wrap endin">
    <div>
-    <h2>Empieza a organizar tu club hoy</h2>
-    <p>Crea el club, añade tu primera sesión y comparte el enlace con tu grupo.</p>
+    <h2>¿Cuál es la próxima carrera del grupo?</h2>
+    <p>Crea el viaje, comparte el enlace y empezad a llenar el plan.</p>
    </div>
-   <div class="ctas"><a class="btn light lg" href="app/#club-nuevo">Crear mi club</a><a class="btn outline lg" href="app/?demo">Ver la demo</a></div>
+   <div class="ctas"><a class="btn light lg" href="app/#viaje-nuevo">Organizar un viaje</a><a class="btn outline lg" href="app/?demo">Ver la demo</a></div>
   </div>
  </section>
 
@@ -313,15 +312,15 @@
  <div class="wrap fcols">
   <div class="fbrand">
    <a class="brand" href="#contenido"><img src="icons/mark.svg" alt="" width="24" height="24"><span>Nexo</span></a>
-   <p>Gestión de clubes de running.</p>
+   <p>Viajes en grupo a carreras.</p>
   </div>
-  <nav aria-label="Producto"><h4>Producto</h4><a href="#producto">Funciones</a><a href="#patrocinio">Patrocinio</a><a href="#comparativa">Comparativa</a><a href="#precio">Precio</a></nav>
-  <nav aria-label="Empezar"><h4>Empezar</h4><a href="app/#club-nuevo">Crear mi club</a><a href="app/?demo">Ver la demo</a><a href="app/">Entrar</a><a href="#preguntas">Preguntas</a></nav>
+  <nav aria-label="Producto"><h4>Producto</h4><a href="#producto">Cómo funciona</a><a href="#comparativa">Comparativa</a><a href="#precio">Precio</a></nav>
+  <nav aria-label="Empezar"><h4>Empezar</h4><a href="app/#viaje-nuevo">Organizar un viaje</a><a href="app/?demo">Ver la demo</a><a href="app/">Entrar</a><a href="#preguntas">Preguntas</a></nav>
   <nav aria-label="Legal"><h4>Legal</h4><a href="legal.html">Privacidad</a><a href="legal.html">Condiciones</a></nav>
  </div>
  <div class="wrap fbot"><p>© 2026 Nexo</p></div>
 </footer>
 
-<script src="web.js?v=20"></script>
+<script src="web.js?v=21"></script>
 </body>
 </html>

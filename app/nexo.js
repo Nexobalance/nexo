@@ -1,7 +1,7 @@
 // =============================================================
-//  NEXO · clubes de running
-//  Que venga quien dice que viene, que entre gente nueva y que el
-//  club gane algo con el bar de después.
+//  NEXO · viajes en grupo a carreras
+//  La carrera es la excusa: lo que se recuerda es el viaje. Quién
+//  va, qué planes hacéis esos días, coches, camas y dorsales.
 // =============================================================
 (function () {
   'use strict';
@@ -10,12 +10,11 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const view = $('#view'), tabs = $('#tabs'), sheet = $('#sheet'), scrim = $('#scrim'), sheetBody = $('#sheetBody'), toastEl = $('#toast');
-  const S = { me: null, screen: 'boot', tab: 'home', fromApp: false };
-  const LATE_H = 12;
+  const S = { me: null, screen: 'boot', tab: 'home', fromApp: false, tripTab: {} };
+  const PENDING = 'nexo-invite';
 
-  const CITIES = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Murcia', 'Palma', 'Las Palmas de Gran Canaria', 'Bilbao', 'Alicante', 'Córdoba', 'Valladolid', 'Vigo', 'Gijón', 'A Coruña', 'Vitoria-Gasteiz', 'Granada', 'Elche', 'Oviedo', 'Santa Cruz de Tenerife', 'Pamplona', 'Almería', 'San Sebastián', 'Santander', 'Burgos', 'Castellón de la Plana', 'Albacete', 'Logroño', 'Badajoz', 'Salamanca', 'Huelva', 'Marbella', 'León', 'Tarragona', 'Cádiz', 'Jaén', 'Ourense', 'Girona', 'Lugo', 'Cáceres', 'Toledo', 'Santiago de Compostela', 'Pontevedra', 'Segovia', 'Ávila', 'Guadalajara', 'Huesca', 'Teruel', 'Soria', 'Cuenca', 'Zamora', 'Palencia'];
-  const PACES = ['4:00', '4:15', '4:30', '4:45', '5:00', '5:15', '5:30', '5:45', '6:00', '6:15', '6:30', '6:45', '7:00', '7:30'];
-  const paceSec = p => { const [m, s] = String(p).split(':').map(Number); return m * 60 + (s || 0); };
+  const CITIES = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Murcia', 'Palma', 'Las Palmas de Gran Canaria', 'Bilbao', 'Alicante', 'Córdoba', 'Valladolid', 'Vigo', 'Gijón', 'A Coruña', 'Vitoria-Gasteiz', 'Granada', 'Elche', 'Oviedo', 'Santa Cruz de Tenerife', 'Pamplona', 'Almería', 'San Sebastián', 'Santander', 'Burgos', 'Castellón de la Plana', 'Albacete', 'Logroño', 'Badajoz', 'Salamanca', 'Huelva', 'Marbella', 'León', 'Tarragona', 'Cádiz', 'Jaén', 'Ourense', 'Girona', 'Lugo', 'Cáceres', 'Toledo', 'Santiago de Compostela', 'Pontevedra', 'Segovia', 'Ávila', 'Guadalajara', 'Huesca', 'Teruel', 'Soria', 'Cuenca', 'Zamora', 'Palencia', 'Lisboa', 'Oporto', 'París', 'Berlín', 'Londres', 'Roma', 'Ámsterdam', 'Nueva York'];
+  const DISTANCES = ['5K', '10K', '15K', '21K', '42K', 'Trail', 'Ultra'];
 
   // ---------- iconos (trazo propio, 24×24) ----------
   const I = {
@@ -23,43 +22,64 @@
     close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     share: '<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-    cup: '<svg viewBox="0 0 24 24"><path d="M5 8h12v5a6 6 0 01-12 0V8zM17 10h1.5a2.5 2.5 0 010 5H17M8 3v2M12 3v2"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    qr: '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg>',
-    scan: '<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg>',
     edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>',
-    store: '<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9h16M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 12v8h14v-8M10 20v-5h4v5"/></svg>',
-    chart: '<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
-    repeat: '<svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 00-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 004-4v-1"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.5M12 17h.01"/></svg>',
     out: '<svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
     chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
-    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg>',
-    ig: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M17 7h.01"/></svg>'
+    link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
+    car: '<svg viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 13l2-6a2 2 0 012-1.4h10A2 2 0 0119 7l2 6v3H3z"/><circle cx="7.5" cy="13.5" r=".5"/><circle cx="16.5" cy="13.5" r=".5"/></svg>',
+    bed: '<svg viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6M7 11.5a1.5 1.5 0 100-.01"/></svg>',
+    bib: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5M7 5V3M17 5V3"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg>'
   };
+  // tipos de plan
+  const KIND = {
+    carrera: ['La carrera', '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'],
+    cena: ['Cena', '<svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/></svg>'],
+    comida: ['Comida', '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M12 3v3"/></svg>'],
+    visita: ['Visita', '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'],
+    fiesta: ['Fiesta', '<svg viewBox="0 0 24 24"><path d="M8 3h8l-4 8zM12 11v9M8 21h8"/></svg>'],
+    deporte: ['Rodaje', '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M6 20l3.5-5 2.5 2 1.5-5 3 3h3M9 9l3-2.5 2.5 2"/></svg>'],
+    viaje: ['Viaje', '<svg viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 13l2-6a2 2 0 012-1.4h10A2 2 0 0119 7l2 6v3H3z"/></svg>'],
+    otro: ['Otro plan', '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>']
+  };
+  const PLAN_KINDS = ['cena', 'comida', 'visita', 'fiesta', 'deporte', 'viaje', 'otro'];
 
-  // ---------- fechas ----------
+  // ---------- fechas (los días van como AAAA-MM-DD) ----------
   const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  const DOW3 = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const DOW3 = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const MON3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const d0 = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-  const dayDiff = d => Math.round((d0(d) - d0(new Date())) / 864e5);
-  const hhmm = d => new Date(d).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  const longDate = d => { d = new Date(d); return `${DOW[d.getDay()]} ${d.getDate()} de ${MON[d.getMonth()]}`; };
-  const dayName = d => { const n = dayDiff(d); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n === -1 ? 'Ayer' : cap(DOW[new Date(d).getDay()]); };
-  const whenLine = d => { const n = dayDiff(d); return n >= -1 && n <= 1 ? `${dayName(d)}, ${longDate(d)}` : cap(longDate(d)); };
-  const endOf = s => new Date(s.starts_at).getTime() + s.duration_min * 6e4;
-  const isOver = s => Date.now() > endOf(s) + 2 * 36e5;
-  const inWindow = s => !isOver(s) && Date.now() >= new Date(s.starts_at).getTime() - 36e5;
-  const durTxt = m => m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`;
-  const km = v => v == null ? '' : `${String(+v).replace('.', ',')} km`;
-  const paceRange = ps => { if (!ps?.length) return ''; const s = [...ps].sort((a, b) => paceSec(a) - paceSec(b)); return s.length > 1 ? `${s[0]}–${s[s.length - 1]}` : s[0]; };
+  const D_ = s => new Date(String(s).slice(0, 10) + 'T12:00:00');
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const todayIso = () => iso(new Date());
+  const daysTo = s => Math.round((D_(s) - D_(todayIso())) / 864e5);
+  const addDays = (s, n) => { const d = D_(s); d.setDate(d.getDate() + n); return iso(d); };
+  const longDay = s => { const d = D_(s); return `${DOW[d.getDay()]} ${d.getDate()} de ${MON[d.getMonth()]}`; };
+  const shortDay = s => { const d = D_(s); return `${DOW3[d.getDay()]} ${d.getDate()}`; };
+  function range(a, b) {
+    const x = D_(a), y = D_(b);
+    if (a === b) return cap(longDay(a));
+    if (x.getMonth() === y.getMonth()) return `Del ${DOW3[x.getDay()]} ${x.getDate()} al ${DOW3[y.getDay()]} ${y.getDate()} de ${MON[y.getMonth()]}`;
+    return `Del ${x.getDate()} de ${MON[x.getMonth()]} al ${y.getDate()} de ${MON[y.getMonth()]}`;
+  }
+  const daysList = t => { const out = []; for (let d = t.start_date; d <= t.end_date; d = addDays(d, 1)) out.push(d); return out; };
+  function countdown(t) {
+    const n = daysTo(t.start_date), m = daysTo(t.end_date);
+    if (t.status === 'cancelled') return { big: '—', small: 'Viaje cancelado' };
+    if (m < 0) return { big: '✓', small: 'Viaje terminado' };
+    if (n <= 0) return { big: 'Hoy', small: daysTo(t.race_date) === 0 ? 'es el día de la carrera' : 'estáis de viaje' };
+    if (n === 1) return { big: '1', small: 'día para salir' };
+    return { big: String(n), small: 'días para salir' };
+  }
+  const euros = n => n == null ? '' : `${n} €`;
 
   // ---------- mensajes legibles ----------
   function msg(e) {
@@ -70,7 +90,7 @@
     if (/Password should be|at least 6/i.test(m)) return 'La contraseña necesita al menos 6 caracteres.';
     if (/rate limit|security purposes/i.test(m)) return 'Demasiados intentos. Espera un minuto.';
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Inténtalo de nuevo.';
-    if (e?.code === 'PGRST202' || /Could not find the function|schema cache/i.test(m)) return 'Falta preparar la base de datos: ejecuta clubes.sql en Supabase.';
+    if (e?.code === 'PGRST202' || /Could not find the function|schema cache/i.test(m)) return 'Falta preparar la base de datos: ejecuta viajes.sql en Supabase.';
     return m || 'Algo ha fallado. Inténtalo de nuevo.';
   }
   let tt;
@@ -81,8 +101,10 @@
     try { return await fn(); } catch (e) { fail(e); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } }
   }
   const initial = n => esc((n || '?').trim().charAt(0).toUpperCase());
+  const avatars = (names, extra = 0) => `<span class="avs">${names.slice(0, 5).map(n => `<i>${initial(n)}</i>`).join('')}${extra > 0 ? `<i class="more">+${extra}</i>` : ''}</span>`;
   const loading = '<div class="boot" style="height:40vh"><div class="spin"></div></div>';
   const mapUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
   // ---------- hoja inferior ----------
   let onClose = null;
@@ -102,8 +124,8 @@
   }
 
   // ---------- navegación ----------
-  // pestañas: #  (inicio), #clubes, #perfil · pantallas: #s=<id>, #club=<id>, #panel=<id>, #semana=<club>.<serie|nueva>, #puntual=<club>, #club-nuevo, #club-editar=<id>
-  const TAB_HASH = { home: '', clubs: 'clubes', me: 'perfil' };
+  // pestañas: # (tus viajes), #perfil · pantallas: #v=<id>, #unirse=<código>, #viaje-nuevo, #viaje-editar=<id>
+  const TAB_HASH = { home: '', me: 'perfil' };
   function setTab(t) { S.tab = t; $$('button', tabs).forEach(b => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
   $$('button', tabs).forEach(b => b.addEventListener('click', () => nav(TAB_HASH[b.dataset.tab], true)));
   function nav(h, reset) { if (reset) S.fromApp = false; else S.fromApp = true; if (location.hash.slice(1) === h) route(); else location.hash = h; }
@@ -112,15 +134,10 @@
   function route() {
     const h = hashNow(); let m;
     closeSheet();
-    if ((m = h.match(/^c=([^.]+)\.(\d{6})$/))) { history.replaceState(null, '', location.pathname + location.search + '#s=' + m[1]); return checkinFromLink(m[1], m[2]); }
-    if ((m = h.match(/^s=(.+)$/))) return renderSession(m[1]);
-    if ((m = h.match(/^club=(.+)$/))) return renderClub(m[1]);
-    if ((m = h.match(/^panel=(.+)$/))) return renderStats(m[1]);
-    if ((m = h.match(/^semana=([^.]+)\.(.+)$/))) return renderSeriesForm(m[1], m[2]);
-    if ((m = h.match(/^puntual=(.+)$/))) return renderOneOffForm(m[1]);
-    if ((m = h.match(/^club-editar=(.+)$/))) return renderClubForm(m[1]);
-    if (h === 'club-nuevo') return renderClubForm(null);
-    if (h === 'clubes') { setTab('clubs'); return renderClubs(); }
+    if ((m = h.match(/^unirse=([A-Za-z0-9]+)$/))) { localStorage.removeItem(PENDING); return renderInvite(m[1].toUpperCase()); }
+    if ((m = h.match(/^v=(.+)$/))) return renderTrip(m[1]);
+    if ((m = h.match(/^viaje-editar=(.+)$/))) return renderTripForm(m[1]);
+    if (h === 'viaje-nuevo') return renderTripForm(null);
     if (h === 'perfil') { setTab('me'); return renderMe(); }
     setTab('home'); return renderHome();
   }
@@ -131,6 +148,8 @@
 
   // ---------- arranque ----------
   async function boot() {
+    // si llegas con una invitación y aún no has entrado, la guardamos para después
+    const inv = hashNow().match(/^unirse=([A-Za-z0-9]+)$/); if (inv) localStorage.setItem(PENDING, inv[1].toUpperCase());
     D.onAuth((ev) => {
       if (ev === 'PASSWORD_RECOVERY') return sheetNewPassword();
       if (ev === 'SIGNED_IN' && S.screen === 'auth') return loadMe();
@@ -138,12 +157,12 @@
     });
     try { const u = await D.session(); if (!u) return renderAuth(); await loadMe(); } catch (e) { renderError(e); }
   }
+  function resumeInvite() { const c = localStorage.getItem(PENDING); if (c) { localStorage.removeItem(PENDING); history.replaceState(null, '', location.pathname + location.search + '#unirse=' + c); } }
   async function loadMe() {
     S.screen = 'loading';
     try { S.me = await D.me(); } catch (e) { return renderError(e); }
     if (!S.me) return renderOnboarding();
-    S.screen = 'app'; route();
-    if (!localStorage.getItem('nexo-clubes-howto')) { localStorage.setItem('nexo-clubes-howto', '1'); setTimeout(sheetHowTo, 500); }
+    S.screen = 'app'; resumeInvite(); route();
   }
   async function refreshMe() { try { S.me = await D.me() || S.me; } catch (e) { /* sigue con lo que hay */ } }
   const brand = '<p class="wm"><img src="../icons/mark.svg" alt="" width="32" height="32">Nexo</p>';
@@ -156,13 +175,14 @@
   // ---------- acceso ----------
   function renderAuth(mode = 'up') {
     S.screen = 'auth'; tabs.hidden = true; view.className = 'view full'; view.scrollTop = 0;
+    const invited = !!localStorage.getItem(PENDING);
     view.innerHTML = `<div class="auth">${brand}
-      <h1>Tu club de running, <i>con gente que viene</i>.</h1>
-      <p class="lede">Sesiones con hora, sitio y grupos por ritmo. Antes de ir ves quién va y lo fiable que es.</p>
+      <h1>${invited ? 'Te han invitado a un <i>viaje</i>.' : 'Vamos todos a la carrera. <i>Lo demás es el plan.</i>'}</h1>
+      <p class="lede">${invited ? 'Crea tu cuenta o entra para ver quién va y qué planes hay.' : 'Organiza el viaje del grupo: quién va, la cena de la víspera, el tapeo, la celebración, los coches y dónde dormís.'}</p>
       <ol class="facts">
-        <li>Eliges tu ritmo y te apuntas en dos toques.</li>
-        <li>Registras tu llegada con el código del club.</li>
-        <li>Después de correr, descuento en el bar del club.</li>
+        <li>Crea el viaje y pasa el enlace al grupo.</li>
+        <li>Cada uno propone planes y se apunta a los que quiere.</li>
+        <li>Coches, camas y dorsales, sin hilos eternos de WhatsApp.</li>
       </ol>
       <form id="af" novalidate>
         <div class="seg"><button type="button" data-m="up" aria-pressed="${mode === 'up'}">Crear cuenta</button><button type="button" data-m="in" aria-pressed="${mode === 'in'}">Entrar</button></div>
@@ -170,7 +190,7 @@
         <input class="input" type="password" name="pw" placeholder="Contraseña${mode === 'up' ? ' (6 caracteres o más)' : ''}" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}">
         <p class="err" id="aerr"></p>
         <button class="btn block" type="submit">${mode === 'up' ? 'Crear cuenta' : 'Entrar'}</button>
-        ${mode === 'in' ? '<p class="fine"><button type="button" class="link" id="forgot">He olvidado mi contraseña</button></p>' : '<p class="fine">Tu nombre y tu fiabilidad se ven en las sesiones a las que te apuntas.</p>'}
+        ${mode === 'in' ? '<p class="fine"><button type="button" class="link" id="forgot">He olvidado mi contraseña</button></p>' : '<p class="fine">Tu nombre lo verá solo la gente de tus viajes.</p>'}
       </form>
       ${D.demo ? '<p class="demo-b"><b>Demo</b> Los datos se guardan solo en este navegador.</p>' : ''}
     </div>`;
@@ -198,7 +218,7 @@
     };
   }
   function renderCheckEmail(email) {
-    view.innerHTML = `<div class="auth">${brand}<h1>Mira tu <i>correo</i>.</h1><p class="lede">Te hemos enviado un enlace a <b>${esc(email)}</b>. Ábrelo desde este móvil para entrar.</p>
+    view.innerHTML = `<div class="auth">${brand}<h1>Mira tu <i>correo</i>.</h1><p class="lede">Te hemos enviado un enlace a <b>${esc(email)}</b>. Ábrelo desde este móvil para entrar.${localStorage.getItem(PENDING) ? ' Después verás la invitación al viaje.' : ''}</p>
       <form><button type="button" class="btn ghost block" id="bk">Volver</button></form></div>`;
     $('#bk').onclick = () => renderAuth('in');
   }
@@ -214,25 +234,20 @@
   }
 
   // ---------- perfil (alta y edición) ----------
-  function paceChips(name, cur) { return `<div class="chips pace" data-name="${name}">${PACES.map(p => `<button type="button" class="chip" data-v="${p}" aria-pressed="${p === cur}">${p}</button>`).join('')}</div>`; }
   function renderOnboarding(edit) {
     S.screen = edit ? 'app' : 'onb'; fullScreen();
-    const p = edit ? S.me : { name: '', city: '', pace: '6:00' };
-    let pace = p.pace || '6:00';
+    const p = edit ? S.me : { name: '', city: '' };
     view.innerHTML = `${edit ? `<div class="topbar"><button class="iconbtn" id="x" aria-label="Volver">${I.back}</button><h2>Editar perfil</h2><span class="sp40"></span></div>` : ''}
-      <div class="top">${edit ? '' : brand}<p class="eyebrow" style="margin-top:${edit ? 0 : 30}px">${edit ? 'Tu perfil' : 'Un paso y listo'}</p><h1 class="title">${edit ? 'Tus <i>datos</i>' : 'Cuéntanos <i>lo justo</i>'}</h1>
-      ${edit ? '' : '<p class="lede">Con esto te enseñamos los clubes de tu ciudad y te proponemos el grupo de tu ritmo.</p>'}</div>
+      <div class="top">${edit ? '' : brand}<p class="eyebrow" style="margin-top:${edit ? 0 : 30}px">${edit ? 'Tu perfil' : 'Un paso y listo'}</p><h1 class="title">${edit ? 'Tus <i>datos</i>' : '¿Cómo te <i>llamamos</i>?'}</h1>
+      ${edit ? '' : '<p class="lede">Así te verá el grupo en el viaje.</p>'}</div>
       <form class="form" id="pf" novalidate style="margin-top:14px">
         <div class="field"><label for="pn">Nombre</label><input class="input" id="pn" name="name" maxlength="40" autocomplete="given-name" value="${esc(p.name)}" placeholder="Cómo quieres que te llamen"></div>
-        <div class="field"><label for="pc">Ciudad</label><input class="input" id="pc" name="city" list="cities" maxlength="60" value="${esc(p.city)}" placeholder="Madrid"></div>
+        <div class="field"><label for="pc">Ciudad desde la que sales</label><input class="input" id="pc" name="city" list="cities" maxlength="60" value="${esc(p.city)}" placeholder="Madrid"></div>
         <datalist id="cities">${CITIES.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-        <div class="field"><span class="lab">Tu ritmo cómodo <span class="lab-x">· minutos por kilómetro en un rodaje tranquilo</span></span>${paceChips('pace', pace)}
-          <p class="hint">¿No lo sabes? Si corres 5 km en 30 minutos, tu ritmo es 6:00.</p></div>
         <p class="err" id="perr"></p>
         <button class="btn block" type="submit">${edit ? 'Guardar cambios' : 'Empezar'}</button>
         ${edit ? '' : '<p class="fine"><button type="button" class="link" id="so">Salir</button></p>'}
       </form>`;
-    $$('.chips.pace [data-v]', view).forEach(b => b.onclick = () => { pace = b.dataset.v; $$('.chips.pace [data-v]', view).forEach(x => x.setAttribute('aria-pressed', x === b)); });
     if (edit) $('#x').onclick = () => nav('perfil', true);
     const so = $('#so'); if (so) so.onclick = () => D.signOut();
     const f = $('#pf');
@@ -243,562 +258,398 @@
       if (city.length < 2) return e.textContent = 'Escribe tu ciudad.';
       const cityFix = CITIES.find(c => c.toLowerCase() === city.toLowerCase()) || city;
       await busy(f.querySelector('[type=submit]'), async () => {
-        await D.saveProfile({ name, city: cityFix, pace });
+        await D.saveProfile({ name, city: cityFix });
         if (edit) { await refreshMe(); toast('Perfil guardado.'); nav('perfil', true); }
-        else { S.me = await D.me(); S.screen = 'app'; nav(S.me.clubs?.length ? '' : 'clubes', true); if (!localStorage.getItem('nexo-clubes-howto')) { localStorage.setItem('nexo-clubes-howto', '1'); setTimeout(sheetHowTo, 500); } }
+        else { S.me = await D.me(); S.screen = 'app'; resumeInvite(); route(); if (!localStorage.getItem('nexo-viajes-howto')) { localStorage.setItem('nexo-viajes-howto', '1'); setTimeout(sheetHowTo, 600); } }
       });
     };
   }
 
-  // ---------- filas de sesión ----------
-  function statusTag(s) {
-    if (s.status === 'cancelled') return '<span class="tag">Cancelada</span>';
-    if (s.my?.checked) return '<span class="tag ok">Llegaste</span>';
-    if (s.my?.status === 'waiting') return '<span class="tag">En espera</span>';
-    if (s.my) return `<span class="tag ok">Vas · ${esc(s.my.pace)}</span>`;
-    return '';
-  }
-  function rowHTML(s, opts = {}) {
-    const left = s.capacity - s.going;
-    const cap = s.status === 'cancelled' ? '' : s.my ? '' : left <= 0 ? '<span>Completa</span>' : left <= 3 ? `<span class="hot">${left === 1 ? 'Queda 1' : `Quedan ${left}`}</span>` : `<span>${s.going} van</span>`;
-    return `<button class="row${s.status === 'cancelled' ? ' cancel' : ''}${isOver(s) ? ' past' : ''}" data-s="${esc(s.id)}">
-      <div class="r-t">${hhmm(s.starts_at)}<small>${opts.day ? esc(dayName(s.starts_at)) : km(s.distance_km) || durTxt(s.duration_min)}</small></div>
-      <div><div class="r-k">${esc(opts.club === false ? (s.series ? 'Cada semana' : 'Sesión puntual') : s.club_name)}${statusTag(s)}</div>
-        <div class="r-place">${esc(s.title)}</div>
-        <div class="r-m">${esc(s.place)} · ${esc(paceRange(s.paces))} /km</div>
-        ${s.sponsor ? `<div class="r-after">${I.cup}Después, ${esc(s.sponsor.name)} <b>−${s.sponsor.discount} %</b></div>` : ''}</div>
-      <div class="r-cap">${cap}</div>
+  // ---------- tus viajes ----------
+  function tripCard(t, big) {
+    const c = countdown(t), extra = t.going - Math.min(5, t.names.length);
+    const np = t.next_plan && t.status === 'open' && daysTo(t.end_date) >= 0 ? `<div class="tc-next">${KIND[t.next_plan.kind]?.[1] || ''}<span>Próximo plan: <b>${esc(t.next_plan.title)}</b> · ${esc(shortDay(t.next_plan.day))}${t.next_plan.at_time ? ', ' + esc(t.next_plan.at_time) : ''}</span></div>` : '';
+    const me = t.my ? (t.my.status === 'maybe' ? '<span class="tag">Quizá</span>' : `<span class="tag ok">Vas${t.my.distance ? ' · ' + esc(t.my.distance) : ''}</span>`) : '';
+    return `<button class="tcard${big ? ' big' : ''}${t.status === 'cancelled' ? ' off' : ''}" data-t="${esc(t.id)}">
+      <div class="tc-top"><div class="tc-count"><b>${esc(c.big)}</b><span>${esc(c.small)}</span></div>${me}</div>
+      <h3>${esc(t.title)}</h3>
+      <p class="tc-m">${esc(t.race)} · ${esc(t.city)}</p>
+      <p class="tc-d">${I.cal}${esc(range(t.start_date, t.end_date))}</p>
+      <div class="tc-f">${avatars(t.names, extra)}<span>${plural(t.going, 'va', 'van')}${t.maybe ? ` · ${t.maybe} quizá` : ''} · ${plural(t.plans, 'plan', 'planes')}</span></div>
+      ${big ? np : ''}
     </button>`;
   }
-  function byDay(list, opts) {
-    const g = new Map();
-    list.forEach(s => { const k = d0(s.starts_at).getTime(); g.has(k) || g.set(k, []); g.get(k).push(s); });
-    return [...g.entries()].map(([k, ss]) => {
-      const d = new Date(k), n = dayDiff(d);
-      const h = n >= -1 && n <= 1 ? `${dayName(d)}<small>${DOW[d.getDay()]} ${d.getDate()}</small>` : `${cap(DOW[d.getDay()])}<small>${d.getDate()} de ${MON[d.getMonth()]}</small>`;
-      return `<section class="day"><div class="day-h"><h3>${h}</h3><span>${ss.length} ${ss.length === 1 ? 'sesión' : 'sesiones'}</span></div>${ss.map(s => rowHTML(s, opts)).join('')}</section>`;
-    }).join('');
-  }
-  const bindRows = root => $$('[data-s]', root).forEach(b => b.onclick = () => nav('s=' + b.dataset.s));
-  const head = (eyebrow, title, extra = '') => `<header class="top"><p class="eyebrow">${eyebrow}</p><h1 class="title">${title}</h1>${extra}</header>`;
-
-  // ---------- inicio ----------
   async function renderHome() {
     S.screen = 'app'; tabScreen();
     const greet = `Hola, <i>${esc(S.me.name.split(' ')[0])}</i>`;
-    view.innerHTML = head(esc(S.me.city), greet) + loading;
+    const head = extra => `<header class="top"><p class="eyebrow">Tus viajes</p><h1 class="title">${greet}</h1>${extra || ''}</header>`;
+    view.innerHTML = head() + loading;
     let list = [];
-    try { list = await D.home(); } catch (e) { fail(e); }
+    try { list = await D.trips(); } catch (e) { fail(e); }
     if (!stillOn('')) return;
-    const mine = list.filter(s => s.my && !isOver(s) && s.status === 'open');
-    const now = list.find(s => s.status === 'open' && inWindow(s) && Date.now() >= new Date(s.starts_at).getTime() - 36e5 &&
-      ((s.my && !s.my.checked && s.my.status === 'going') || (['owner', 'pacer'].includes(s.role) && !s.my?.checked)));
-    const upcoming = list.filter(s => !isOver(s));
-    const clubs = S.me.clubs || [];
-    const lede = mine.length ? `<p class="lede">${mine.length === 1 ? 'Tienes 1 sesión apuntada' : `Tienes ${mine.length} sesiones apuntadas`} en los próximos días.</p>` : clubs.length ? '<p class="lede">Apúntate a una sesión eligiendo tu ritmo.</p>' : '';
-    view.innerHTML = head(esc(S.me.city), greet, lede) +
-      (now ? `<button class="ret" id="now"><div><b>${['owner', 'pacer'].includes(now.role) ? 'Muestra el código de llegada' : 'Registra tu llegada'}</b><span>${esc(now.title)} · ${hhmm(now.starts_at)} · ${esc(now.place)}</span></div>${I.chev}</button>` : '') +
-      (upcoming.length ? byDay(upcoming) : `<div class="empty"><h4>${clubs.length ? 'Sin sesiones a la vista' : 'Aún no estás en ningún club'}</h4><p>${clubs.length ? 'Tu club todavía no ha publicado sesiones para estos días.' : 'Busca un club de tu ciudad y ven a probar una sesión. No hace falta ser socio.'}</p><button class="btn" id="find">Buscar clubes</button></div>`) +
-      (upcoming.length ? `<p class="fine" style="margin:26px 0 0"><button class="link" id="find">Ver más clubes en ${esc(S.me.city)}</button></p>` : '');
-    if (now) $('#now').onclick = () => nav('s=' + now.id);
-    const f = $('#find'); if (f) f.onclick = () => nav('clubes', true);
-    bindRows(view);
+    const live = list.filter(t => t.status === 'open' && daysTo(t.end_date) >= 0), past = list.filter(t => !live.includes(t));
+    const lede = live.length ? `<p class="lede">${live.length === 1 ? 'Tienes un viaje en marcha.' : `Tienes ${live.length} viajes en marcha.`} El siguiente, ${esc(live[0].city)}.</p>` : '<p class="lede">La carrera es la excusa. El viaje con el grupo es lo que se recuerda.</p>';
+    view.innerHTML = head(lede) +
+      (live.length ? `<div class="tcards">${live.map((t, i) => tripCard(t, i === 0)).join('')}</div>` :
+        `<div class="empty"><h4>Aún no tienes viajes</h4><p>Organiza uno para tu grupo o pide a alguien el enlace del suyo.</p></div>`) +
+      `<div class="home-act"><button class="btn block" id="nt">${I.plus}Organizar un viaje</button><button class="btn ghost block" id="hl">${I.link}Tengo un enlace de invitación</button></div>` +
+      (past.length ? `<section class="sec"><div class="sec-h"><h3>Anteriores</h3><span>${past.length}</span></div><div class="tcards flat">${past.map(t => tripCard(t)).join('')}</div></section>` : '') +
+      (D.demo ? `<p class="fine" style="margin:18px 22px 0">En la demo, prueba el enlace <b>BILBAO10</b>.</p>` : '') + '<div style="height:24px"></div>';
+    $$('[data-t]', view).forEach(b => b.onclick = () => nav('v=' + b.dataset.t));
+    $('#nt').onclick = () => nav('viaje-nuevo');
+    $('#hl').onclick = sheetCode;
+  }
+  function sheetCode() {
+    openSheet(`<p class="sh-k">Invitación</p><h2 class="sh-h">Pega el enlace o el código</h2><p class="sh-p">Quien organiza el viaje lo tiene en el botón «Invitar».</p>
+      <form class="form" id="lf"><input class="input mono" name="code" placeholder="Enlace o código" autocomplete="off" autocapitalize="characters"><p class="err"></p><button class="btn block">Ver el viaje</button></form>`, b => {
+      const f = $('#lf', b);
+      f.onsubmit = ev => {
+        ev.preventDefault(); const v = f.code.value.trim(); const m = v.match(/unirse=([A-Za-z0-9]+)/) || v.match(/^([A-Za-z0-9]{6,12})$/);
+        if (!m) return f.querySelector('.err').textContent = 'No reconocemos ese enlace.';
+        closeSheet(); nav('unirse=' + m[1].toUpperCase());
+      };
+      setTimeout(() => f.code.focus(), 300);
+    });
   }
 
-  // ---------- clubes ----------
-  const schedLine = sc => sc.map(r => `${DOW3[r.dow]} ${r.at_time}`).join(' · ');
-  async function renderClubs() {
-    S.screen = 'app'; tabScreen();
-    view.innerHTML = head(esc(S.me.city), 'Clubes') + loading;
-    let list = [];
-    try { list = await D.clubs(S.me.city); } catch (e) { fail(e); }
-    if (!stillOn('clubes')) return;
-    view.innerHTML = head(esc(S.me.city), 'Clubes', `<p class="lede">${list.length ? `${list.length === 1 ? 'Hay 1 club' : `Hay ${list.length} clubes`} de running en ${esc(S.me.city)}. Puedes ir a probar sin ser socio.` : `Aún no hay clubes en ${esc(S.me.city)}.`}</p>`) +
-      `<div class="clubs">${list.map(c => {
-        const paces = [...new Set(c.schedule.flatMap(r => r.paces))];
-        return `<button class="club" data-c="${esc(c.id)}">
-          <div class="club-top"><span class="club-n">${esc(c.name)}</span>${c.role ? `<span class="tag ok">${c.role === 'owner' ? 'Gestionas' : c.role === 'pacer' ? 'Marcas ritmo' : 'Tu club'}</span>` : ''}</div>
-          <div class="club-m">${esc(c.zone || c.city)} · ${c.members} ${c.members === 1 ? 'socio' : 'socios'}</div>
-          ${c.about ? `<p class="club-a">${esc(c.about)}</p>` : ''}
-          <div class="club-f">${c.schedule.length ? `<span>${I.repeat}${esc(schedLine(c.schedule))}</span>` : '<span>Aún sin sesiones semanales</span>'}${paces.length ? `<span>${esc(paceRange(paces))} /km</span>` : ''}</div>
-        </button>`;
-      }).join('')}</div>
-      <div class="cta-club"><h3>¿Llevas un club?</h3><p>Publica tus sesiones semanales, organiza los grupos por ritmo y consigue un patrocinador para el bar de después.</p><button class="btn ghost" id="nc">${I.plus}Crear un club</button></div>`;
-    $$('[data-c]', view).forEach(b => b.onclick = () => nav('club=' + b.dataset.c));
-    $('#nc').onclick = () => nav('club-nuevo');
-  }
-
-  async function renderClub(id) {
+  // ---------- invitación ----------
+  async function renderInvite(code) {
     S.screen = 'app'; fullScreen();
-    const bar = t => `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>${t}</h2><button class="iconbtn" id="sh" aria-label="Compartir">${I.share}</button></div>`;
-    view.innerHTML = bar('Club') + loading; $('#bk').onclick = back;
-    let c; try { c = await D.club(id); } catch (e) { fail(e); }
-    if (!stillOn('club=' + id)) return;
-    if (!c) { view.innerHTML = bar('Club') + '<div class="empty"><h4>Este club no está disponible</h4><p>Puede que lo hayan cerrado.</p></div>'; $('#bk').onclick = back; return; }
-    const staff = ['owner', 'pacer'].includes(c.role), owner = c.role === 'owner';
-    const paces = [...new Set(c.schedule.flatMap(r => r.paces))];
-    const sp = c.sponsors.filter(v => v.active)[0];
-    view.innerHTML = bar(esc(c.name)) + `
-      <header class="club-h">
-        <p class="eyebrow">${esc(c.zone ? c.zone + ' · ' : '')}${esc(c.city)}</p>
-        <h1 class="title">${esc(c.name)}</h1>
-        ${c.about ? `<p class="lede">${esc(c.about)}</p>` : ''}
-        <div class="facts3"><div><b>${c.members}</b><span>${c.members === 1 ? 'socio' : 'socios'}</span></div><div><b>${c.schedule.length}</b><span>${c.schedule.length === 1 ? 'sesión semanal' : 'sesiones semanales'}</span></div><div><b>${paces.length ? esc(paceRange(paces)) : '—'}</b><span>ritmos /km</span></div></div>
-        ${c.meet ? `<a class="meet" href="${mapUrl(c.meet + ', ' + c.city)}" target="_blank" rel="noopener">${I.pin}<span><b>Punto de salida</b>${esc(c.meet)}</span></a>` : ''}
-        ${c.instagram ? `<a class="meet" href="https://instagram.com/${encodeURIComponent(c.instagram)}" target="_blank" rel="noopener">${I.ig}<span><b>Instagram</b>@${esc(c.instagram)}</span></a>` : ''}
-      </header>
-      ${!c.role ? `<div class="join"><div class="notice">${I.info}<span>${c.trials >= 2 ? `<b>Has venido ${c.trials} veces.</b> ¿Te unes? Verás sus sesiones en tu inicio.` : '<b>Puedes probar sin ser socio:</b> apúntate a cualquier sesión de abajo.'}</span></div><button class="btn block" id="jn">Unirme al club</button></div>` : ''}
-      ${staff ? `<nav class="menu manage">
-          <button id="m-pn">${I.chart}<span>Panel del club</span><em>asistencia y nuevos</em>${I.chev}</button>
-          ${owner ? `<button id="m-se">${I.repeat}<span>Nueva sesión semanal</span>${I.chev}</button>
-          <button id="m-po">${I.cal}<span>Sesión puntual</span><em>carrera, quedada…</em>${I.chev}</button>
-          <button id="m-sp">${I.store}<span>Patrocinadores</span><em>${c.sponsors.length}</em>${I.chev}</button>
-          <button id="m-ed">${I.edit}<span>Editar el club</span>${I.chev}</button>` : ''}
-        </nav>` : ''}
-      ${sp ? `<section class="sec"><div class="sec-h"><h3>Después de correr</h3><span>Para quien registra su llegada</span></div>
-        <div class="coupon"><div><h4>${esc(sp.name)}</h4><p>${esc(sp.address)}</p><p class="c-offer">${esc(sp.offer)}</p></div><div class="c-pc"><b>−${sp.discount}%</b><small>dto.</small></div></div></section>` : ''}
-      <section class="sec"><div class="sec-h"><h3>Cada semana</h3><span>${c.schedule.length ? 'Se repiten solas' : ''}</span></div>
-        ${c.schedule.length ? `<div class="weekly">${c.schedule.map(r => `<${owner ? 'button' : 'div'} class="wk" data-r="${esc(r.id)}"><span class="wk-d">${DOW3[r.dow]}</span><span class="wk-t">${r.at_time}</span><span class="wk-x"><b>${esc(r.title)}</b><small>${km(r.distance_km)}${r.distance_km ? ' · ' : ''}${esc(r.paces.join(' · '))} /km</small></span>${owner ? I.edit : ''}</${owner ? 'button' : 'div'}>`).join('')}</div>`
-          : `<p class="hint" style="padding:14px 0">${owner ? 'Crea tu primera sesión semanal: se publicará sola cada semana.' : 'Este club aún no ha publicado sesiones semanales.'}</p>`}
-      </section>
-      <section class="sessions">${c.sessions.length ? byDay(c.sessions, { club: false }) : `<div class="empty"><h4>Sin sesiones en los próximos días</h4><p>${owner ? 'Crea una sesión semanal o una puntual.' : 'Vuelve más adelante.'}</p></div>`}</section>
-      ${c.role && !owner ? `<p class="fine" style="margin:26px 0 30px"><button class="link bad" id="lv">Salir del club</button></p>` : '<div style="height:30px"></div>'}`;
-    $('#bk').onclick = back;
-    $('#sh').onclick = () => share(`${c.name}: club de running en ${c.city}. Ven a probar una sesión.`, 'club=' + c.id);
-    const jn = $('#jn'); if (jn) jn.onclick = () => busy(jn, async () => { await D.joinClub(c.id); await refreshMe(); toast(`Ya eres de ${c.name}.`); renderClub(id); });
-    const lv = $('#lv'); if (lv) lv.onclick = async () => {
-      if (!await confirmSheet({ k: 'Salir del club', h: `¿Sales de ${c.name}?`, p: 'Dejarás de ver sus sesiones en tu inicio. Puedes volver cuando quieras.', ok: 'Salir del club', bad: true })) return;
-      try { await D.leaveClub(c.id); await refreshMe(); toast('Has salido del club.'); renderClub(id); } catch (e) { fail(e); }
-    };
-    const on = (k, f) => { const b = $('#' + k); if (b) b.onclick = f; };
-    on('m-pn', () => nav('panel=' + c.id));
-    on('m-se', () => nav(`semana=${c.id}.nueva`));
-    on('m-po', () => nav('puntual=' + c.id));
-    on('m-sp', () => sheetSponsors(c));
-    on('m-ed', () => nav('club-editar=' + c.id));
-    if (owner) $$('[data-r]', view).forEach(b => b.onclick = () => nav(`semana=${c.id}.${b.dataset.r}`));
-    bindRows(view);
+    const bar = `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>Invitación</h2><span class="sp40"></span></div>`;
+    view.innerHTML = bar + loading; $('#bk').onclick = () => nav('', true);
+    let t; try { t = await D.invite(code); } catch (e) { fail(e); }
+    if (!stillOn('unirse=' + code)) return;
+    if (t?.member) { history.replaceState(null, '', location.pathname + location.search + '#v=' + t.id); return route(); }
+    if (!t || t.past) { view.innerHTML = bar + `<div class="empty"><h4>${t ? 'Este viaje ya terminó' : 'Esta invitación ya no vale'}</h4><p>Pide a quien organiza un enlace nuevo.</p><button class="btn" id="hm">Ir a tus viajes</button></div>`; $('#bk').onclick = () => nav('', true); $('#hm').onclick = () => nav('', true); return; }
+    const extra = t.going - Math.min(5, t.names.length);
+    view.innerHTML = bar + `
+      <article class="invite">
+        <p class="eyebrow">${esc(t.owner_name || 'Alguien')} te invita</p>
+        <h1 class="title">${esc(t.title)}</h1>
+        <p class="lede">${esc(t.race)} · ${esc(t.city)}</p>
+        <p class="tc-d">${I.cal}${esc(range(t.start_date, t.end_date))}</p>
+        ${t.about ? `<p class="t-note">${esc(t.about)}</p>` : ''}
+        <div class="tc-f">${avatars(t.names, extra)}<span>${plural(t.going, 'persona va', 'personas van')} · ${plural(t.plans, 'plan', 'planes')} preparados</span></div>
+      </article>
+      <div class="dock"><button class="btn block" id="go">Me apunto al viaje</button><button class="btn ghost block" id="mb">Quizá, quiero verlo</button>
+        <p class="fine">Podrás decir después si corres, a qué distancia, si necesitas cama o plaza en un coche.</p></div>`;
+    $('#bk').onclick = () => nav('', true);
+    const join = (btn, st) => busy(btn, async () => { const id = await D.join(code, st); toast(st === 'going' ? '¡Dentro! Cuéntale al grupo tu parte.' : 'Te hemos apuntado como «quizá».'); history.replaceState(null, '', location.pathname + location.search + '#v=' + id); S.fromApp = false; route(); });
+    $('#go').onclick = e => join(e.currentTarget, 'going');
+    $('#mb').onclick = e => join(e.currentTarget, 'maybe');
   }
 
-  // ---------- la sesión (billete) ----------
-  async function renderSession(id) {
+  // ---------- el viaje ----------
+  async function renderTrip(id, keepScroll) {
     S.screen = 'app'; fullScreen();
+    const y = keepScroll ? view.scrollTop : 0;
     const bar = t => `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>${t}</h2><button class="iconbtn" id="sh" aria-label="Invitar">${I.share}</button></div>`;
-    view.innerHTML = bar('Sesión') + loading; $('#bk').onclick = back;
-    let s, perk = null;
-    try { s = await D.session1(id); if (s?.my?.checked && s.sponsor) perk = await D.perk(id).catch(() => null); } catch (e) { fail(e); }
-    if (!stillOn('s=' + id)) return;
-    if (!s) { view.innerHTML = bar('Sesión') + `<div class="empty"><h4>Esta sesión no está disponible</h4><p>Puede que el club la haya quitado.</p><button class="btn" id="hm">Ir al inicio</button></div>`; $('#bk').onclick = back; $('#sh').hidden = true; $('#hm').onclick = () => nav('', true); return; }
-    const over = isOver(s), started = Date.now() >= new Date(s.starts_at).getTime(), win = inWindow(s);
-    const staff = ['owner', 'pacer'].includes(s.role), owner = s.role === 'owner';
-    const open = s.status === 'open' && !started;
-    const myPace = s.my?.pace;
-    const suggested = myPace || [...s.paces].sort((a, b) => Math.abs(paceSec(a) - paceSec(S.me.pace)) - Math.abs(paceSec(b) - paceSec(S.me.pace)))[0];
-    const st = s.status === 'cancelled' ? '<span class="hot">Cancelada</span>' : over ? '<span>Terminada</span>' : s.my?.checked ? '<span>Has llegado</span>' : s.my?.status === 'waiting' ? '<span class="hot">Lista de espera</span>' : s.my ? '<span>Vas</span>' : '';
-    const groups = s.groups.map(g => {
-      const full = g.going.length >= s.slots, mineG = myPace === g.pace;
-      const people = g.going.map(a => `<div class="who"><span class="ini s">${initial(a.name)}</span><div><b>${esc(a.name || 'Alguien')}</b>${a.id === S.me.id ? ' <span class="mute">(tú)</span>' : ''}<small>${a.role === 'pacer' || a.role === 'owner' ? 'Marca el ritmo' : a.role ? 'Socio' : 'Viene a probar'}${a.checked ? ' · ha llegado' : ''}</small></div>
-        ${a.checked ? I.check.replace('<svg', '<svg class="ck"') : ''}${a.reliability === null ? '<span class="pc new">NUEVO</span>' : `<span class="pc${a.reliability < 70 ? ' low' : ''}">${a.reliability} %</span>`}</div>`).join('');
-      return `<section class="pg${mineG ? ' mine' : ''}" id="g-${esc(g.pace.replace(':', ''))}">
-        <div class="pg-h"><div><span class="pg-p">${esc(g.pace)}</span><span class="pg-u">min/km</span></div>
-          <div class="pg-c">${mineG ? `<span class="tag ok">${s.my.status === 'waiting' ? 'Estás en espera' : 'Tu grupo'}</span>` : ''}<span class="${full ? 'hot' : ''}">${g.going.length} de ${s.slots}${g.waiting ? ` · ${g.waiting} en espera` : ''}</span></div></div>
-        ${people || '<p class="hint" style="padding:10px 0 4px">Aún no hay nadie en este ritmo.</p>'}
-        ${open && myPace && !mineG ? `<button class="link pg-sw" data-pace="${esc(g.pace)}">Cambiarme a ${esc(g.pace)}${full ? ' (lista de espera)' : ''}</button>` : ''}
+    if (!keepScroll) { view.innerHTML = bar('Viaje') + loading; $('#bk').onclick = back; }
+    let t; try { t = await D.trip(id); } catch (e) { fail(e); }
+    if (!stillOn('v=' + id)) return;
+    if (!t) { view.innerHTML = bar('Viaje') + `<div class="empty"><h4>Este viaje no está disponible</h4><p>Puede que lo hayan cancelado o que no estés en el grupo.</p><button class="btn" id="hm">Ir a tus viajes</button></div>`; $('#bk').onclick = back; $('#sh').hidden = true; $('#hm').onclick = () => nav('', true); return; }
+    const owner = t.role === 'owner', open = t.status === 'open' && daysTo(t.end_date) >= 0, c = countdown(t);
+    const tab = S.tripTab[id] || 'plan';
+    const runners = t.people.filter(p => p.status === 'going' && p.distance), regd = runners.filter(p => p.registered).length;
+    const my = t.my || {};
+    const myLine = !t.my ? '' : my.status === 'maybe' ? 'Has dicho <b>quizá</b>. ¿Te animas?' :
+      [my.distance ? `Corres <b>${esc(my.distance)}</b>${my.registered ? ' con dorsal' : ', <span class="hot">sin dorsal aún</span>'}` : 'Vas <b>a animar</b>',
+        my.seats ? `llevas coche (${my.seats} plazas)` : my.ride_with ? `vas en el coche de ${esc(t.people.find(p => p.id === my.ride_with)?.name || 'alguien')}` : my.need_ride ? '<span class="hot">buscas coche</span>' : '',
+        my.room ? 'necesitas cama' : ''].filter(Boolean).join(' · ');
+    view.innerHTML = bar(esc(t.title)) + `
+      <header class="trip-h">
+        <div class="th-count"><b>${esc(c.big)}</b><span>${esc(c.small)}</span></div>
+        <p class="eyebrow">${esc(t.race)}</p>
+        <h1 class="title">${esc(t.title)}</h1>
+        <p class="tc-d">${I.cal}${esc(range(t.start_date, t.end_date))} · ${esc(t.city)}</p>
+        ${t.about ? `<p class="t-note">${esc(t.about)}</p>` : ''}
+        <div class="facts3"><div><b>${t.going}</b><span>${t.going === 1 ? 'va' : 'van'}${t.maybe ? ` · ${t.maybe} quizá` : ''}</span></div><div><b>${t.plan_list.length}</b><span>${t.plan_list.length === 1 ? 'plan' : 'planes'}</span></div><div><b>${runners.length}</b><span>${runners.length === 1 ? 'corre' : 'corren'}</span></div></div>
+        ${t.status === 'cancelled' ? `<div class="notice hot">${I.info}<span>Este viaje está cancelado.</span></div>` : ''}
+      </header>
+      ${t.my && open ? `<button class="mine" id="mine"><span class="ini s">${initial(S.me.name)}</span><span><small>Tu parte</small>${myLine}</span>${I.edit}</button>` : ''}
+      <nav class="filters" role="tablist">${[['plan', 'Plan'], ['gente', 'Gente'], ['logistica', 'Coches y camas']].map(([k, l]) => `<button class="ftab" role="tab" data-tab2="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>
+      <div id="tabc">${tab === 'plan' ? planTab(t, open) : tab === 'gente' ? peopleTab(t) : logisticsTab(t, open, regd, runners.length)}</div>
+      ${owner || (t.my && t.role !== 'owner') ? `<nav class="menu">
+        ${owner && open ? `<button id="m-inv">${I.link}<span>Invitar al grupo</span><em>enlace</em>${I.chev}</button><button id="m-ed">${I.edit}<span>Editar el viaje</span>${I.chev}</button>` : ''}
+        ${owner && t.status === 'open' ? `<button id="m-cn" class="bad">${I.trash}<span>Cancelar el viaje</span></button>` : ''}
+        ${!owner && open ? `<button id="m-lv" class="bad">${I.out}<span>Salir del viaje</span></button>` : ''}
+      </nav>` : ''}<div style="height:30px"></div>`;
+    view.scrollTop = y;
+    $('#bk').onclick = back;
+    const inviteUrl = () => location.origin + location.pathname + '#unirse=' + t.code;
+    const inviteTxt = `Vente a ${t.city}: ${t.title}. ${t.race}, ${range(t.start_date, t.end_date).toLowerCase()}. Mira los planes y apúntate:`;
+    $('#sh').onclick = () => t.code ? share(inviteTxt, inviteUrl()) : null;
+    $$('[data-tab2]', view).forEach(b => b.onclick = () => { S.tripTab[id] = b.dataset.tab2; renderTrip(id, true); });
+    const on = (k, f) => { const b = $('#' + k); if (b) b.onclick = f; };
+    on('mine', () => sheetMine(t));
+    on('m-inv', () => sheetInvite(t, inviteUrl(), inviteTxt));
+    on('m-ed', () => nav('viaje-editar=' + t.id));
+    on('m-cn', async () => {
+      if (!await confirmSheet({ k: 'Cancelar el viaje', h: `¿Cancelas «${t.title}»?`, p: `Las ${t.going + t.maybe} personas del grupo lo verán como cancelado. No se puede deshacer.`, ok: 'Cancelar el viaje', bad: true })) return;
+      try { await D.cancelTrip(t.id); toast('Viaje cancelado.'); renderTrip(id); } catch (e) { fail(e); }
+    });
+    on('m-lv', async () => {
+      if (!await confirmSheet({ k: 'Salir del viaje', h: '¿Te bajas del viaje?', p: 'Saldrás del grupo y de los planes a los que te apuntaste. Si llevabas gente en tu coche, volverán a buscar plaza.', ok: 'Salir del viaje', bad: true })) return;
+      try { await D.leave(t.id); toast('Has salido del viaje.'); nav('', true); } catch (e) { fail(e); }
+    });
+    // pestaña plan
+    $$('[data-join]', view).forEach(b => b.onclick = () => busy(b, async () => { const on = await D.togglePlan(b.dataset.join); toast(on ? '¡Apuntado al plan!' : 'Te has quitado del plan.'); renderTrip(id, true); }));
+    $$('[data-pe]', view).forEach(b => b.onclick = () => sheetPlan(t, t.plan_list.find(p => p.id === b.dataset.pe)));
+    $$('[data-pd]', view).forEach(b => b.onclick = () => sheetPlan(t, null, b.dataset.pd));
+    $$('[data-idea]', view).forEach(b => b.onclick = () => busy(b, async () => { const [kind, title, day, at_time, note] = IDEAS(t)[+b.dataset.idea]; await D.savePlan({ trip_id: t.id, kind, title, day, at_time, note, place: '', price: null }); toast(`«${title}» propuesto al grupo.`); renderTrip(id, true); }));
+    $$('[data-who]', view).forEach(b => b.onclick = () => { const p = t.plan_list.find(x => x.id === b.dataset.who); openSheet(`<p class="sh-k">${esc(KIND[p.kind]?.[0] || 'Plan')}</p><h2 class="sh-h">${esc(p.title)}</h2><p class="sh-p">${plural(p.count, 'persona apuntada', 'personas apuntadas')}</p><div class="list">${p.who.map(n => `<div><span><b>${esc(n)}</b></span></div>`).join('')}</div>`); });
+    // pestaña coches y camas
+    $$('[data-ride]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.ride(t.id, b.dataset.ride || null); toast(b.dataset.ride ? '¡Plaza cogida!' : 'Has dejado la plaza.'); renderTrip(id, true); }));
+    on('rq', () => sheetMine(t));
+  }
+
+  // ideas con un toque para un viaje recién creado
+  const IDEAS = t => {
+    const eve = t.race_date > t.start_date ? addDays(t.race_date, -1) : t.race_date;
+    return [['cena', 'Cena de pasta', eve, '21:00', 'La víspera, carga de hidratos todos juntos.'], ['visita', 'Recoger dorsales', eve, '11:00', ''],
+      ['comida', 'Comida de celebración', t.race_date, '14:30', 'Medallas puestas.'], ['visita', 'Paseo por la ciudad', t.start_date === t.race_date ? t.race_date : t.start_date, '18:00', '']]
+      .filter(([, title]) => !t.plan_list.some(p => p.title === title));
+  };
+  function ideasBox(t) {
+    const ideas = IDEAS(t); if (t.plan_list.length > 2 || !ideas.length) return '';
+    return `<div class="ideas"><b>Ideas para empezar el plan</b><p>Un toque y lo propones al grupo. Luego cada uno se apunta.</p><div class="chips">${ideas.map((x, i) => `<button type="button" class="chip" data-idea="${i}">${KIND[x[0]][1]}${esc(x[1])}</button>`).join('')}</div></div>`;
+  }
+  function planTab(t, open) {
+    const runners = t.people.filter(p => p.status === 'going' && p.distance), cheer = t.people.filter(p => p.status === 'going' && !p.distance);
+    return (open ? ideasBox(t) : '') + daysList(t).map(d => {
+      const ps = t.plan_list.filter(p => p.day === d), race = d === t.race_date;
+      return `<section class="pday${race ? ' race' : ''}"><div class="day-h"><h3>${esc(cap(DOW[D_(d).getDay()]))}<small>${D_(d).getDate()} de ${MON[D_(d).getMonth()]}</small></h3><span>${race ? 'Día de carrera' : plural(ps.length, 'plan', 'planes')}</span></div>
+        ${ps.map(p => p.kind === 'carrera' ? `<div class="plan racep">
+            <div class="pl-t">${p.at_time ? esc(p.at_time) : '—'}</div>
+            <div class="pl-b"><span class="pl-k">${KIND.carrera[1]}La carrera</span><b>${esc(p.title)}</b>${p.place ? `<small>${I.pin}<a href="${mapUrl(p.place + ', ' + t.city)}" target="_blank" rel="noopener">${esc(p.place)}</a></small>` : ''}
+              ${p.note ? `<p>${esc(p.note)}</p>` : ''}
+              <div class="pl-f">${avatars(runners.map(r => r.name), runners.length - Math.min(5, runners.length))}<span>${plural(runners.length, 'corre', 'corren')}${cheer.length ? ` · ${cheer.length} ${cheer.length === 1 ? 'anima' : 'animan'}` : ''}</span></div></div>
+            ${p.mine_edit && open ? `<button class="iconbtn sm" data-pe="${esc(p.id)}" aria-label="Editar">${I.edit}</button>` : ''}</div>`
+          : `<div class="plan${p.joined ? ' on' : ''}">
+            <div class="pl-t">${p.at_time ? esc(p.at_time) : '—'}</div>
+            <div class="pl-b"><span class="pl-k">${KIND[p.kind]?.[1] || ''}${esc(KIND[p.kind]?.[0] || 'Plan')}${p.price != null ? ` · ~${esc(euros(p.price))}` : ''}</span><b>${esc(p.title)}</b>
+              ${p.place ? `<small>${I.pin}<a href="${mapUrl(p.place + ', ' + t.city)}" target="_blank" rel="noopener">${esc(p.place)}</a></small>` : ''}
+              ${p.note ? `<p>${esc(p.note)}</p>` : ''}
+              <div class="pl-f"><button class="pl-who" data-who="${esc(p.id)}">${avatars(p.who, p.count - Math.min(5, p.who.length))}<span>${p.count ? plural(p.count, 'se apunta', 'se apuntan') : 'Nadie aún'}</span></button>
+                ${open ? `<button class="pl-j${p.joined ? ' on' : ''}" data-join="${esc(p.id)}">${p.joined ? `${I.check}Voy` : 'Me apunto'}</button>` : ''}</div>
+              <span class="pl-by">Lo propone ${esc(p.by || 'alguien')}</span></div>
+            ${p.mine_edit && open ? `<button class="iconbtn sm" data-pe="${esc(p.id)}" aria-label="Editar">${I.edit}</button>` : ''}</div>`).join('')}
+        ${open ? `<button class="addplan" data-pd="${esc(d)}">${I.plus}Proponer un plan el ${esc(DOW[D_(d).getDay()])}</button>` : ''}
       </section>`;
     }).join('');
-    let after = '';
-    if (s.sponsor) {
-      const v = s.sponsor;
-      after = `<section class="sec"><div class="sec-h"><h3>Después de correr</h3><span>Para el grupo</span></div>` + (perk
-        ? `<div class="coupon got${perk.redeemed_at ? ' used' : ''}"><div><small class="lab">Tu código</small><h4>${esc(perk.name)}</h4><p>${esc(perk.address || '')}</p><span class="code">${esc(perk.code)}</span><p class="c-offer">${perk.redeemed_at ? 'Ya lo has usado. ¡Que aproveche!' : `Enséñalo al pedir. ${esc(perk.offer || '')}`}</p></div><div class="c-pc"><b>−${perk.discount}%</b><small>dto.</small></div></div>`
-        : `<div class="coupon"><div><h4>${esc(v.name)}</h4><p>${esc(v.address || '')}</p><p class="c-offer">${esc(v.offer || '')}. ${s.my ? 'Al registrar tu llegada tendrás tu código.' : 'Quien registra su llegada recibe un código.'}</p></div><div class="c-pc"><b>−${v.discount}%</b><small>dto.</small></div></div>`) + '</section>';
-    }
-    let dock = '';
-    if (s.status === 'cancelled') dock = `<div class="notice hot">${I.info}<span>El club ha cancelado esta sesión.</span></div>`;
-    else if (over) dock = `<div class="notice">${I.info}<span>Esta sesión ya terminó.${s.my?.checked ? ' Registraste tu llegada.' : ''}</span></div>`;
-    else {
-      if (staff) dock += win ? `<button class="btn acc block" id="cd">${I.qr}Mostrar código de llegada</button>` : `<div class="notice">${I.clock}<span>Una hora antes verás aquí el <b>código de llegada</b> para el grupo.</span></div>`;
-      if (s.my) {
-        if (s.my.checked) dock += staff ? '' : `<div class="notice">${I.check}<span><b>Llegada registrada.</b> Cuenta para tu fiabilidad.</span></div>`;
-        else if (s.my.status === 'waiting') dock += `<div class="notice hot">${I.clock}<span><b>Estás en lista de espera</b> del grupo de ${esc(s.my.pace)}. Si se libera una plaza, entras solo: primero quien es más fiable.</span></div>`;
-        else if (!staff) dock += win ? `<button class="btn acc block" id="ci">${I.scan}Registrar llegada</button>` : `<div class="notice">${I.clock}<span>Vas en el grupo de <b>${esc(s.my.pace)}</b>. Una hora antes podrás registrar tu llegada.</span></div>`;
-        if (!started && !s.my.checked) dock += `<div class="rowbtns"><button class="link" id="inv">Invitar</button><button class="link bad" id="lv">No puedo ir</button></div>`;
-      } else if (open) {
-        dock += `${!s.role ? `<p class="trial">${I.info}Sesión de prueba: no hace falta ser socio.</p>` : ''}
-          <div class="pick"><span class="lab">Tu ritmo</span><div class="chips">${s.groups.map(g => `<button type="button" class="chip" data-p="${esc(g.pace)}" aria-pressed="${g.pace === suggested}">${esc(g.pace)}${g.going.length >= s.slots ? ' · espera' : ''}</button>`).join('')}</div></div>
-          <button class="btn block" id="jn">Me apunto a ${esc(suggested)}</button><p class="fine">Si te borras con menos de ${LATE_H} horas, cuenta como falta.</p>`;
-      }
-      if (owner && !started) dock += `<div class="rowbtns"><button class="link bad" id="cn">Cancelar la sesión</button></div>`;
-    }
-
-    view.innerHTML = bar(esc(s.club_name)) + `
-      <article class="ticket">
-        <div class="t-sec">
-          <div class="t-k"><button class="t-club" id="tc">${esc(s.club_name)}</button>${st}</div>
-          <div class="t-time">${hhmm(s.starts_at)}</div>
-          <div class="t-day">${esc(whenLine(s.starts_at))}</div>
-          <h2 class="t-title">${esc(s.title)}</h2>
-          <div class="t-place">${I.pin}<div><b>${esc(s.place)}</b><a href="${mapUrl(s.place)}" target="_blank" rel="noopener">Abrir en el mapa</a></div></div>
-          ${s.note ? `<p class="t-note">${esc(s.note)}</p>` : ''}
-        </div>
-        <div class="perf"></div>
-        <div class="t-sec">
-          <div class="grid3"><div><div class="lab">Distancia</div><div class="val">${s.distance_km ? esc(String(+s.distance_km).replace('.', ',')) + '<small> km</small>' : '—'}</div></div>
-            <div><div class="lab">Duración</div><div class="val">${durTxt(s.duration_min)}</div></div>
-            <div><div class="lab">Van</div><div class="val">${s.going}<small> / ${s.capacity}</small></div></div></div>
-        </div>
-      </article>
-      <section class="sec"><div class="sec-h"><h3>Grupos por ritmo</h3><span>min/km</span></div>${groups}</section>
-      ${after}
-      <div class="dock">${dock}</div>`;
-    $('#bk').onclick = back;
-    $('#tc').onclick = () => nav('club=' + s.club_id);
-    const inviteTxt = `${s.title} con ${s.club_name}: ${dayName(s.starts_at).toLowerCase()} a las ${hhmm(s.starts_at)} en ${s.place}. ¿Te vienes?`;
-    $('#sh').onclick = () => share(inviteTxt, 's=' + s.id);
-    const inv = $('#inv'); if (inv) inv.onclick = () => share(inviteTxt, 's=' + s.id);
-    let pick = suggested;
-    $$('[data-p]', view).forEach(b => b.onclick = () => { pick = b.dataset.p; $$('[data-p]', view).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#jn').textContent = `Me apunto a ${pick}`; });
-    const jn = $('#jn'); if (jn) jn.onclick = () => busy(jn, async () => { const r = await D.signup(s.id, pick); toast(r === 'waiting' ? 'Ese ritmo está lleno: estás en lista de espera.' : `Apuntado al grupo de ${pick}. ¡Nos vemos!`); renderSession(id); });
-    $$('.pg-sw', view).forEach(b => b.onclick = () => busy(b, async () => { const r = await D.signup(s.id, b.dataset.pace); toast(r === 'waiting' ? 'Lleno: te dejamos en lista de espera.' : `Cambiado al grupo de ${b.dataset.pace}.`); renderSession(id); }));
-    const lv = $('#lv'); if (lv) lv.onclick = async () => {
-      const late = s.my.status === 'going' && new Date(s.starts_at) - Date.now() < LATE_H * 36e5;
-      if (!await confirmSheet({ k: 'Borrarte', h: '¿No puedes ir?', p: late ? `Quedan <b>menos de ${LATE_H} horas</b>: si te borras ahora, cuenta como falta en tu fiabilidad. Aun así, avisar es mejor que no aparecer.` : 'Te borramos y tu plaza pasa a la primera persona de la lista de espera. No afecta a tu fiabilidad.', ok: 'Borrarme', bad: late })) return;
-      try { const l = await D.unsignup(s.id); toast(l ? 'Te has borrado. Cuenta como falta.' : 'Te has borrado de la sesión.'); renderSession(id); } catch (e) { fail(e); }
-    };
-    const cn = $('#cn'); if (cn) cn.onclick = async () => {
-      if (!await confirmSheet({ k: 'Cancelar la sesión', h: '¿Cancelas esta sesión?', p: `${s.going ? `Las ${s.going} personas apuntadas la verán como cancelada.` : 'Aún no hay nadie apuntado.'} Las demás semanas siguen igual.`, ok: 'Cancelar la sesión', bad: true })) return;
-      try { await D.cancelSession(s.id); toast('Sesión cancelada.'); renderSession(id); } catch (e) { fail(e); }
-    };
-    const ci = $('#ci'); if (ci) ci.onclick = () => sheetCheckin(s);
-    const cd = $('#cd'); if (cd) cd.onclick = () => sheetCode(s);
-    if (myPace) { const g = $('#g-' + myPace.replace(':', '')); if (g && location.search.includes('focus')) g.scrollIntoView(); }
   }
-  async function share(text, h) {
-    const url = location.origin + location.pathname + '#' + h;
+
+  function personRow(p, t) {
+    const tags = [p.distance ? `<span class="pt">${I.bib}${esc(p.distance)}${p.registered ? ' · dorsal' : ' · sin dorsal'}</span>` : '',
+      p.seats ? `<span class="pt">${I.car}${p.seats} plazas</span>` : '', p.room ? `<span class="pt">${I.bed}cama</span>` : ''].join('');
+    return `<div class="who"><span class="ini s">${initial(p.name)}</span><div><b>${esc(p.name)}</b>${p.id === S.me.id ? ' <span class="mute">(tú)</span>' : ''}<small>${p.role === 'owner' ? 'Organiza · ' : ''}${esc(p.city || '')}</small>${tags ? `<div class="pts">${tags}</div>` : ''}</div></div>`;
+  }
+  function peopleTab(t) {
+    const going = t.people.filter(p => p.status === 'going'), maybe = t.people.filter(p => p.status === 'maybe');
+    const byDist = t.distances.map(d => [d, going.filter(p => p.distance === d)]).filter(([, ps]) => ps.length);
+    const cheer = going.filter(p => !p.distance || !t.distances.includes(p.distance));
+    return byDist.map(([d, ps]) => `<section class="sec"><div class="sec-h"><h3>Corren ${esc(d)}</h3><span>${ps.filter(p => p.registered).length} de ${ps.length} con dorsal</span></div>${ps.map(p => personRow(p, t)).join('')}</section>`).join('') +
+      (cheer.length ? `<section class="sec"><div class="sec-h"><h3>Vienen a animar</h3><span>${cheer.length}</span></div>${cheer.map(p => personRow(p, t)).join('')}</section>` : '') +
+      (maybe.length ? `<section class="sec"><div class="sec-h"><h3>Quizá</h3><span>${maybe.length}</span></div>${maybe.map(p => personRow(p, t)).join('')}</section>` : '');
+  }
+
+  function logisticsTab(t, open, regd, nRun) {
+    const going = t.people.filter(p => p.status === 'going');
+    const drivers = going.filter(p => p.seats > 0), seeking = going.filter(p => p.need_ride && !p.ride_with), beds = going.filter(p => p.room);
+    const my = t.my, imGoing = my?.status === 'going';
+    const dl = t.signup_deadline ? daysTo(t.signup_deadline) : null;
+    const signup = `<section class="sec"><div class="sec-h"><h3>Inscripción</h3><span>${nRun ? `${regd} de ${nRun} con dorsal` : ''}</span></div>
+      <div class="lcard">${I.bib}<div>${t.signup_deadline ? `<b class="${dl !== null && dl <= 14 && dl >= 0 ? 'hot' : ''}">${dl < 0 ? 'Inscripciones cerradas' : dl === 0 ? 'Las inscripciones cierran hoy' : `Cierran en ${plural(dl, 'día', 'días')}`}</b><small>${esc(cap(longDay(t.signup_deadline)))}</small>` : '<b>Sin fecha de cierre indicada</b>'}
+        ${t.signup_url ? `<a class="btn ghost sm" href="${esc(t.signup_url)}" target="_blank" rel="noopener">Ir a la inscripción</a>` : ''}</div></div></section>`;
+    const cars = `<section class="sec"><div class="sec-h"><h3>Coches</h3><span>${drivers.reduce((a, d) => a + d.seats - going.filter(r => r.ride_with === d.id).length, 0)} plazas libres</span></div>
+      ${drivers.map(d => {
+        const riders = going.filter(r => r.ride_with === d.id), free = d.seats - riders.length, mineCar = my?.ride_with === d.id;
+        return `<div class="car${mineCar ? ' on' : ''}"><div class="car-h">${I.car}<b>Coche de ${esc(d.name)}${d.id === S.me.id ? ' (tú)' : ''}</b><span class="${free ? '' : 'hot'}">${free ? plural(free, 'plaza libre', 'plazas libres') : 'Lleno'}</span></div>
+          <div class="seats">${Array.from({ length: d.seats }, (_, i) => riders[i] ? `<span class="seat on">${esc(riders[i].name)}</span>` : '<span class="seat">Libre</span>').join('')}</div>
+          ${open && imGoing && !my.seats && d.id !== S.me.id ? (mineCar ? '<button class="link bad" data-ride="">Dejar mi plaza</button>' : free ? `<button class="btn ghost sm" data-ride="${esc(d.id)}">Voy con ${esc(d.name)}</button>` : '') : ''}</div>`;
+      }).join('') || '<p class="hint" style="padding:12px 0">Nadie ha dicho todavía que lleva coche.</p>'}
+      ${seeking.length ? `<div class="notice">${I.info}<span><b>Buscan plaza:</b> ${seeking.map(p => esc(p.name)).join(', ')}.</span></div>` : ''}
+      ${open && t.my ? `<button class="link" id="rq" style="margin-top:12px">${my.seats ? 'Cambiar las plazas de mi coche' : 'Llevo coche / busco plaza'}</button>` : ''}</section>`;
+    const stay = `<section class="sec"><div class="sec-h"><h3>Dónde dormís</h3><span>${plural(beds.length, 'necesita cama', 'necesitan cama')}</span></div>
+      <div class="lcard">${I.bed}<div><b>${t.stay_note ? esc(t.stay_note) : 'Aún sin alojamiento decidido'}</b><small>${beds.length ? beds.map(p => esc(p.name)).join(', ') : 'Nadie ha pedido cama todavía.'}</small></div></div></section>`;
+    return (t.distances.length ? signup : '') + cars + stay;
+  }
+
+  // tu parte del viaje
+  function sheetMine(t) {
+    const m = { status: 'going', distance: '', registered: false, room: false, seats: 0, need_ride: false, ...(t.my || {}) };
+    let mode = m.seats > 0 ? 'car' : (m.need_ride || m.ride_with) ? 'ride' : 'own';
+    openSheet(`<p class="sh-k">Tu parte del viaje</p><h2 class="sh-h">${esc(t.title)}</h2>
+      <form class="form" id="mf">
+        <div class="seg"><button type="button" data-st="going" aria-pressed="${m.status === 'going'}">Voy</button><button type="button" data-st="maybe" aria-pressed="${m.status === 'maybe'}">Quizá</button></div>
+        ${t.distances.length ? `<div class="field"><span class="lab">¿Corres?</span><div class="chips" id="dc"><button type="button" class="chip" data-d="" aria-pressed="${!m.distance}">Vengo a animar</button>${t.distances.map(d => `<button type="button" class="chip" data-d="${esc(d)}" aria-pressed="${m.distance === d}">${esc(d)}</button>`).join('')}</div></div>
+        <label class="check" id="rgw" ${m.distance ? '' : 'hidden'}><input type="checkbox" name="registered" ${m.registered ? 'checked' : ''}> Ya tengo dorsal</label>` : ''}
+        <label class="check"><input type="checkbox" name="room" ${m.room ? 'checked' : ''}> Necesito cama en el alojamiento del grupo</label>
+        <div class="field" id="trw"><span class="lab">¿Cómo vas?</span><div class="radios">
+          <label class="radio"><input type="radio" name="mode" value="car" ${mode === 'car' ? 'checked' : ''}><div><b>Llevo coche</b><small>Ofrezco plazas al grupo</small></div><span></span></label>
+          <label class="radio"><input type="radio" name="mode" value="ride" ${mode === 'ride' ? 'checked' : ''}><div><b>Busco plaza en un coche</b><small>Luego eliges en «Coches y camas»</small></div><span></span></label>
+          <label class="radio"><input type="radio" name="mode" value="own" ${mode === 'own' ? 'checked' : ''}><div><b>Voy por mi cuenta</b><small>Tren, avión, ya estoy allí…</small></div><span></span></label></div></div>
+        <div class="field" id="sw" ${mode === 'car' ? '' : 'hidden'}><span class="lab">Plazas libres en tu coche</span><div class="stepper"><button type="button" data-s="-1" aria-label="Menos">−</button><output id="so">${Math.max(1, m.seats || 3)}</output><button type="button" data-s="1" aria-label="Más">+</button></div></div>
+        <p class="err"></p><button class="btn block">Guardar</button></form>`, b => {
+      const f = $('#mf', b); let seats = Math.max(1, m.seats || 3);
+      const sync = () => { $('#trw', b).hidden = m.status !== 'going'; $('#sw', b).hidden = m.status !== 'going' || mode !== 'car'; const rg = $('#rgw', b); if (rg) rg.hidden = !m.distance; };
+      $$('[data-st]', b).forEach(x => x.onclick = () => { m.status = x.dataset.st; $$('[data-st]', b).forEach(y => y.setAttribute('aria-pressed', y === x)); sync(); });
+      $$('[data-d]', b).forEach(x => x.onclick = () => { m.distance = x.dataset.d; $$('[data-d]', b).forEach(y => y.setAttribute('aria-pressed', y === x)); sync(); });
+      $$('[name=mode]', b).forEach(x => x.onchange = () => { mode = x.value; sync(); });
+      $$('[data-s]', b).forEach(x => x.onclick = () => { seats = Math.max(1, Math.min(8, seats + +x.dataset.s)); $('#so', b).textContent = seats; });
+      sync();
+      f.onsubmit = ev => {
+        ev.preventDefault();
+        busy(f.querySelector('.btn'), async () => {
+          await D.setMe(t.id, { status: m.status, distance: m.distance, registered: !!(m.distance && f.registered?.checked), room: f.room.checked, seats: m.status === 'going' && mode === 'car' ? seats : 0, need_ride: m.status === 'going' && mode === 'ride' });
+          closeSheet(); toast('Guardado. El grupo ya lo ve.'); if (mode === 'ride' && m.status === 'going') S.tripTab[t.id] = 'logistica'; renderTrip(t.id, true);
+        });
+      };
+    });
+  }
+
+  // invitar
+  function sheetInvite(t, url, text) {
+    openSheet(`<p class="sh-k">Invitar al grupo</p><h2 class="sh-h">Pásalo por el grupo de WhatsApp</h2><p class="sh-p">Con este enlace cualquiera puede unirse al viaje. Código: <b class="mono">${esc(t.code)}</b></p>
+      ${(() => { try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); return `<div class="qrbox">${q.createSvgTag(5, 0)}</div>`; } catch (e) { return ''; } })()}
+      <button class="btn block" id="sh2">${I.share}Compartir el enlace</button><button class="btn ghost block" id="cp" style="margin-top:10px">Copiar el enlace</button>`, b => {
+      $('#sh2', b).onclick = () => share(text, url);
+      $('#cp', b).onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Enlace copiado.'); } catch (e) { toast('No se ha podido copiar.', true); } };
+    });
+  }
+  async function share(text, url) {
     try {
       if (navigator.share) return await navigator.share({ title: 'Nexo', text, url });
       await navigator.clipboard.writeText(text + ' ' + url); toast('Enlace copiado.');
     } catch (e) { if (e?.name !== 'AbortError') toast('No se ha podido compartir.', true); }
   }
 
-  // ---------- llegada ----------
-  let stream = null;
-  function stopScan() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
-  function sheetCheckin(s) {
-    const canScan = 'BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia;
-    openSheet(`<p class="sh-k">Registrar llegada</p><h2 class="sh-h">Pide el código a quien marca el ritmo</h2>
-      <p class="sh-p">Son seis cifras que aparecen en su móvil. También puedes escanear su QR con la cámara.</p>
-      <div id="scanbox"></div>
-      <form class="form" id="cf"><input class="input code6" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-label="Código de llegada">
-      <p class="err"></p><button class="btn acc block">Confirmar llegada</button>
-      ${canScan ? `<button type="button" class="btn ghost block" id="sc">${I.scan}Escanear el QR</button>` : ''}
-      ${D.demo ? '<p class="hint" style="text-align:center">En la demo, el código es <b>123456</b>.</p>' : ''}</form>`, b => {
-      const f = $('#cf', b), err = f.querySelector('.err');
-      const send = code => busy(f.querySelector('.btn.acc'), async () => {
-        try { await D.checkin(s.id, code); } catch (e) { err.textContent = msg(e); return; }
-        stopScan(); closeSheet(); toast('Llegada registrada. ¡Buen rodaje!'); renderSession(s.id);
-      });
-      f.code.addEventListener('input', () => { f.code.value = f.code.value.replace(/\D/g, '').slice(0, 6); err.textContent = ''; if (f.code.value.length === 6) send(f.code.value); });
-      f.onsubmit = ev => { ev.preventDefault(); if (f.code.value.length !== 6) return err.textContent = 'El código tiene seis cifras.'; send(f.code.value); };
-      const sc = $('#sc', b);
-      if (sc) sc.onclick = async () => {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          const box = $('#scanbox', b); box.innerHTML = '<div class="scan"><video playsinline muted></video></div>'; sc.hidden = true;
-          const v = box.querySelector('video'); v.srcObject = stream; await v.play();
-          const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-          const tick = async () => {
-            if (!stream) return;
-            try { const r = await det.detect(v); const m = r[0]?.rawValue.match(/#c=([^.]+)\.(\d{6})/); if (m) { stopScan(); if (m[1] !== String(s.id)) { err.textContent = 'Ese QR es de otra sesión.'; return; } f.code.value = m[2]; return send(m[2]); } } catch (e) { /* sigue */ }
-            requestAnimationFrame(tick);
-          };
-          tick();
-        } catch (e) { toast('No podemos usar la cámara. Escribe el código.', true); }
-      };
-      setTimeout(() => f.code.focus(), 350);
-    });
-    onClose = stopScan;
-  }
-  async function checkinFromLink(id, code) {
-    try { await D.checkin(id, code); toast('Llegada registrada. ¡Buen rodaje!'); } catch (e) { fail(e); }
-    renderSession(id);
-  }
-  async function sheetCode(s) {
-    let code; try { code = await D.code(s.id); } catch (e) { return fail(e); }
-    const url = location.origin + location.pathname + '#c=' + s.id + '.' + code;
-    let svg = '';
-    try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag(6, 0); } catch (e) { /* sin QR quedan las cifras */ }
-    openSheet(`<p class="sh-k">Código de llegada</p><h2 class="sh-h">Enséñalo al grupo</h2>
-      <p class="sh-p">Cada persona lo escanea o escribe las cifras al llegar. Tu llegada ya cuenta.</p>
-      ${svg ? `<div class="qrbox">${svg}</div>` : ''}<div class="bigcode">${esc(code)}</div>
-      <p class="fine">Vale desde una hora antes hasta dos horas después de la sesión.</p>
-      <button class="btn ghost block" style="margin-top:16px" id="ok">Hecho</button>`, b => { $('#ok', b).onclick = () => { closeSheet(); renderSession(s.id); }; });
-  }
-
-  // ---------- formularios del club ----------
-  async function renderClubForm(id) {
-    S.screen = 'app'; fullScreen();
-    let c = { name: '', zone: '', about: '', meet: '', instagram: '' };
-    if (id) { view.innerHTML = loading; try { c = await D.club(id); } catch (e) { fail(e); } if (!c) return back(); }
-    view.innerHTML = `<div class="topbar"><button class="iconbtn" id="x" aria-label="Cerrar">${I.close}</button><h2>${id ? 'Editar el club' : 'Nuevo club'}</h2><span class="sp40"></span></div>
-      <div class="top" style="padding-top:6px"><h1 class="title">${id ? 'Tu <i>club</i>' : 'Crea tu <i>club</i>'}</h1>${id ? '' : `<p class="lede">Lo verá la gente de ${esc(S.me.city)} que busca con quién correr. Luego añades las sesiones semanales.</p>`}</div>
-      <form class="form" id="cf" novalidate style="margin-top:12px">
-        <div class="field"><label for="cn">Nombre del club</label><input class="input" id="cn" name="name" maxlength="60" value="${esc(c.name)}" placeholder="Ej.: Chamberí Runners"></div>
-        <div class="field"><label for="cz">Barrio o zona</label><input class="input" id="cz" name="zone" maxlength="60" value="${esc(c.zone)}" placeholder="Ej.: Chamberí"></div>
-        <div class="field"><label for="cm">Punto de salida habitual</label><input class="input" id="cm" name="meet" maxlength="120" value="${esc(c.meet)}" placeholder="Ej.: Glorieta de Quevedo, junto al quiosco"></div>
-        <div class="field"><label for="ca">Cómo es el club</label><textarea class="input" id="ca" name="about" maxlength="500" placeholder="Qué hacéis, para quién es, qué ritmos…">${esc(c.about)}</textarea></div>
-        <div class="field"><label for="ci">Instagram <span class="lab-x">(opcional)</span></label><input class="input" id="ci" name="instagram" maxlength="40" value="${esc(c.instagram)}" placeholder="@tuclub"></div>
-        <p class="err" id="cerr"></p>
-        <button class="btn block" type="submit">${id ? 'Guardar' : 'Crear el club'}</button>
-      </form>`;
-    $('#x').onclick = back;
-    const f = $('#cf');
-    f.onsubmit = async ev => {
-      ev.preventDefault(); const e = $('#cerr'); e.textContent = '';
-      if (f.name.value.trim().length < 2) return e.textContent = 'Escribe el nombre del club.';
-      await busy(f.querySelector('[type=submit]'), async () => {
-        const x = { name: f.name.value, zone: f.zone.value, about: f.about.value, meet: f.meet.value, instagram: f.instagram.value };
-        if (id) { await D.updateClub({ id, ...x }); toast('Club guardado.'); history.back(); }
-        else { const nid = await D.createClub({ ...x, city: S.me.city }); await refreshMe(); toast('Club creado. Añade tu primera sesión semanal.'); history.replaceState(null, '', '#club=' + nid); route(); }
-      });
-    };
-  }
-
-  function sessionFields(x, sponsors) {
-    return `
-      <div class="field"><label for="ft">Nombre de la sesión</label><input class="input" id="ft" name="title" maxlength="60" value="${esc(x.title)}" placeholder="Ej.: Rodaje del martes"></div>
-      <div class="field"><label for="fp">Punto de salida</label><input class="input" id="fp" name="place" maxlength="120" value="${esc(x.place)}" placeholder="Ej.: Glorieta de Quevedo"></div>
-      <div class="two"><div class="field"><label for="fk">Distancia (km)</label><input class="input" id="fk" name="km" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="${x.distance_km ?? ''}"></div>
-        <div class="field"><label for="fd">Duración (min)</label><input class="input" id="fd" name="dur" type="number" inputmode="numeric" min="15" max="300" step="5" value="${x.duration_min}"></div></div>
-      <div class="field"><span class="lab">Grupos por ritmo <span class="lab-x">· elige de 1 a 6</span></span>
-        <div class="chips paces">${PACES.map(p => `<button type="button" class="chip" data-pace="${p}" aria-pressed="${x.paces.includes(p)}">${p}</button>`).join('')}</div></div>
-      <div class="field"><span class="lab">Plazas por grupo</span><div class="stepper"><button type="button" data-d="-1" aria-label="Menos">−</button><output id="sl">${x.slots}</output><button type="button" data-d="1" aria-label="Más">+</button></div></div>
-      <div class="field"><span class="lab">Después de correr</span><div class="radios">
-        <label class="radio"><input type="radio" name="sponsor" value="" ${!x.sponsor_id ? 'checked' : ''}><div><b>Sin patrocinador</b><small>Cada uno a su casa</small></div><span></span></label>
-        ${sponsors.filter(v => v.active).map(v => `<label class="radio"><input type="radio" name="sponsor" value="${esc(v.id)}" ${x.sponsor_id === v.id ? 'checked' : ''}><div><b>${esc(v.name)}</b><small>${esc(v.offer)} · ${esc(v.address)}</small></div><span class="pct">−${v.discount} %</span></label>`).join('')}
-      </div>${sponsors.length ? '' : '<p class="hint">Añade un patrocinador desde la página del club.</p>'}</div>`;
-  }
-  function bindSessionFields(f, x) {
-    $$('[data-pace]', f).forEach(b => b.onclick = () => {
-      const p = b.dataset.pace, i = x.paces.indexOf(p);
-      if (i >= 0) x.paces.splice(i, 1); else if (x.paces.length < 6) x.paces.push(p); else return toast('Como mucho 6 grupos.', true);
-      b.setAttribute('aria-pressed', i < 0);
-    });
-    $$('[data-d]', f).forEach(b => b.onclick = () => { x.slots = Math.max(2, Math.min(80, x.slots + +b.dataset.d)); $('#sl').textContent = x.slots; });
-  }
-  function readSession(f, x) {
-    const paces = [...x.paces].sort((a, b) => paceSec(a) - paceSec(b));
-    const err = !f.title.value.trim() || f.title.value.trim().length < 2 ? 'Ponle nombre a la sesión.' : f.place.value.trim().length < 2 ? 'Escribe el punto de salida.' : !paces.length ? 'Elige al menos un ritmo.' : null;
-    const dur = Math.max(15, Math.min(300, +f.dur.value || 60)), kmv = f.km.value ? Math.max(1, Math.min(60, +String(f.km.value).replace(',', '.'))) : null;
-    return { err, title: f.title.value.trim(), place: f.place.value.trim(), paces, slots: x.slots, duration_min: dur, distance_km: kmv, sponsor_id: (f.querySelector('[name=sponsor]:checked') || {}).value || null };
-  }
-  async function renderSeriesForm(clubId, sid) {
-    S.screen = 'app'; fullScreen(); view.innerHTML = loading;
-    let c; try { c = await D.club(clubId); } catch (e) { fail(e); }
-    if (!c || c.role !== 'owner') return back();
-    const r = sid !== 'nueva' && c.schedule.find(y => y.id === sid);
-    const x = r ? { ...r, paces: [...r.paces] } : { title: '', dow: 2, at_time: '19:30', duration_min: 60, distance_km: 8, place: c.meet || '', paces: ['5:00', '5:45', '6:30'], slots: 15, sponsor_id: c.sponsors.find(v => v.active)?.id || null };
-    view.innerHTML = `<div class="topbar"><button class="iconbtn" id="x" aria-label="Cerrar">${I.close}</button><h2>${r ? 'Sesión semanal' : 'Nueva sesión semanal'}</h2><span class="sp40"></span></div>
-      <div class="top" style="padding-top:6px"><h1 class="title">${r ? 'Cambia la <i>sesión</i>' : 'Cada semana, <i>sola</i>'}</h1><p class="lede">${r ? 'Los cambios valen para las próximas semanas. Las sesiones con gente apuntada mantienen su día y hora.' : 'La creas una vez y se publica sola cada semana, con dos semanas de antelación.'}</p></div>
-      <form class="form" id="sf" novalidate style="margin-top:12px">
-        <div class="field"><span class="lab">Día</span><div class="chips" id="dw">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-dw="${d}" aria-pressed="${d === x.dow}">${DOW3[d]}</button>`).join('')}</div></div>
-        <div class="field"><label for="fh">Hora</label><input class="input" id="fh" name="time" type="time" step="300" value="${esc(x.at_time)}"></div>
-        ${sessionFields(x, c.sponsors)}
-        <p class="err" id="serr"></p>
-        <button class="btn block" type="submit">${r ? 'Guardar cambios' : 'Publicar cada semana'}</button>
-        ${r ? '<p class="fine"><button type="button" class="link bad" id="del">Dejar de hacer esta sesión</button></p>' : ''}
-      </form>`;
-    $('#x').onclick = back;
-    const f = $('#sf');
-    $$('[data-dw]', f).forEach(b => b.onclick = () => { x.dow = +b.dataset.dw; $$('[data-dw]', f).forEach(y => y.setAttribute('aria-pressed', y === b)); });
-    bindSessionFields(f, x);
-    f.onsubmit = async ev => {
-      ev.preventDefault(); const e = $('#serr'); const v = readSession(f, x); e.textContent = '';
-      if (v.err) return e.textContent = v.err; if (!f.time.value) return e.textContent = 'Elige la hora.';
-      await busy(f.querySelector('[type=submit]'), async () => {
-        await D.saveSeries({ id: r ? r.id : null, club_id: clubId, dow: x.dow, at_time: f.time.value.slice(0, 5), ...v });
-        toast(r ? 'Sesión semanal guardada.' : 'Publicada. Aparecerá cada semana.'); back();
-      });
-    };
-    const del = $('#del'); if (del) del.onclick = async () => {
-      if (!await confirmSheet({ k: 'Sesión semanal', h: '¿Dejas de hacerla?', p: 'No se publicarán más semanas. Las sesiones con gente apuntada se mantienen: si no van a hacerse, cancélalas.', ok: 'Dejar de hacerla', bad: true })) return;
-      try { await D.saveSeries({ id: r.id, club_id: clubId, dow: r.dow, at_time: r.at_time, title: r.title, place: r.place, paces: r.paces, slots: r.slots, duration_min: r.duration_min, distance_km: r.distance_km, sponsor_id: r.sponsor_id, active: false }); toast('Ya no se publicará.'); back(); } catch (e) { fail(e); }
-    };
-  }
-  async function renderOneOffForm(clubId) {
-    S.screen = 'app'; fullScreen(); view.innerHTML = loading;
-    let c; try { c = await D.club(clubId); } catch (e) { fail(e); }
-    if (!c || c.role !== 'owner') return back();
-    const t = new Date(); t.setDate(t.getDate() + ((6 - t.getDay() + 7) % 7 || 7)); t.setHours(9, 0, 0, 0);
-    const loc = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-    const x = { title: '', duration_min: 90, distance_km: 12, place: c.meet || '', paces: ['5:15', '5:45', '6:15'], slots: 20, sponsor_id: c.sponsors.find(v => v.active)?.id || null };
-    view.innerHTML = `<div class="topbar"><button class="iconbtn" id="x" aria-label="Cerrar">${I.close}</button><h2>Sesión puntual</h2><span class="sp40"></span></div>
-      <div class="top" style="padding-top:6px"><h1 class="title">Una <i>sola vez</i></h1><p class="lede">Para una carrera, una quedada especial o un cambio de planes.</p></div>
-      <form class="form" id="of" novalidate style="margin-top:12px">
-        <div class="field"><label for="fw">Día y hora</label><input class="input" id="fw" name="when" type="datetime-local" value="${loc(t)}"></div>
-        ${sessionFields(x, c.sponsors)}
-        <div class="field"><label for="fn">Nota para el grupo <span class="lab-x">(opcional)</span></label><textarea class="input" id="fn" name="note" maxlength="300" placeholder="Qué llevar, si hay avituallamiento…"></textarea></div>
-        <p class="err" id="oerr"></p>
-        <button class="btn block" type="submit">Publicar la sesión</button>
-      </form>`;
-    $('#x').onclick = back;
-    const f = $('#of'); bindSessionFields(f, x);
-    f.onsubmit = async ev => {
-      ev.preventDefault(); const e = $('#oerr'); const v = readSession(f, x); e.textContent = '';
-      if (v.err) return e.textContent = v.err;
-      const when = new Date(f.when.value); if (!f.when.value || isNaN(when)) return e.textContent = 'Elige el día y la hora.';
-      if (when < Date.now() + 15 * 6e4) return e.textContent = 'Elige al menos dentro de 15 minutos.';
-      await busy(f.querySelector('[type=submit]'), async () => {
-        const nid = await D.createSession({ club_id: clubId, starts_at: when.toISOString(), note: f.note.value.trim(), ...v });
-        toast('Sesión publicada.'); history.replaceState(null, '', '#s=' + nid); route();
-      });
-    };
-  }
-
-  function sheetSponsors(c, edit) {
-    const list = c.sponsors;
-    if (!edit && list.length) {
-      return openSheet(`<p class="sh-k">Patrocinadores</p><h2 class="sh-h">El sitio de después</h2>
-        <p class="sh-p">Quien registra su llegada recibe un código de descuento. El local ve en su panel cuánta gente le traéis.</p>
-        <div class="list">${list.map(v => `<button data-v="${esc(v.id)}"><span><b>${esc(v.name)}</b><small>${esc(v.offer)} · ${v.owner_email ? 'lo valida ' + esc(v.owner_email) : 'sin cuenta del local'}${v.active ? '' : ' · inactivo'}</small></span><span class="r">−${v.discount}%</span></button>`).join('')}</div>
-        <button class="btn block" id="add">${I.plus}Añadir patrocinador</button>`, b => {
-        $('#add', b).onclick = () => sheetSponsors(c, {});
-        $$('[data-v]', b).forEach(x => x.onclick = () => sheetSponsors(c, list.find(v => v.id === x.dataset.v)));
-      });
-    }
-    const v = edit && edit.id ? edit : { name: '', address: '', offer: '', discount: 15, owner_email: '', active: true };
-    openSheet(`<p class="sh-k">Patrocinador</p><h2 class="sh-h">${v.id ? esc(v.name) : 'Nuevo patrocinador'}</h2>
-      <form class="form" id="vf">
-        <div class="field"><label>Nombre del local</label><input class="input" name="name" maxlength="60" value="${esc(v.name)}" placeholder="Ej.: La Tostadora"></div>
-        <div class="field"><label>Dirección</label><input class="input" name="address" maxlength="120" value="${esc(v.address)}"></div>
-        <div class="two"><div class="field"><label>Oferta</label><input class="input" name="offer" maxlength="80" value="${esc(v.offer)}" placeholder="Café y tostada"></div><div class="field"><label>Descuento %</label><input class="input" name="discount" type="number" min="5" max="50" value="${v.discount}"></div></div>
-        <div class="field"><label>Email de quien valida los códigos</label><input class="input" name="owner" type="email" value="${esc(v.owner_email && !/demo/.test(v.owner_email) ? v.owner_email : '')}" placeholder="Debe tener cuenta en Nexo"><p class="hint">Con esa cuenta, el local verá su panel: validar códigos e informe del mes.</p></div>
-        ${v.id ? `<label class="check"><input type="checkbox" name="active" ${v.active ? 'checked' : ''}> Activo</label>` : ''}
-        <p class="err"></p><button class="btn block">Guardar</button></form>`, b => {
-      const f = $('#vf', b);
-      f.onsubmit = async ev => {
-        ev.preventDefault(); const e = f.querySelector('.err'); e.textContent = '';
-        if (f.name.value.trim().length < 2) return e.textContent = 'Escribe el nombre del local.';
-        const d = Math.round(+f.discount.value); if (!(d >= 5 && d <= 50)) return e.textContent = 'El descuento va del 5 al 50 %.';
-        await busy(f.querySelector('.btn'), async () => {
-          await D.saveSponsor({ id: v.id, club_id: c.id, name: f.name.value, address: f.address.value, offer: f.offer.value, discount: d, owner_email: f.owner.value.trim() || (v.owner_email && /demo/.test(v.owner_email) ? '' : ''), active: f.active ? f.active.checked : true });
-          toast('Patrocinador guardado.'); closeSheet(); renderClub(c.id);
+  // proponer o cambiar un plan
+  function sheetPlan(t, p, day) {
+    const race = p?.kind === 'carrera';
+    const x = p ? { ...p } : { day: day || t.start_date, at_time: '', title: '', place: '', kind: 'cena', note: '', price: null };
+    openSheet(`<p class="sh-k">${race ? 'La carrera' : p ? 'Cambiar el plan' : 'Proponer un plan'}</p><h2 class="sh-h">${race ? esc(p.title) : p ? esc(p.title) : '¿Qué hacemos?'}</h2>
+      <form class="form" id="plf">
+        ${race ? '' : `<div class="field"><span class="lab">Tipo</span><div class="chips kinds">${PLAN_KINDS.map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${x.kind === k}">${KIND[k][1]}${KIND[k][0]}</button>`).join('')}</div></div>
+        <div class="field"><label for="ptt">Qué</label><input class="input" id="ptt" name="title" maxlength="60" value="${esc(x.title)}" placeholder="Ej.: Cena de pasta, tapeo por el centro…"></div>
+        <div class="field"><span class="lab">Día</span><div class="chips">${daysList(t).map(d => `<button type="button" class="chip" data-day="${d}" aria-pressed="${x.day === d}">${esc(shortDay(d))}</button>`).join('')}</div></div>`}
+        <div class="two"><div class="field"><label for="pti">Hora <span class="lab-x">(opcional)</span></label><input class="input" id="pti" name="time" type="time" step="300" value="${esc(x.at_time || '')}"></div>
+          ${race ? '<div></div>' : `<div class="field"><label for="ppr">Precio aprox. € <span class="lab-x">(opcional)</span></label><input class="input" id="ppr" name="price" type="number" inputmode="numeric" min="0" max="999" value="${x.price ?? ''}"></div>`}</div>
+        <div class="field"><label for="ppl">${race ? 'Salida' : 'Dónde'} <span class="lab-x">(opcional)</span></label><input class="input" id="ppl" name="place" maxlength="120" value="${esc(x.place || '')}" placeholder="${race ? 'Ej.: Estadio de La Cartuja' : 'Nombre del sitio o dirección'}"></div>
+        <div class="field"><label for="pno">Nota <span class="lab-x">(opcional)</span></label><textarea class="input" id="pno" name="note" maxlength="300" placeholder="${race ? 'Dónde quedáis antes, dónde animar…' : 'Reservar mesa, qué llevar…'}">${esc(x.note || '')}</textarea></div>
+        <p class="err"></p><button class="btn block">${p ? 'Guardar' : 'Proponer al grupo'}</button>
+        ${p && !race ? '<p class="fine"><button type="button" class="link bad" id="pdel">Quitar este plan</button></p>' : ''}</form>`, b => {
+      const f = $('#plf', b), err = f.querySelector('.err');
+      $$('[data-k]', b).forEach(y => y.onclick = () => { x.kind = y.dataset.k; $$('[data-k]', b).forEach(z => z.setAttribute('aria-pressed', z === y)); });
+      $$('[data-day]', b).forEach(y => y.onclick = () => { x.day = y.dataset.day; $$('[data-day]', b).forEach(z => z.setAttribute('aria-pressed', z === y)); });
+      f.onsubmit = ev => {
+        ev.preventDefault(); err.textContent = '';
+        const title = race ? p.title : f.title.value.trim();
+        if (title.length < 2) return err.textContent = 'Escribe qué plan propones.';
+        const pr = race || f.price.value === '' ? null : Math.max(0, Math.min(999, Math.round(+f.price.value)));
+        busy(f.querySelector('.btn'), async () => {
+          await D.savePlan({ id: p?.id, trip_id: t.id, day: race ? p.day : x.day, at_time: f.time.value.slice(0, 5), title, place: f.place.value, kind: race ? 'carrera' : x.kind, note: f.note.value, price: pr });
+          closeSheet(); toast(p ? 'Plan guardado.' : 'Plan propuesto. ¡A ver quién se apunta!'); S.tripTab[t.id] = 'plan'; renderTrip(t.id, true);
         });
       };
+      const del = $('#pdel', b); if (del) del.onclick = async () => {
+        if (!await confirmSheet({ k: 'Quitar el plan', h: `¿Quitas «${p.title}»?`, p: p.count > 1 ? `${p.count} personas se habían apuntado.` : 'Desaparecerá del plan del viaje.', ok: 'Quitar', bad: true })) return;
+        try { await D.deletePlan(p.id); toast('Plan quitado.'); renderTrip(t.id, true); } catch (e) { fail(e); }
+      };
     });
   }
 
-  // ---------- panel del club ----------
-  async function renderStats(id) {
+  // ---------- crear o editar un viaje ----------
+  async function renderTripForm(id) {
     S.screen = 'app'; fullScreen();
-    const bar = `<div class="topbar"><button class="iconbtn" id="bk" aria-label="Volver">${I.back}</button><h2>Panel del club</h2><span class="sp40"></span></div>`;
-    view.innerHTML = bar + loading; $('#bk').onclick = back;
-    let st, c;
-    try { [st, c] = await Promise.all([D.stats(id), D.club(id)]); } catch (e) { fail(e); }
-    if (!stillOn('panel=' + id)) return;
-    if (!st || !c) { view.innerHTML = bar + '<div class="empty"><h4>No disponible</h4><p>Solo quien gestiona el club o marca ritmo ve el panel.</p></div>'; $('#bk').onclick = back; return; }
-    const owner = c.role === 'owner';
-    const max = Math.max(1, ...st.weeks.map(w => w.arrivals));
-    const last = st.weeks[st.weeks.length - 1], prev = st.weeks[st.weeks.length - 2];
-    const ret = st.new_8w ? Math.round(st.new_back * 100 / st.new_8w) : null;
-    const noShow = st.arrivals_8w + st.no_show_8w ? Math.round(st.no_show_8w * 100 / (st.arrivals_8w + st.no_show_8w)) : null;
-    const wk = w => { const d = new Date(w); return `${d.getDate()}/${d.getMonth() + 1}`; };
-    view.innerHTML = bar + `
-      <header class="top" style="padding-top:8px"><p class="eyebrow">Últimas 8 semanas</p><h1 class="title">${esc(c.name)}</h1></header>
-      <div class="kpis">
-        <div class="kpi"><span class="lab">Llegadas esta semana</span><b>${last.arrivals}</b><small>${prev ? `${last.arrivals >= prev.arrivals ? '+' : '−'}${Math.abs(last.arrivals - prev.arrivals)} frente a la anterior` : ''}</small></div>
-        <div class="kpi"><span class="lab">Nuevos que repiten</span><b>${ret === null ? '—' : ret + '<i> %</i>'}</b><small>${st.new_8w ? `${st.new_back} de ${st.new_8w} vuelven` : 'Aún sin gente nueva'}</small></div>
-        <div class="kpi"><span class="lab">Faltas</span><b>${noShow === null ? '—' : noShow + '<i> %</i>'}</b><small>sin avisar o tarde</small></div>
-        <div class="kpi"><span class="lab">Códigos este mes</span><b>${st.codes_month}</b><small>canjeados en el patrocinador</small></div>
-      </div>
-      <section class="sec"><div class="sec-h"><h3>Llegadas por semana</h3><span>registradas con código</span></div>
-        <figure class="chart" role="img" aria-label="Llegadas por semana: ${st.weeks.map(w => `semana del ${wk(w.week)}, ${w.arrivals}`).join('; ')}">
-          <div class="bars">${st.weeks.map((w, i) => `<button class="bar-c" data-i="${i}" aria-label="Semana del ${wk(w.week)}: ${w.arrivals} llegadas, ${w.new} nuevos"><span class="bar-v">${i === st.weeks.length - 1 || w.arrivals === max ? w.arrivals : ''}</span><span class="bar-b" style="height:${Math.max(2, w.arrivals / max * 100)}%"></span></button>`).join('')}</div>
-          <div class="bars-x">${st.weeks.map(w => `<span>${wk(w.week)}</span>`).join('')}</div>
-          <div class="bars-n"><span class="lab">Nuevos</span>${st.weeks.map(w => `<span>${w.new}</span>`).join('')}</div>
-          <figcaption class="bar-tip" id="tip" aria-live="polite">Toca una barra para ver el detalle.</figcaption>
-        </figure>
-      </section>
-      <section class="sec"><div class="sec-h"><h3>Socios</h3><span>${st.members} · llegadas totales</span></div>
-        ${st.people.map(p => `<${owner && p.role !== 'owner' ? 'button' : 'div'} class="who wide" data-u="${esc(p.id)}" data-role="${esc(p.role)}" data-n="${esc(p.name)}"><span class="ini s">${initial(p.name)}</span><div><b>${esc(p.name)}</b><small>${p.role === 'owner' ? 'Gestiona' : p.role === 'pacer' ? 'Marca ritmo' : 'Socio'} · ${p.runs} ${p.runs === 1 ? 'llegada' : 'llegadas'}</small></div>${p.reliability === null ? '<span class="pc new">NUEVO</span>' : `<span class="pc${p.reliability < 70 ? ' low' : ''}">${p.reliability} %</span>`}</${owner && p.role !== 'owner' ? 'button' : 'div'}>`).join('')}
-        ${owner ? '<p class="hint" style="margin-top:10px">Toca a un socio para que marque ritmo. Quien marca ritmo puede mostrar el código de llegada.</p>' : ''}
-      </section><div style="height:30px"></div>`;
-    $('#bk').onclick = back;
-    $$('.bar-c', view).forEach(b => b.onclick = () => { const w = st.weeks[+b.dataset.i]; $$('.bar-c', view).forEach(x => x.classList.toggle('on', x === b)); $('#tip').textContent = `Semana del ${wk(w.week)}: ${w.arrivals} llegadas de ${w.runners} corredores, ${w.new} ${w.new === 1 ? 'nuevo' : 'nuevos'}.`; });
-    if (owner) $$('button[data-u]', view).forEach(b => b.onclick = async () => {
-      const pacer = b.dataset.role === 'pacer';
-      if (!await confirmSheet({ k: 'Marcar ritmo', h: pacer ? `¿${b.dataset.n} deja de marcar ritmo?` : `¿${b.dataset.n} marca ritmo?`, p: pacer ? 'Seguirá siendo socio, pero ya no podrá mostrar el código de llegada ni ver el panel.' : 'Podrá mostrar el código de llegada en las sesiones y ver este panel.', ok: pacer ? 'Quitar' : 'Que marque ritmo' })) return;
-      try { await D.setRole(id, b.dataset.u, pacer ? 'member' : 'pacer'); toast('Hecho.'); renderStats(id); } catch (e) { fail(e); }
-    });
+    let t;
+    if (id) { view.innerHTML = loading; try { t = await D.trip(id); } catch (e) { fail(e); } if (!t || t.role !== 'owner') return back(); }
+    const x = t ? { ...t, distances: [...t.distances] } : { title: '', race: '', city: '', race_date: '', start_date: '', end_date: '', distances: ['21K'], about: '', signup_url: '', signup_deadline: '', stay_note: '' };
+    view.innerHTML = `<div class="topbar"><button class="iconbtn" id="x" aria-label="Cerrar">${I.close}</button><h2>${id ? 'Editar el viaje' : 'Nuevo viaje'}</h2><span class="sp40"></span></div>
+      <div class="top" style="padding-top:6px"><h1 class="title">${id ? 'Tu <i>viaje</i>' : 'Organiza el <i>viaje</i>'}</h1>${id ? '' : '<p class="lede">La carrera es el centro, pero el plan es de todos: después cada uno propone cenas, visitas y lo que surja.</p>'}</div>
+      <form class="form" id="tf" novalidate style="margin-top:12px">
+        <div class="field"><label for="tr">Carrera</label><input class="input" id="tr" name="race" maxlength="80" value="${esc(x.race)}" placeholder="Ej.: Maratón de Sevilla"></div>
+        <div class="field"><label for="tci">Ciudad</label><input class="input" id="tci" name="city" list="cities" maxlength="60" value="${esc(x.city)}" placeholder="Sevilla"></div>
+        <datalist id="cities">${CITIES.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+        <div class="field"><label for="tti">Nombre del viaje</label><input class="input" id="tti" name="title" maxlength="60" value="${esc(x.title)}" placeholder="Ej.: Finde en Sevilla"><p class="hint">Lo que verá el grupo en la invitación.</p></div>
+        <div class="field"><label for="trd">Día de la carrera</label><input class="input" id="trd" name="race_date" type="date" value="${esc(x.race_date)}"></div>
+        <div class="two"><div class="field"><label for="tsd">Salís el</label><input class="input" id="tsd" name="start_date" type="date" value="${esc(x.start_date)}"></div>
+          <div class="field"><label for="ted">Volvéis el</label><input class="input" id="ted" name="end_date" type="date" value="${esc(x.end_date)}"></div></div>
+        <div class="field"><span class="lab">Distancias <span class="lab-x">· las que corre el grupo</span></span><div class="chips" id="dch">${DISTANCES.map(d => `<button type="button" class="chip" data-dd="${d}" aria-pressed="${x.distances.includes(d)}">${d}</button>`).join('')}</div></div>
+        <div class="field"><label for="tab">El plan en dos líneas <span class="lab-x">(opcional)</span></label><textarea class="input" id="tab" name="about" maxlength="500" placeholder="Salimos el viernes, cena de pasta, tapeo el sábado y celebración después de la carrera.">${esc(x.about)}</textarea></div>
+        <div class="field"><label for="tst">Alojamiento <span class="lab-x">(opcional)</span></label><input class="input" id="tst" name="stay_note" maxlength="300" value="${esc(x.stay_note)}" placeholder="Ej.: Piso para 10 en Triana, 2 noches, ~55 €"></div>
+        <div class="field"><label for="tur">Enlace de inscripción <span class="lab-x">(opcional)</span></label><input class="input" id="tur" name="signup_url" type="url" maxlength="300" value="${esc(x.signup_url)}" placeholder="https://"></div>
+        <div class="field"><label for="tdl">Cierre de inscripciones <span class="lab-x">(opcional)</span></label><input class="input" id="tdl" name="signup_deadline" type="date" value="${esc(x.signup_deadline || '')}"></div>
+        <p class="err" id="terr"></p>
+        <button class="btn block" type="submit">${id ? 'Guardar' : 'Crear el viaje'}</button>
+      </form>`;
+    $('#x').onclick = back;
+    const f = $('#tf');
+    // al elegir el día de carrera, propone viernes a domingo
+    f.race_date.onchange = () => {
+      const r = f.race_date.value; if (!r) return; const dw = D_(r).getDay();
+      if (!f.start_date.value || f.start_date.value > r) f.start_date.value = addDays(r, dw === 0 ? -2 : -1);
+      if (!f.end_date.value || f.end_date.value < r) f.end_date.value = r;
+      if (!f.title.value && f.city.value) f.title.value = 'Finde en ' + f.city.value.trim();
+    };
+    f.city.onchange = () => { if (!f.title.value && f.city.value) f.title.value = 'Finde en ' + f.city.value.trim(); };
+    $$('[data-dd]', f).forEach(b => b.onclick = () => { const d = b.dataset.dd, i = x.distances.indexOf(d); if (i >= 0) x.distances.splice(i, 1); else if (x.distances.length < 4) x.distances.push(d); else return toast('Como mucho 4 distancias.', true); b.setAttribute('aria-pressed', i < 0); });
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const e = $('#terr'); e.textContent = '';
+      const v = { title: f.title.value.trim(), race: f.race.value.trim(), city: f.city.value.trim(), race_date: f.race_date.value, start_date: f.start_date.value || f.race_date.value, end_date: f.end_date.value || f.race_date.value,
+        distances: DISTANCES.filter(d => x.distances.includes(d)), about: f.about.value, stay_note: f.stay_note.value, signup_url: f.signup_url.value.trim(), signup_deadline: f.signup_deadline.value || null };
+      if (v.race.length < 3) return e.textContent = 'Escribe el nombre de la carrera.';
+      if (v.city.length < 2) return e.textContent = 'Escribe la ciudad.';
+      if (v.title.length < 3) return e.textContent = 'Ponle nombre al viaje.';
+      if (!v.race_date) return e.textContent = 'Elige el día de la carrera.';
+      if (v.start_date > v.race_date || v.race_date > v.end_date) return e.textContent = 'La carrera tiene que caer entre el día que salís y el que volvéis.';
+      if (v.signup_url && !/^https?:\/\//i.test(v.signup_url)) return e.textContent = 'El enlace tiene que empezar por https://';
+      v.city = CITIES.find(c => c.toLowerCase() === v.city.toLowerCase()) || v.city;
+      await busy(f.querySelector('[type=submit]'), async () => {
+        const nid = await D.saveTrip({ id, ...v });
+        if (id) { toast('Viaje guardado.'); history.back(); }
+        else { toast('¡Viaje creado! Invita al grupo y proponed planes.'); history.replaceState(null, '', '#v=' + nid); S.fromApp = false; route(); }
+      });
+    };
   }
 
   // ---------- perfil ----------
   async function renderMe() {
     S.screen = 'app'; tabScreen();
     await refreshMe(); if (!stillOn('perfil')) return;
-    const m = S.me, r = m.reliability;
-    view.innerHTML = `<header class="me-h"><span class="ini">${initial(m.name)}</span><div><h1>${esc(m.name)}</h1><p>${esc(m.city)} · ritmo cómodo ${esc(m.pace)} /km</p></div></header>
+    const m = S.me;
+    view.innerHTML = `<header class="me-h"><span class="ini">${initial(m.name)}</span><div><h1>${esc(m.name)}</h1><p>Sales desde ${esc(m.city)}</p></div></header>
       <section class="relcard">
-        <div class="lab">Tu fiabilidad</div>
-        ${r === null ? '<div class="relbig none">Aún sin historial</div>' : `<div class="relbig">${r}<small> %</small></div>`}
-        <div class="bar"><i style="width:${r ?? 0}%"></i></div>
-        <p class="relnote">${r === null ? 'Ve a tu primera sesión y registra tu llegada: así empieza a contar.' : r >= 85 ? 'Muy bien. Cuando una sesión se llena, la lista de espera da prioridad a quien es fiable.' : `Avisa con ${LATE_H} horas si no puedes ir: la lista de espera da prioridad a quien es más fiable.`}</p>
-        <div class="stats"><div><b>${m.runs || 0}</b><span>${m.runs === 1 ? 'sesión' : 'sesiones'}</span></div><div><b>${String(Math.round((+m.km || 0) * 10) / 10).replace('.', ',')}</b><span>km en grupo</span></div><div><b>${m.streak || 0}</b><span>${m.streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div></div>
+        <div class="lab">Tus viajes con el grupo</div>
+        <div class="relbig">${m.trips || 0}<small> ${m.trips === 1 ? 'viaje' : 'viajes'}</small></div>
+        <p class="relnote">${m.trips ? 'Cada carrera, una excusa para un finde con tu gente.' : 'Organiza el primero o pide a alguien su enlace.'}</p>
+        <div class="stats"><div><b>${m.done || 0}</b><span>${m.done === 1 ? 'terminado' : 'terminados'}</span></div><div><b>${m.cities || 0}</b><span>${m.cities === 1 ? 'ciudad' : 'ciudades'}</span></div><div><b>${Math.max(0, (m.trips || 0) - (m.done || 0))}</b><span>por venir</span></div></div>
       </section>
-      ${m.clubs?.length ? `<section class="sec"><div class="sec-h"><h3>Tus clubes</h3></div><div class="list">${m.clubs.map(c => `<button data-c="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${c.role === 'owner' ? 'Lo gestionas' : c.role === 'pacer' ? 'Marcas ritmo' : 'Socio'}</small></span>${I.chev}</button>`).join('')}</div></section>` : ''}
       <nav class="menu">
-        ${m.sponsors > 0 ? `<button id="m-lo">${I.store}<span>Panel de mi local</span><em>validar códigos</em>${I.chev}</button>` : ''}
+        <button id="m-nt">${I.plus}<span>Organizar un viaje</span>${I.chev}</button>
         <button id="m-ed">${I.edit}<span>Editar perfil</span>${I.chev}</button>
-        <button id="m-nc">${I.plus}<span>Crear un club</span>${I.chev}</button>
         <button id="m-ho">${I.help}<span>Cómo funciona</span>${I.chev}</button>
         <button id="m-so">${I.out}<span>Cerrar sesión</span></button>
         <button id="m-de" class="bad">${I.trash}<span>Borrar mi cuenta</span></button>
       </nav>
       <p class="foot">Nexo${D.demo ? ' · modo demo' : ''}</p>`;
-    $$('[data-c]', view).forEach(b => b.onclick = () => nav('club=' + b.dataset.c));
-    const lo = $('#m-lo'); if (lo) lo.onclick = sheetLocal;
+    $('#m-nt').onclick = () => nav('viaje-nuevo');
     $('#m-ed').onclick = () => { S.fromApp = true; renderOnboarding(true); };
-    $('#m-nc').onclick = () => nav('club-nuevo');
     $('#m-ho').onclick = sheetHowTo;
     $('#m-so').onclick = () => D.signOut();
     $('#m-de').onclick = async () => {
-      if (!await confirmSheet({ k: 'Borrar cuenta', h: '¿Borras tu cuenta?', p: 'Se borran tu perfil, tus inscripciones y tu historial. Los clubes que gestionas se quedan sin responsable. No se puede deshacer.', ok: 'Borrar para siempre', bad: true })) return;
+      if (!await confirmSheet({ k: 'Borrar cuenta', h: '¿Borras tu cuenta?', p: 'Se borran tu perfil y tu parte en todos los viajes. Los viajes que organizas se quedan sin responsable. No se puede deshacer.', ok: 'Borrar para siempre', bad: true })) return;
       try { await D.deleteMe(); await D.signOut(); } catch (e) { fail(e); }
     };
   }
   function sheetHowTo() {
-    openSheet(`<p class="sh-k">Cómo funciona</p><h2 class="sh-h">Correr en grupo, con gente que viene</h2>
+    openSheet(`<p class="sh-k">Cómo funciona</p><h2 class="sh-h">Ir juntos a la carrera</h2>
       <ol class="steps">
-        <li><div><b>Elige club y ritmo</b><span>Cada sesión tiene grupos por ritmo con sus plazas. Ves quién va y lo fiable que es.</span></div></li>
-        <li><div><b>Registra tu llegada</b><span>Quien marca el ritmo enseña un código. Lo escaneas o escribes las seis cifras.</span></div></li>
-        <li><div><b>Tu fiabilidad</b><span>Cuenta las sesiones a las que fuiste. Borrarte con menos de ${LATE_H} horas o no aparecer la baja. Si un grupo se llena, la lista de espera da prioridad a quien es más fiable.</span></div></li>
-        <li><div><b>El sitio de después</b><span>Al registrar tu llegada recibes un código de descuento para el bar del club.</span></div></li>
-        <li><div><b>¿Llevas un club?</b><span>Publica sesiones semanales, nombra a quien marca ritmo y mira en el panel cuánta gente nueva repite.</span></div></li>
+        <li><div><b>Alguien organiza el viaje</b><span>Elige la carrera, los días y comparte el enlace por el grupo.</span></div></li>
+        <li><div><b>Cada uno dice su parte</b><span>Si va o quizá, si corre y a qué distancia, si tiene dorsal, si necesita cama.</span></div></li>
+        <li><div><b>Entre todos, el plan</b><span>Cualquiera propone una cena, una visita o la celebración, y los demás se apuntan.</span></div></li>
+        <li><div><b>Coches y camas, sin líos</b><span>Quien lleva coche ofrece plazas y quien busca, coge una. Ves quién necesita cama.</span></div></li>
       </ol><button class="btn block" id="ok">Entendido</button>`, b => { $('#ok', b).onclick = closeSheet; });
-  }
-
-  // ---------- panel del local (patrocinador) ----------
-  async function sheetLocal() {
-    let vs; try { vs = await D.mySponsors(); } catch (e) { return fail(e); }
-    const v = vs[0]; if (!v) return toast('No tienes ningún local asociado.', true);
-    const diff = v.month_codes - v.last_month_codes;
-    openSheet(`<p class="sh-k">Panel del local · ${esc(v.club)}</p><h2 class="sh-h">${esc(v.name)}</h2><p class="sh-p">${esc(v.offer)} · −${v.discount} % para quien llega con código.</p>
-      <form class="form" id="rf" style="margin-bottom:18px"><div class="field"><label for="rc">Validar un código</label><input class="input mono" id="rc" name="code" placeholder="N-00000" autocomplete="off" autocapitalize="characters"></div>
-        <div id="rres"></div><button class="btn block">Validar</button>${D.demo ? '<p class="hint" style="text-align:center">En la demo prueba con <b>N-48210</b>.</p>' : ''}</form>
-      <div class="kv"><div><span class="lab">Códigos este mes</span><b>${v.month_codes}</b><small class="mute">${diff >= 0 ? '+' : '−'}${Math.abs(diff)} frente al mes pasado</small></div><div><span class="lab">Corredores distintos</span><b>${v.month_runners}</b></div>
-        <div><span class="lab">Llegadas del club</span><b>${v.month_arrivals}</b><small class="mute">en sesiones contigo</small></div><div><span class="lab">Descuento</span><b>−${v.discount} %</b></div></div>
-      <div class="sec-h" style="margin-top:4px"><h3 style="font-size:22px">Grupos que vienen</h3><span>7 días</span></div>
-      <div class="list" style="border-top:0">${v.coming.length ? v.coming.map(c => `<div><span><b>${esc(c.title)}</b><small>${esc(dayName(c.starts_at))}, ${hhmm(c.starts_at)} · al terminar vienen</small></span><span class="r">${c.going}<small>apuntados</small></span></div>`).join('') : '<div><small>Ningún grupo esta semana.</small></div>'}</div>`, b => {
-      const f = $('#rf', b), out = $('#rres', b);
-      f.onsubmit = async ev => {
-        ev.preventDefault(); out.innerHTML = '';
-        const code = f.code.value.trim(); if (!code) return;
-        await busy(f.querySelector('.btn'), async () => {
-          try { const r = await D.redeem(code); out.innerHTML = `<div class="result"><span class="lab" style="color:inherit">Código válido</span><b>−${r.discount} % para ${esc(r.name)}</b><span>${esc(r.session)} · ${esc(r.offer || '')}</span></div>`; f.code.value = ''; }
-          catch (e) { out.innerHTML = `<div class="result bad"><span class="lab" style="color:inherit">No válido</span><b>${esc(msg(e))}</b></div>`; }
-        });
-      };
-    });
   }
 
   boot();
