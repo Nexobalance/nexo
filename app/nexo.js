@@ -406,7 +406,7 @@
     on('fuelb', () => sheetFuel(t));
     $$('[data-paid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, b.dataset.paid, !!b.dataset.v); toast(b.dataset.v ? 'Marcado como pagado.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
     $$('[data-mypaid]', view).forEach(b => b.onclick = () => busy(b, async () => { await D.fuelPaid(t.id, S.me.id, !!b.dataset.mypaid); toast(b.dataset.mypaid ? '¡Apuntado! Tu conductor ya lo ve.' : 'Marcado como pendiente.'); renderTrip(id, true); }));
-    const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); drawShirt(m, t, true); if (document.fonts) document.fonts.ready.then(() => drawShirt(m, t, true)); sc.onclick = () => sheetShirt(t); }
+    const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); drawShirt(m, t, { color: 'marino' }); if (document.fonts) document.fonts.ready.then(() => drawShirt(m, t, { color: 'marino' })); sc.onclick = () => sheetShirt(t); }
     $$('[data-pd]', view).forEach(b => b.onclick = () => sheetPlan(t, null, b.dataset.pd));
     $$('[data-idea]', view).forEach(b => b.onclick = () => busy(b, async () => { const [kind, title, day, at_time, note] = IDEAS(t)[+b.dataset.idea]; await D.savePlan({ trip_id: t.id, kind, title, day, at_time, note, place: '', price: null }); toast(`«${title}» propuesto al grupo.`); renderTrip(id, true); }));
     $$('[data-who]', view).forEach(b => b.onclick = () => { const p = t.plan_list.find(x => x.id === b.dataset.who); openSheet(`<p class="sh-k">${esc(KIND[p.kind]?.[0] || 'Plan')}</p><h2 class="sh-h">${esc(p.title)}</h2><p class="sh-p">${plural(p.count, 'persona apuntada', 'personas apuntadas')}</p><div class="list">${p.who.map(n => `<div><span><b>${esc(n)}</b></span></div>`).join('')}</div>`); });
@@ -476,51 +476,127 @@
   }
 
   // camiseta del viaje: se dibuja en un lienzo (vista previa y archivo para la imprenta, fondo transparente)
-  function drawShirt(cv, t, dark) {
-    const W = 1800, H = 2000, x = cv.getContext('2d'), k = cv.width / W;
-    const ink = dark ? '#ffffff' : '#0f1f45', acc = dark ? '#ffd23f' : '#1f4fe0', soft = dark ? 'rgba(255,255,255,.7)' : 'rgba(15,31,69,.65)';
-    const F = '"Barlow Condensed", "Arial Narrow", sans-serif';
-    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.textAlign = 'center';
-    const size = (txt, w, max, wt) => { let s = max; x.font = `${wt} ${s}px ${F}`; while (x.measureText(txt).width > w && s > 40) { s -= 4; x.font = `${wt} ${s}px ${F}`; } return s; };
-    const wrap = (txt, w) => { const out = []; let l = ''; txt.split(/\s+/).forEach(v => { const tr = l ? l + ' ' + v : v; if (x.measureText(tr).width > w && l) { out.push(l); l = v; } else l = tr; }); if (l) out.push(l); return out; };
-    let y = 220;
-    x.fillStyle = acc; size(t.title.toUpperCase(), 1500, 76, 700); x.fillText(t.title.toUpperCase(), W / 2, y);
-    x.fillStyle = ink; x.font = `800 220px ${F}`;
-    let lines = wrap(t.race.toUpperCase(), 1560);
-    if (lines.length > 2) { x.font = `800 160px ${F}`; lines = wrap(t.race.toUpperCase(), 1560).slice(0, 3); }
-    const base = parseInt(x.font.split(' ')[1]);
-    y += 50;
-    lines.forEach(l => { const s = size(l, 1560, base, 800); y += s * .9; x.fillText(l, W / 2, y); });
-    y += 110;
-    x.fillStyle = acc; x.fillRect(W / 2 - 300, y - 40, 600, 10);
-    x.fillStyle = ink; size('x', 1560, 84, 700); x.fillText(`${t.city.toUpperCase()} · ${t.race_date.split('-').reverse().join('.')}`, W / 2, y + 70);
-    y += 230;
-    const names = t.people.filter(p => p.status === 'going').map(p => p.name.toUpperCase() + (p.distance ? ' · ' + p.distance : '')).slice(0, 48);
-    const cols = names.length > 24 ? 3 : names.length > 8 ? 2 : 1, rows = Math.max(1, Math.ceil(names.length / cols)), colW = 1560 / cols;
-    const fs = Math.max(40, Math.min(74, Math.floor((H - y - 180) / rows / 1.3)));
-    x.fillStyle = soft;
-    names.forEach((n, i) => { const c = Math.floor(i / rows), r = i % rows; size(n, colW - 30, fs, 600); x.fillText(n, 120 + colW * c + colW / 2, y + r * fs * 1.3); });
-    x.font = `600 40px ${F}`; x.fillText('ORGANIZADO CON NEXO', W / 2, H - 90);
+  // ---------- camiseta del viaje (estilo marca de ropa: pecho pequeño + espalda grande) ----------
+  const TEES = [
+    { id: 'crudo', name: 'Crudo', bg: '#eee7da', ink: '#1d2a44', acc: '#c8532f' },
+    { id: 'marino', name: 'Marino', bg: '#1c2948', ink: '#efe9de', acc: '#ffd23f' },
+    { id: 'salvia', name: 'Salvia', bg: '#a7b39c', ink: '#1f2a1f', acc: '#f4efe4' },
+    { id: 'arena', name: 'Arena', bg: '#d8c6a5', ink: '#2a231d', acc: '#1f4fe0' }];
+  // coordenadas de ciudades con carreras habituales (si no está, la camiseta va sin ellas)
+  const COORDS = { sevilla: [37.39, -5.98], valencia: [39.47, -0.38], madrid: [40.42, -3.70], barcelona: [41.39, 2.17], bilbao: [43.26, -2.93], malaga: [36.72, -4.42],
+    zaragoza: [41.65, -0.89], 'san sebastian': [43.32, -1.98], donostia: [43.32, -1.98], vitoria: [42.85, -2.67], pamplona: [42.81, -1.64], murcia: [37.98, -1.13], alicante: [38.35, -0.48],
+    granada: [37.18, -3.60], cordoba: [37.88, -4.78], salamanca: [40.97, -5.66], valladolid: [41.65, -4.72], 'a coruna': [43.36, -8.41], vigo: [42.24, -8.72], oviedo: [43.36, -5.85], gijon: [43.54, -5.66],
+    santander: [43.46, -3.81], palma: [39.57, 2.65], 'las palmas': [28.12, -15.43], tenerife: [28.47, -16.25], castellon: [39.99, -0.05], tarragona: [41.12, 1.25], logrono: [42.47, -2.45], burgos: [42.34, -3.70], leon: [42.60, -5.57],
+    lisboa: [38.72, -9.14], oporto: [41.15, -8.61], porto: [41.15, -8.61], paris: [48.86, 2.35], berlin: [52.52, 13.40], londres: [51.51, -0.13], london: [51.51, -0.13], roma: [41.90, 12.50], milan: [45.46, 9.19],
+    amsterdam: [52.37, 4.90], viena: [48.21, 16.37], praga: [50.08, 14.44], 'nueva york': [40.71, -74.01], 'new york': [40.71, -74.01], chicago: [41.88, -87.63], boston: [42.36, -71.06], tokio: [35.68, 139.69] };
+  const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const coordTxt = city => { const c = COORDS[norm(city)]; if (!c) return ''; const f = (v, p, n) => Math.abs(v).toFixed(2) + '°' + (v >= 0 ? p : n); return f(c[0], 'N', 'S') + ' ' + f(c[1], 'E', 'W'); };
+  // un trazado decorativo y único para cada viaje (no es el recorrido real)
+  function routePts(seedTxt, n = 9) {
+    let h = 2166136261; for (const ch of seedTxt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
+    return Array.from({ length: n }, (_, i) => [i / (n - 1), .2 + rnd() * .6]);
+  }
+  function strokeRoute(x, pts, X, Y, W, H, lw, ink, acc) {
+    const P = pts.map(([u, v]) => [X + u * W, Y + v * H]);
+    x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = ink; x.beginPath(); x.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < P.length; i++) { const [px, py] = P[i - 1], [cx, cy] = P[i]; x.bezierCurveTo(px + (cx - px) / 2, py, px + (cx - px) / 2, cy, cx, cy); }
+    x.stroke();
+    x.fillStyle = ink; x.beginPath(); x.arc(P[0][0], P[0][1], lw * 1.6, 0, 7); x.fill();
+    const [ex, ey] = P[P.length - 1]; x.fillStyle = acc; x.beginPath(); x.arc(ex, ey, lw * 2.2, 0, 7); x.fill();
+    x.strokeStyle = acc; x.lineWidth = lw * .5; x.beginPath(); x.arc(ex, ey, lw * 4, 0, 7); x.stroke();
+  }
+  const FD = '"Unbounded", "Plus Jakarta Sans", sans-serif', FS = '"Plus Jakarta Sans", Inter, sans-serif';
+  function spaced(x, txt, cx, y, sp) { // texto centrado con espaciado entre letras
+    const w = [...txt].reduce((a, ch) => a + x.measureText(ch).width + sp, -sp); let px = cx - w / 2; x.textAlign = 'left';
+    for (const ch of txt) { x.fillText(ch, px, y); px += x.measureText(ch).width + sp; } x.textAlign = 'center';
+  }
+  // espalda: 1800 x 2200, fondo transparente
+  function drawBack(x, t, c) {
+    const W = 1800, year = t.race_date.slice(0, 4);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = c.ink; x.font = `600 46px ${FS}`; spaced(x, `VIAJE EN GRUPO · ${year}`, W / 2, 150, 18);
+    strokeRoute(x, routePts(t.race + t.city), 260, 230, 1280, 560, 16, c.ink, c.acc);
+    // nombre de la carrera, grande
+    const words = t.race.toUpperCase().split(/\s+/); const lines = []; let l = '', size = 170;
+    x.font = `700 ${size}px ${FD}`;
+    words.forEach(w => { const tr = l ? l + ' ' + w : w; if (x.measureText(tr).width > 1500 && l) { lines.push(l); l = w; } else l = tr; }); lines.push(l);
+    if (lines.length > 3) size = 120;
+    let y = 1000;
+    lines.slice(0, 3).forEach(ln => { let s2 = size; x.font = `700 ${s2}px ${FD}`; while (x.measureText(ln).width > 1560 && s2 > 60) { s2 -= 6; x.font = `700 ${s2}px ${FD}`; } x.fillStyle = c.ink; x.fillText(ln, W / 2, y); y += s2 * 1.02; });
+    y += 30;
+    const ct = coordTxt(t.city), date = t.race_date.split('-').reverse().join('.');
+    x.font = `600 44px ${FS}`; x.fillStyle = c.ink; spaced(x, [t.city.toUpperCase(), ct, date].filter(Boolean).join('  ·  '), W / 2, y, 8);
+    y += 70; x.fillStyle = c.acc; x.fillRect(W / 2 - 60, y, 120, 8); y += 110;
+    const names = t.people.filter(p => p.status === 'going').map(p => p.name.toUpperCase()).slice(0, 60);
+    const cols = names.length > 30 ? 4 : names.length > 12 ? 3 : names.length > 5 ? 2 : 1, rows = Math.max(1, Math.ceil(names.length / cols));
+    const fs = Math.max(30, Math.min(54, Math.floor((2060 - y) / rows / 1.55))), colW = 1500 / cols;
+    x.font = `600 ${fs}px ${FS}`; x.fillStyle = c.ink; x.globalAlpha = .82;
+    names.forEach((n, i) => { const cc = Math.floor(i / rows), r = i % rows; spaced(x, n, 150 + colW * cc + colW / 2, y + r * fs * 1.55, fs * .12); });
+    x.globalAlpha = 1; x.fillStyle = c.acc; x.font = `700 40px ${FS}`; spaced(x, t.title.toUpperCase(), W / 2, 2140, 10);
+  }
+  // pecho: emblema circular 1000 x 1000
+  function drawFront(x, t, c) {
+    const R = 430, cx = 500, cy = 500, year = t.race_date.slice(0, 4);
+    x.strokeStyle = c.ink; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+    x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R - 120, 0, 7); x.stroke();
+    // texto alrededor
+    const ring = (t.race.toUpperCase() + '  ·  ' + t.city.toUpperCase() + '  ·  ' + year + '  ·  ').slice(0, 64);
+    x.fillStyle = c.ink; x.font = `700 50px ${FS}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const step = (Math.PI * 2) / ring.length;
+    [...ring].forEach((ch, i) => { const ang = -Math.PI / 2 + i * step; x.save(); x.translate(cx + Math.cos(ang) * (R - 60), cy + Math.sin(ang) * (R - 60)); x.rotate(ang + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); });
+    strokeRoute(x, routePts(t.race + t.city, 6), cx - 200, cy - 170, 400, 220, 12, c.ink, c.acc);
+    x.textBaseline = 'alphabetic'; x.font = `700 110px ${FD}`; x.fillStyle = c.ink;
+    const big = (t.distances || []).length === 1 ? t.distances[0] : year; x.fillText(big, cx, cy + 170);
+  }
+  // camiseta dibujada (maqueta) con el diseño encima
+  function teePath(x) {
+    x.beginPath(); x.moveTo(330, 70); x.quadraticCurveTo(450, 140, 570, 70); x.lineTo(760, 125); x.quadraticCurveTo(830, 200, 885, 330); x.lineTo(770, 395); x.lineTo(730, 330);
+    x.lineTo(735, 935); x.quadraticCurveTo(450, 965, 165, 935); x.lineTo(170, 330); x.lineTo(130, 395); x.lineTo(15, 330); x.quadraticCurveTo(70, 200, 140, 125); x.closePath();
+  }
+  function drawShirt(cv, t, opt = {}) {
+    const c = TEES.find(k => k.id === opt.color) || TEES[1], side = opt.side || 'back';
+    const x = cv.getContext('2d'), k = cv.width / 900;
+    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, 900, 1000);
+    x.save(); x.shadowColor = 'rgba(15,31,69,.25)'; x.shadowBlur = 40; x.shadowOffsetY = 18; teePath(x); x.fillStyle = c.bg; x.fill(); x.restore();
+    x.save(); teePath(x); x.clip();
+    const g = x.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, 'rgba(0,0,0,.10)'); g.addColorStop(.22, 'rgba(0,0,0,0)'); g.addColorStop(.78, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.10)');
+    x.fillStyle = g; x.fillRect(0, 0, 900, 1000);
+    const g2 = x.createLinearGradient(0, 60, 0, 300); g2.addColorStop(0, 'rgba(255,255,255,.10)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 900, 1000);
+    x.restore();
+    // cuello
+    x.lineWidth = 14; x.strokeStyle = 'rgba(0,0,0,.12)'; x.beginPath();
+    if (side === 'back') { x.moveTo(335, 74); x.quadraticCurveTo(450, 112, 565, 74); } else { x.moveTo(335, 74); x.quadraticCurveTo(450, 175, 565, 74); }
+    x.stroke();
+    // diseño
+    const art = document.createElement('canvas');
+    if (side === 'back') { art.width = 1800; art.height = 2200; drawBack(art.getContext('2d'), t, c); x.drawImage(art, 270, 170, 360, 440); }
+    else { art.width = 1000; art.height = 1000; drawFront(art.getContext('2d'), t, c); x.drawImage(art, 520, 210, 120, 120); }
+    return c;
+  }
+  function printFile(t, side, color) {
+    const c = TEES.find(k => k.id === color) || TEES[1], cv = document.createElement('canvas');
+    if (side === 'back') { cv.width = 1800; cv.height = 2200; drawBack(cv.getContext('2d'), t, c); } else { cv.width = 1000; cv.height = 1000; drawFront(cv.getContext('2d'), t, c); }
+    return cv;
   }
   function sheetShirt(t) {
-    let dark = true;
-    openSheet(`<p class="sh-k">Camiseta del viaje</p><h2 class="sh-h">${esc(t.title)}</h2>
-      <div class="seg"><button type="button" data-c="1" aria-pressed="true">Camiseta oscura</button><button type="button" data-c="0" aria-pressed="false">Camiseta clara</button></div>
-      <div class="shirt-big" id="sb"><canvas id="scv" width="900" height="1000"></canvas></div>
-      <p class="hint" style="margin:0 0 14px">Se actualiza sola con quien se apunta. Descargadla cuando el grupo esté cerrado.</p>
+    let color = 'marino', side = 'back';
+    openSheet(`<p class="sh-k">Camiseta del viaje</p><h2 class="sh-h">${esc(t.race)}</h2>
+      <div class="tee-stage" id="ts"><canvas id="scv" width="900" height="1000"></canvas></div>
+      <div class="tee-side"><button type="button" data-side="back" aria-pressed="true">Espalda</button><button type="button" data-side="front" aria-pressed="false">Pecho</button></div>
+      <div class="tee-sw" role="radiogroup" aria-label="Color">${TEES.map(k => `<button type="button" role="radio" data-col="${k.id}" aria-checked="${k.id === color}" style="--c:${k.bg}"><i></i><span>${k.name}</span></button>`).join('')}</div>
+      <ul class="tee-f"><li>Espalda: el trazado del viaje, la carrera, ${coordTxt(t.city) ? 'las coordenadas de ' + esc(t.city) : esc(t.city)} y los nombres de los que vais</li><li>Pecho: emblema redondo pequeño</li><li>Se actualiza sola con quien se apunta</li></ul>
       ${CFG.SHIRTS_URL ? `<a class="btn block" href="${esc(CFG.SHIRTS_URL)}" target="_blank" rel="noopener sponsored">${I.shirt}Pedir las camisetas</a>` : ''}
-      <button class="btn ${CFG.SHIRTS_URL ? 'ghost ' : ''}block" id="sdl" style="margin-top:10px">Descargar el diseño (PNG)</button>`, b => {
-      const cv = $('#scv', b), draw = () => { $('#sb', b).classList.toggle('light', !dark); drawShirt(cv, t, dark); };
+      <button class="btn ${CFG.SHIRTS_URL ? 'ghost ' : ''}block" id="sdl" style="margin-top:10px">Descargar archivos para imprimir</button>
+      <p class="hint" style="text-align:center;margin-top:10px">Dos PNG en alta calidad con fondo transparente: espalda y pecho.</p>`, b => {
+      const cv = $('#scv', b), draw = () => { const c = drawShirt(cv, t, { color, side }); $('#ts', b).style.setProperty('--tee', c.bg); };
       draw(); if (document.fonts) document.fonts.ready.then(draw);
-      $$('[data-c]', b).forEach(e => e.onclick = () => { dark = e.dataset.c === '1'; $$('[data-c]', b).forEach(o => o.setAttribute('aria-pressed', o === e)); draw(); });
+      $$('[data-side]', b).forEach(e => e.onclick = () => { side = e.dataset.side; $$('[data-side]', b).forEach(o => o.setAttribute('aria-pressed', o === e)); draw(); });
+      $$('[data-col]', b).forEach(e => e.onclick = () => { color = e.dataset.col; $$('[data-col]', b).forEach(o => o.setAttribute('aria-checked', o === e)); draw(); });
       $('#sdl', b).onclick = () => {
-        const big = document.createElement('canvas'); big.width = 1800; big.height = 2000; drawShirt(big, t, dark);
-        big.toBlob(bl => {
-          if (!bl) return toast('No se ha podido descargar.', true);
-          const a = document.createElement('a'); a.href = URL.createObjectURL(bl);
-          a.download = 'camiseta-' + t.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') + (dark ? '-oscura' : '-clara') + '.png';
-          document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Diseño descargado.');
-        }, 'image/png');
+        const base = 'camiseta-' + norm(t.title).replace(/[^a-z0-9]+/g, '-') + '-' + color;
+        const save = (cvs, name) => new Promise(res => cvs.toBlob(bl => { if (bl) { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } res(!!bl); }, 'image/png'));
+        save(printFile(t, 'back', color), base + '-espalda.png').then(() => save(printFile(t, 'front', color), base + '-pecho.png')).then(() => toast('Archivos descargados: espalda y pecho.'));
       };
     });
   }
@@ -634,31 +710,72 @@
     const going = t.people.filter(p => p.status === 'going');
     const drivers = going.filter(p => p.seats > 0), seeking = going.filter(p => p.need_ride && !p.ride_with), beds = going.filter(p => p.room);
     const my = t.my, imGoing = my?.status === 'going';
+    const freeAll = drivers.reduce((a, d) => a + d.seats - going.filter(r => r.ride_with === d.id).length, 0);
     const dl = t.signup_deadline ? daysTo(t.signup_deadline) : null;
-    const signup = `<section class="sec"><div class="sec-h"><h3>Inscripción</h3><span>${nRun ? `${regd} de ${nRun} con dorsal` : ''}</span></div>
-      <div class="lcard">${I.bib}<div>${t.signup_deadline ? `<b class="${dl !== null && dl <= 14 && dl >= 0 ? 'hot' : ''}">${dl < 0 ? 'Inscripciones cerradas' : dl === 0 ? 'Las inscripciones cierran hoy' : `Cierran en ${plural(dl, 'día', 'días')}`}</b><small>${esc(cap(longDay(t.signup_deadline)))}</small>` : '<b>Sin fecha de cierre indicada</b>'}
-        ${t.signup_url ? `<a class="btn ghost sm" href="${esc(t.signup_url)}" target="_blank" rel="noopener">Ir a la inscripción</a>` : ''}</div></div></section>`;
-    const cars = `<section class="sec"><div class="sec-h"><h3>Coches</h3><span>${drivers.reduce((a, d) => a + d.seats - going.filter(r => r.ride_with === d.id).length, 0)} plazas libres</span></div>
-      ${drivers.map(d => {
-        const riders = going.filter(r => r.ride_with === d.id), free = d.seats - riders.length, mineCar = my?.ride_with === d.id;
-        const myCar = d.id === S.me.id, share = d.fuel_cost > 0 ? d.fuel_cost / (riders.length + 1) : 0, paidN = riders.filter(r => r.fuel_paid).length;
-        const seat = r => r ? (myCar && d.fuel_cost > 0 ? `<button class="seat on${r.fuel_paid ? ' paid' : ''}" data-paid="${esc(r.id)}" data-v="${r.fuel_paid ? '' : '1'}" aria-pressed="${r.fuel_paid}">${r.fuel_paid ? I.check : ''}${esc(r.name)}</button>` : `<span class="seat on${r.fuel_paid && d.fuel_cost > 0 ? ' paid' : ''}">${r.fuel_paid && d.fuel_cost > 0 ? I.check : ''}${esc(r.name)}</span>`) : '<span class="seat">Libre</span>';
-        const fuel = d.fuel_cost > 0 ? `<div class="fuel">${I.fuel}<span><b>${eur(d.fuel_cost)}</b> de gasolina y peajes · <b>${eur(share)}</b> cada uno${riders.length ? ` · ${paidN} de ${riders.length} ${riders.length === 1 ? 'ha pagado' : 'han pagado'}` : ''}</span></div>` : '';
-        const owe = mineCar && d.fuel_cost > 0 ? (my.fuel_paid ? `<div class="owe ok">${I.check}<span>Ya le has pagado <b>${eur(share)}</b> a ${esc(d.name)}.</span><button class="link" data-mypaid="">Deshacer</button></div>`
-          : `<div class="owe"><span>Le debes <b>${eur(share)}</b> a ${esc(d.name)}<small>Págale por Bizum o en mano y márcalo aquí.</small></span><button class="btn sm" data-mypaid="1">Ya le he pagado</button></div>`) : '';
-        return `<div class="car${mineCar ? ' on' : ''}"><div class="car-h">${I.car}<b>Coche de ${esc(d.name)}${myCar ? ' (tú)' : ''}</b><span class="${free ? '' : 'hot'}">${free ? plural(free, 'plaza libre', 'plazas libres') : 'Lleno'}</span></div>
-          <div class="seats">${Array.from({ length: d.seats }, (_, i) => seat(riders[i])).join('')}</div>${fuel}${owe}
-          ${myCar && open ? `<button class="btn ghost sm" id="fuelb">${I.fuel}${d.fuel_cost > 0 ? 'Cambiar la gasolina' : 'Dividir la gasolina'}</button>${d.fuel_cost > 0 && riders.length ? '<small class="hint" style="display:block;margin:8px 0 0 30px">Toca un nombre para marcar que te ha pagado.</small>' : ''}` : ''}
-          ${open && imGoing && !my.seats && d.id !== S.me.id ? (mineCar ? '<button class="link bad" data-ride="">Dejar mi plaza</button>' : free ? `<button class="btn ghost sm" data-ride="${esc(d.id)}">Voy con ${esc(d.name)}</button>` : '') : ''}</div>`;
-      }).join('') || '<p class="hint" style="padding:12px 0">Nadie ha dicho todavía que lleva coche.</p>'}
-      ${seeking.length ? `<div class="notice">${I.info}<span><b>Buscan plaza:</b> ${seeking.map(p => esc(p.name)).join(', ')}.</span></div>` : ''}
-      ${open && t.my ? `<button class="link" id="rq" style="margin-top:12px">${my.seats ? 'Cambiar las plazas de mi coche' : 'Llevo coche / busco plaza'}</button>` : ''}</section>`;
-    const stay = `<section class="sec"><div class="sec-h"><h3>Dónde dormís</h3><span>${plural(beds.length, 'necesita cama', 'necesitan cama')}</span></div>
-      <div class="lcard">${I.bed}<div><b>${t.stay_note ? esc(t.stay_note) : 'Aún sin alojamiento decidido'}</b><small>${beds.length ? beds.map(p => esc(p.name)).join(', ') : 'Nadie ha pedido cama todavía.'}</small>
-        ${open ? `<a class="btn ghost sm" href="${esc(stayUrl(t, Math.max(beds.length, 1)))}" target="_blank" rel="noopener sponsored">Buscar alojamiento en ${esc(t.city)}</a>${CFG.BOOKING_AID ? '<small class="aff">Enlace a Booking. Si reserváis desde aquí, Nexo recibe una pequeña comisión y a vosotros os cuesta lo mismo.</small>' : ''}` : ''}</div></div></section>`;
-    const shirt = `<section class="sec"><div class="sec-h"><h3>Camiseta del viaje</h3><span>con los nombres</span></div>
-      <button class="shirt-c" id="shirt"><canvas width="360" height="400" aria-hidden="true"></canvas><span><b>La camiseta de ${esc(t.title)}</b><small>La carrera, la fecha y los nombres de los ${going.length} que vais. Descargadla o pedidla para todo el grupo.</small></span>${I.chev}</button></section>`;
-    return (t.distances.length ? signup : '') + cars + stay + shirt;
+    const face = (n, cls = '') => `<span class="lg-av ${cls}">${initial(n)}</span>`;
+
+    // resumen
+    const stats = `<div class="lg-stats">
+      <div><span class="lg-si">${I.car}</span><b>${freeAll}</b><small>${freeAll === 1 ? 'plaza libre' : 'plazas libres'}</small></div>
+      <div><span class="lg-si">${I.bed}</span><b>${beds.length}</b><small>${beds.length === 1 ? 'necesita cama' : 'necesitan cama'}</small></div>
+      ${nRun ? `<div><span class="lg-si">${I.bib}</span><b>${regd}<i>/${nRun}</i></b><small>con dorsal</small></div>` : `<div><span class="lg-si">${I.users}</span><b>${going.length}</b><small>van</small></div>`}
+    </div>`;
+
+    // inscripción
+    const noBib = going.filter(p => p.distance && !p.registered);
+    const dlChip = !t.signup_deadline ? '<span class="lg-chip">Sin fecha de cierre</span>' : dl < 0 ? '<span class="lg-chip bad">Cerradas</span>'
+      : `<span class="lg-chip ${dl <= 14 ? 'hot' : ''}">${dl === 0 ? 'Cierran hoy' : `Cierran en ${plural(dl, 'día', 'días')}`}</span>`;
+    const signup = `<section class="lg-card">
+      <header class="lg-h"><span class="lg-ic">${I.bib}</span><div><h3>Inscripción</h3><small>${t.signup_deadline ? esc(cap(longDay(t.signup_deadline))) : 'Mirad la web de la carrera'}</small></div>${dlChip}</header>
+      ${nRun ? `<div class="lg-bar"><i style="width:${Math.round(regd / nRun * 100)}%"></i></div>
+        <p class="lg-p">${regd === nRun ? '<b>Todo el grupo tiene dorsal.</b> 🎉' : `<b>${regd} de ${nRun}</b> ya tienen dorsal. Faltan: ${noBib.map(p => esc(p.name)).join(', ')}.`}</p>` : ''}
+      ${t.signup_url ? `<a class="btn block lg-btn" href="${esc(t.signup_url)}" target="_blank" rel="noopener">Ir a la inscripción</a>` : ''}</section>`;
+
+    // coches
+    const carCard = d => {
+      const riders = going.filter(r => r.ride_with === d.id), free = d.seats - riders.length, mineCar = my?.ride_with === d.id;
+      const myCar = d.id === S.me.id, share = d.fuel_cost > 0 ? d.fuel_cost / (riders.length + 1) : 0, paidN = riders.filter(r => r.fuel_paid).length;
+      const canJoin = open && imGoing && !my.seats && !myCar && !mineCar;
+      const tile = r => {
+        if (!r) return canJoin ? `<button class="st free" data-ride="${esc(d.id)}"><span class="st-a">${I.plus}</span><small>Libre</small></button>` : `<span class="st free"><span class="st-a"></span><small>Libre</small></span>`;
+        const paid = d.fuel_cost > 0 && r.fuel_paid, me = r.id === S.me.id;
+        const inner = `<span class="st-a">${initial(r.name)}${paid ? `<i>${I.check}</i>` : ''}</span><small>${me ? 'Tú' : esc(r.name)}</small>`;
+        return myCar && d.fuel_cost > 0 ? `<button class="st on${paid ? ' paid' : ''}" data-paid="${esc(r.id)}" data-v="${r.fuel_paid ? '' : '1'}" aria-pressed="${r.fuel_paid}" aria-label="${esc(r.name)}: ${r.fuel_paid ? 'pagado' : 'pendiente'}">${inner}</button>`
+          : `<span class="st on${paid ? ' paid' : ''}${me ? ' me' : ''}">${inner}</span>`;
+      };
+      const owe = mineCar && d.fuel_cost > 0 ? (my.fuel_paid ? `<div class="owe ok">${I.check}<span>Ya le has pagado <b>${eur(share)}</b> a ${esc(d.name)}.</span><button class="link" data-mypaid="">Deshacer</button></div>`
+        : `<div class="owe"><span>Le debes <b>${eur(share)}</b> a ${esc(d.name)}<small>Págale por Bizum o en mano y márcalo aquí.</small></span><button class="btn sm" data-mypaid="1">Ya le he pagado</button></div>`) : '';
+      return `<article class="carx${mineCar || myCar ? ' on' : ''}">
+        <header class="cx-h">${face(d.name, 'drv')}<div><h4>Coche de ${esc(d.name)}${myCar ? ' <em>(tú)</em>' : ''}</h4><small>${plural(d.seats, 'plaza', 'plazas')} para el grupo</small></div>
+          <span class="lg-chip ${free ? 'ok' : ''}">${free ? plural(free, 'libre', 'libres') : 'Lleno'}</span></header>
+        <div class="cx-seats"><span class="st drv"><span class="st-a">${I.car}</span><small>${myCar ? 'Tú' : esc(d.name)}</small></span>${Array.from({ length: d.seats }, (_, i) => tile(riders[i])).join('')}</div>
+        ${d.fuel_cost > 0 ? `<div class="cx-fuel"><span class="cx-fi">${I.fuel}</span><div><b>${eur(share)}</b><small>por persona · ${eur(d.fuel_cost)} de gasolina y peajes</small></div>
+          ${riders.length ? `<span class="cx-paid"><b>${paidN}/${riders.length}</b><small>pagado</small></span>` : ''}</div>` : ''}
+        ${owe}
+        <div class="cx-act">
+          ${myCar && open ? `<button class="btn ghost sm" id="fuelb">${I.fuel}${d.fuel_cost > 0 ? 'Cambiar la gasolina' : 'Dividir la gasolina'}</button>` : ''}
+          ${canJoin && free ? `<button class="btn sm" data-ride="${esc(d.id)}">Voy con ${esc(d.name)}</button>` : ''}
+          ${open && mineCar ? '<button class="link bad" data-ride="">Dejar mi plaza</button>' : ''}
+        </div>
+        ${myCar && d.fuel_cost > 0 && riders.length ? '<p class="cx-tip">Toca a cada pasajero cuando te pague.</p>' : ''}
+      </article>`;
+    };
+    const cars = `<section class="lg-sec"><div class="lg-st"><h3>Coches</h3><span>${plural(drivers.length, 'coche', 'coches')}</span></div>
+      ${drivers.map(carCard).join('') || `<div class="lg-empty">${I.car}<b>Aún no hay coches</b><p>Si llevas coche, dilo y el grupo podrá coger plaza contigo.</p></div>`}
+      ${seeking.length ? `<div class="seek"><div class="seek-a">${seeking.slice(0, 4).map(p => face(p.name)).join('')}</div><div><b>${plural(seeking.length, 'persona busca', 'personas buscan')} plaza</b><small>${seeking.map(p => esc(p.name)).join(', ')}</small></div></div>` : ''}
+      ${open && t.my ? `<button class="pc-add" id="rq">${I.car}${my.seats ? 'Cambiar las plazas de mi coche' : 'Llevo coche / busco plaza'}</button>` : ''}</section>`;
+
+    // alojamiento
+    const stay = `<section class="lg-sec"><div class="lg-st"><h3>Dónde dormís</h3><span>${t.city ? esc(t.city) : ''}</span></div>
+      <article class="lg-card stay">
+        <header class="lg-h"><span class="lg-ic">${I.bed}</span><div><h3>${t.stay_note ? esc(t.stay_note) : 'Aún sin alojamiento'}</h3><small>${t.stay_note ? 'Lo apunta quien organiza' : 'Quien organiza puede apuntarlo al editar el viaje'}</small></div></header>
+        <div class="stay-w">${beds.length ? `<div class="seek-a">${beds.slice(0, 6).map(p => face(p.name)).join('')}${beds.length > 6 ? `<span class="lg-av more">+${beds.length - 6}</span>` : ''}</div><p><b>${plural(beds.length, 'persona necesita', 'personas necesitan')} cama</b><small>${beds.map(p => esc(p.name)).join(', ')}</small></p>` : '<p><b>Nadie ha pedido cama</b><small>Cada uno lo marca en «Tu parte».</small></p>'}</div>
+        ${open ? `<a class="btn block lg-btn" href="${esc(stayUrl(t, Math.max(beds.length, 1)))}" target="_blank" rel="noopener sponsored">${I.bed}Buscar alojamiento en ${esc(t.city)}</a>${CFG.BOOKING_AID ? '<small class="aff">Enlace a Booking. Si reserváis desde aquí, Nexo recibe una pequeña comisión y a vosotros os cuesta lo mismo.</small>' : ''}` : ''}
+      </article></section>`;
+
+    const shirt = `<section class="lg-sec"><div class="lg-st"><h3>Camiseta del viaje</h3><span>con los nombres</span></div>
+      <button class="shirt-c lg-card" id="shirt"><canvas width="450" height="500" aria-hidden="true"></canvas><span><b>La camiseta de ${esc(t.title)}</b><small>Diseño propio del viaje con el trazado, la carrera y los nombres de los ${going.length}. Elige color y pedidla.</small></span>${I.chev}</button></section>`;
+    return `<div class="lg">${stats}${t.distances.length ? signup : ''}${cars}${stay}${shirt}</div>`;
   }
 
   // tu parte del viaje

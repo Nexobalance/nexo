@@ -1032,3 +1032,120 @@ a.btn { text-decoration: none; }
 .send[disabled] { opacity: .4; }
 .send svg { width: 20px; height: 20px; }
 .view.chatv { scroll-behavior: auto; }
+
+/* =============================================================
+   COCHES Y CAMAS (formato premium)
+   ============================================================= */
+.lg { padding: 18px 12px 0; display: grid; gap: 14px; }
+.lg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lg-stats > div { background: var(--card); border-radius: 20px; padding: 14px 12px 12px; box-shadow: 0 1px 0 rgba(15, 31, 69, .04), 0 14px 30px -24px var(--glow); }
+.lg-si { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--accs); color: var(--acc); }
+.lg-si svg { width: 17px; height: 17px; }
+.lg-stats b { display: block; font: 700 28px/1 var(--disp); letter-spacing: -.04em; margin-top: 10px; color: var(--ink); }
+.lg-stats b i { font-style: normal; font-size: 17px; color: var(--mute); }
+.lg-stats small { display: block; font-size: 12px; color: var(--mute); margin-top: 4px; }
+
+.lg-card { background: var(--card); border-radius: 22px; padding: 16px; box-shadow: 0 1px 0 rgba(15, 31, 69, .04), 0 14px 30px -24px var(--glow); }
+.lg-h { display: flex; align-items: center; gap: 12px; }
+.lg-h > div { flex: 1; min-width: 0; }
+.lg-h h3 { margin: 0; font: 600 16.5px/1.25 var(--sans); letter-spacing: -.01em; }
+.lg-h small { display: block; font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.lg-ic { width: 42px; height: 42px; flex: none; border-radius: 14px; display: grid; place-items: center; background-image: var(--hero); color: #fff; box-shadow: 0 10px 20px -12px var(--glow); }
+.lg-ic svg { width: 21px; height: 21px; }
+.lg-chip { flex: none; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--line2); color: var(--ink2); white-space: nowrap; }
+.lg-chip.hot { background: #fff4c7; color: #7a5a00; }
+.lg-chip.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.lg-chip.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.lg-bar { height: 8px; border-radius: 8px; background: var(--line2); margin: 16px 0 0; overflow: hidden; }
+.lg-bar i { display: block; height: 100%; border-radius: 8px; background-image: var(--hero); }
+.lg-p { margin: 10px 0 0; font-size: 13.5px; color: var(--ink2); }
+.lg-p b { color: var(--ink); }
+.lg-btn { margin-top: 14px; min-height: 46px; font-size: 15px; }
+.lg-btn svg { width: 18px; height: 18px; }
+.lg .aff { display: block; font-size: 11.5px; color: var(--mute); margin-top: 8px; text-align: center; }
+
+.lg-sec { display: grid; gap: 10px; }
+.lg-st { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 6px 0; }
+.lg-st h3 { margin: 0; font: 700 20px/1.1 var(--disp); letter-spacing: -.03em; }
+.lg-st span { font-size: 13px; color: var(--mute); }
+
+/* cada coche */
+.carx { background: var(--card); border-radius: 22px; padding: 16px; box-shadow: 0 1px 0 rgba(15, 31, 69, .04), 0 14px 30px -24px var(--glow); border: 2px solid transparent; }
+.carx.on { border-color: color-mix(in srgb, var(--acc) 40%, transparent); }
+.cx-h { display: flex; align-items: center; gap: 12px; }
+.cx-h > div { flex: 1; min-width: 0; }
+.cx-h h4 { margin: 0; font: 600 16.5px/1.2 var(--sans); letter-spacing: -.01em; }
+.cx-h h4 em { font-style: normal; font-weight: 500; color: var(--mute); }
+.cx-h small { display: block; font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.lg-av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accs); color: var(--acc); font: 700 14px/1 var(--sans); box-shadow: 0 0 0 2px var(--card); }
+.lg-av.drv { width: 42px; height: 42px; border-radius: 14px; background-image: var(--hero); color: #fff; font-size: 16px; box-shadow: 0 10px 20px -12px var(--glow); }
+.lg-av.more { background: var(--line2); color: var(--ink2); font-size: 12px; }
+.cx-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 14px; }
+.st { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 16px; background: var(--paper); font: inherit; color: inherit; min-width: 0; }
+.st-a { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--acc); font: 700 14px/1 var(--sans); box-shadow: 0 4px 10px -6px var(--glow); }
+.st-a svg { width: 18px; height: 18px; }
+.st small { font-size: 11.5px; font-weight: 600; color: var(--ink2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st.drv { background: var(--accs); }
+.st.drv .st-a { background-image: var(--hero); color: #fff; }
+.st.free { background: transparent; border: 1.5px dashed var(--line); }
+.st.free .st-a { background: transparent; box-shadow: none; color: var(--acc); }
+.st.free small { color: var(--mute); font-weight: 500; }
+button.st.free:hover { border-color: var(--acc); background: var(--accs); }
+.st.me .st-a { background: var(--acc); color: #fff; }
+.st.paid .st-a { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); }
+.st-a i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
+.st-a i svg { width: 11px; height: 11px; stroke-width: 3; }
+button.st { cursor: pointer; }
+.cx-fuel { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #fff8dc, #fff3c2); }
+.cx-fi { width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center; background: #ffd23f; color: #0f1f45; }
+.cx-fi svg { width: 18px; height: 18px; }
+.cx-fuel > div { flex: 1; min-width: 0; }
+.cx-fuel b { display: block; font: 700 20px/1 var(--disp); letter-spacing: -.03em; color: #0f1f45; }
+.cx-fuel small { display: block; font-size: 12px; color: #6b5a1e; margin-top: 3px; }
+.cx-paid { text-align: right; }
+.cx-paid b { font-size: 17px; }
+.carx .owe { margin: 12px 0 0; }
+.cx-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.cx-act:empty { display: none; }
+.cx-act .btn { margin: 0; }
+.cx-act .btn.sm { min-height: 40px; padding: 0 16px; }
+.cx-tip { margin: 10px 0 0; font-size: 12px; color: var(--mute); }
+.lg-empty { background: var(--card); border-radius: 22px; padding: 26px 20px; text-align: center; color: var(--mute); box-shadow: 0 14px 30px -24px var(--glow); }
+.lg-empty svg { width: 38px; height: 38px; color: var(--acc); }
+.lg-empty b { display: block; color: var(--ink); font-size: 16px; margin: 8px 0 4px; }
+.lg-empty p { margin: 0 auto; max-width: 30ch; font-size: 13.5px; }
+.seek { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--accs); }
+.seek b { display: block; font-size: 14.5px; color: var(--ink); }
+.seek small { display: block; font-size: 12.5px; color: var(--ink2); margin-top: 2px; }
+.seek-a { display: flex; flex: none; }
+.seek-a .lg-av { margin-left: -8px; }
+.seek-a .lg-av:first-child { margin-left: 0; }
+.lg .pc-add { background: transparent; }
+.lg .pc-add svg { width: 18px; height: 18px; }
+
+/* alojamiento */
+.stay-w { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--paper); }
+.stay-w p { margin: 0; flex: 1; min-width: 0; }
+.stay-w b { display: block; font-size: 14px; }
+.stay-w small { display: block; font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.stay-w .lg-av { box-shadow: 0 0 0 2px var(--paper); }
+.lg .shirt-c { padding: 14px 16px; }
+.lg, .lg-sec { grid-template-columns: minmax(0, 1fr); }
+.lg-btn { white-space: normal; text-align: center; line-height: 1.2; padding-top: 10px; padding-bottom: 10px; }
+.lg .btn, .lg .pc-add { max-width: 100%; }
+
+/* camiseta premium */
+.lg .shirt-c canvas { width: 76px; height: 84px; background: linear-gradient(160deg, #eef2fa, #dfe6f3); border-radius: 16px; padding: 4px; }
+.tee-stage { --tee: #1c2948; margin: 14px 0 12px; padding: 22px 18px 14px; border-radius: 24px; background: radial-gradient(120% 90% at 50% 10%, #ffffff, #e4eaf5); }
+.tee-stage canvas { display: block; width: 100%; height: auto; }
+.tee-side { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 10px 24px -18px var(--glow); }
+.tee-side button { flex: 1; padding: 10px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--mute); }
+.tee-side button[aria-pressed="true"] { background: var(--acc); color: #fff; }
+.tee-sw { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 4px; }
+.tee-sw button { flex: 1; display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.tee-sw i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); transition: box-shadow .15s; }
+.tee-sw button[aria-checked="true"] i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1), 0 0 0 3px var(--paper), 0 0 0 5px var(--acc); }
+.tee-sw button[aria-checked="true"] span { color: var(--ink); }
+.tee-f { margin: 12px 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--ink2); }
+.tee-f li { display: flex; gap: 8px; }
+.tee-f li::before { content: ""; width: 6px; height: 6px; margin-top: 7px; flex: none; border-radius: 50%; background: var(--acc); }
