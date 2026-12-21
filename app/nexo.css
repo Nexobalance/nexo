@@ -729,3 +729,47 @@ body { font-size: 15.5px; }
   .aside li { color: var(--mute); border-color: var(--line); }
   .phone { box-shadow: 0 0 0 10px #1c1d21, 0 0 0 11px #2e3036, 0 40px 80px -30px rgba(0, 0, 0, .9); }
 }
+
+/* alojamiento y camiseta del viaje */
+.lcard small.aff { font-size: 11.5px; margin-top: 8px; }
+.shirt-c { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; text-align: left; }
+.shirt-c canvas { width: 64px; height: 71px; flex: none; border-radius: 8px; background: #1f1b31; }
+.shirt-c > span { flex: 1; }
+.shirt-c b { display: block; font-weight: 600; }
+.shirt-c small { display: block; color: var(--mute); font-size: 13px; margin-top: 3px; }
+.shirt-c > svg { width: 18px; height: 18px; color: var(--mute); }
+.shirt-big { margin: 14px 0 12px; padding: 18px; border-radius: 14px; background: #1f1b31; }
+.shirt-big.light { background: #ffffff; border: 1px solid var(--line); }
+.shirt-big canvas { display: block; width: 100%; height: auto; }
+
+/* =============================================================
+   FONDO CLARO (sin negro): blanco lila muy suave, tinta morada
+   oscura y el lila de acento. Manda sobre el estilo oscuro.
+   ============================================================= */
+:root {
+  --paper: #f5f3fa;
+  --card: #ffffff;
+  --ink: #1c1833;
+  --ink2: #433d5c;
+  --mute: #716b85;
+  --line: #e2ddef;
+  --line2: #ece8f6;
+  --acc: #6a4fe0;
+  --accs: #ebe6ff;
+  --acci: #ffffff;
+  --hot: #c2410c;
+  --hots: #fde9dc;
+  --ok: #1f7a4d;
+  --bad: #c2362a;
+  color-scheme: light;
+}
+.sheet { background: var(--paper); border-top: 0; }
+.tcard, .invite { box-shadow: 0 1px 0 rgba(28, 24, 51, .03), 0 12px 30px -22px rgba(28, 24, 51, .35); }
+.pl-j { background: var(--ink); color: #fff; }
+.toast { background: var(--ink); color: #fff; }
+.tcard.big .tag, .tcard.big .tag.ok { background: #fff; color: var(--acc); }
+.mine { background: var(--card); }
+@media (min-width: 980px) {
+  body, body { background: #ebe7f5; }
+  .phone { box-shadow: 0 0 0 10px #ffffff, 0 0 0 11px #d9d3ea, 0 40px 80px -30px rgba(28, 24, 51, .35); }
+}

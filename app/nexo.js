@@ -34,6 +34,7 @@
     chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
     car: '<svg viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 13l2-6a2 2 0 012-1.4h10A2 2 0 0119 7l2 6v3H3z"/><circle cx="7.5" cy="13.5" r=".5"/><circle cx="16.5" cy="13.5" r=".5"/></svg>',
+    shirt: '<svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z"/></svg>',
     bed: '<svg viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6M7 11.5a1.5 1.5 0 100-.01"/></svg>',
     bib: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5M7 5V3M17 5V3"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/></svg>'
@@ -395,6 +396,7 @@
     // pestaña plan
     $$('[data-join]', view).forEach(b => b.onclick = () => busy(b, async () => { const on = await D.togglePlan(b.dataset.join); toast(on ? '¡Apuntado al plan!' : 'Te has quitado del plan.'); renderTrip(id, true); }));
     $$('[data-pe]', view).forEach(b => b.onclick = () => sheetPlan(t, t.plan_list.find(p => p.id === b.dataset.pe)));
+    const sc = $('#shirt'); if (sc) { const m = $('canvas', sc); drawShirt(m, t, true); if (document.fonts) document.fonts.ready.then(() => drawShirt(m, t, true)); sc.onclick = () => sheetShirt(t); }
     $$('[data-pd]', view).forEach(b => b.onclick = () => sheetPlan(t, null, b.dataset.pd));
     $$('[data-idea]', view).forEach(b => b.onclick = () => busy(b, async () => { const [kind, title, day, at_time, note] = IDEAS(t)[+b.dataset.idea]; await D.savePlan({ trip_id: t.id, kind, title, day, at_time, note, place: '', price: null }); toast(`«${title}» propuesto al grupo.`); renderTrip(id, true); }));
     $$('[data-who]', view).forEach(b => b.onclick = () => { const p = t.plan_list.find(x => x.id === b.dataset.who); openSheet(`<p class="sh-k">${esc(KIND[p.kind]?.[0] || 'Plan')}</p><h2 class="sh-h">${esc(p.title)}</h2><p class="sh-p">${plural(p.count, 'persona apuntada', 'personas apuntadas')}</p><div class="list">${p.who.map(n => `<div><span><b>${esc(n)}</b></span></div>`).join('')}</div>`); });
@@ -453,6 +455,65 @@
       (maybe.length ? `<section class="sec"><div class="sec-h"><h3>Quizá</h3><span>${maybe.length}</span></div>${maybe.map(p => personRow(p, t)).join('')}</section>` : '');
   }
 
+  // alojamiento: búsqueda en Booking con la ciudad, las fechas y la gente (con el afiliado si está configurado)
+  const CFG = window.NEXO_CONFIG || {};
+  function stayUrl(t, n) {
+    const out = t.end_date > t.start_date ? t.end_date : addDays(t.start_date, 1);
+    const q = new URLSearchParams({ ss: t.city, checkin: t.start_date, checkout: out, group_adults: String(n), no_rooms: '1', group_children: '0' });
+    if (CFG.BOOKING_AID) { q.set('aid', CFG.BOOKING_AID); q.set('label', 'nexo-viaje'); }
+    return 'https://www.booking.com/searchresults.es.html?' + q.toString();
+  }
+
+  // camiseta del viaje: se dibuja en un lienzo (vista previa y archivo para la imprenta, fondo transparente)
+  function drawShirt(cv, t, dark) {
+    const W = 1800, H = 2000, x = cv.getContext('2d'), k = cv.width / W;
+    const ink = dark ? '#f6f3ec' : '#17142b', acc = dark ? '#b4a2ff' : '#6a4fe0', soft = dark ? 'rgba(246,243,236,.65)' : 'rgba(23,20,43,.65)';
+    const F = '"Barlow Condensed", "Arial Narrow", sans-serif';
+    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.textAlign = 'center';
+    const size = (txt, w, max, wt) => { let s = max; x.font = `${wt} ${s}px ${F}`; while (x.measureText(txt).width > w && s > 40) { s -= 4; x.font = `${wt} ${s}px ${F}`; } return s; };
+    const wrap = (txt, w) => { const out = []; let l = ''; txt.split(/\s+/).forEach(v => { const tr = l ? l + ' ' + v : v; if (x.measureText(tr).width > w && l) { out.push(l); l = v; } else l = tr; }); if (l) out.push(l); return out; };
+    let y = 220;
+    x.fillStyle = acc; size(t.title.toUpperCase(), 1500, 76, 700); x.fillText(t.title.toUpperCase(), W / 2, y);
+    x.fillStyle = ink; x.font = `800 220px ${F}`;
+    let lines = wrap(t.race.toUpperCase(), 1560);
+    if (lines.length > 2) { x.font = `800 160px ${F}`; lines = wrap(t.race.toUpperCase(), 1560).slice(0, 3); }
+    const base = parseInt(x.font.split(' ')[1]);
+    y += 50;
+    lines.forEach(l => { const s = size(l, 1560, base, 800); y += s * .9; x.fillText(l, W / 2, y); });
+    y += 110;
+    x.fillStyle = acc; x.fillRect(W / 2 - 300, y - 40, 600, 10);
+    x.fillStyle = ink; size('x', 1560, 84, 700); x.fillText(`${t.city.toUpperCase()} · ${t.race_date.split('-').reverse().join('.')}`, W / 2, y + 70);
+    y += 230;
+    const names = t.people.filter(p => p.status === 'going').map(p => p.name.toUpperCase() + (p.distance ? ' · ' + p.distance : '')).slice(0, 48);
+    const cols = names.length > 24 ? 3 : names.length > 8 ? 2 : 1, rows = Math.max(1, Math.ceil(names.length / cols)), colW = 1560 / cols;
+    const fs = Math.max(40, Math.min(74, Math.floor((H - y - 180) / rows / 1.3)));
+    x.fillStyle = soft;
+    names.forEach((n, i) => { const c = Math.floor(i / rows), r = i % rows; size(n, colW - 30, fs, 600); x.fillText(n, 120 + colW * c + colW / 2, y + r * fs * 1.3); });
+    x.font = `600 40px ${F}`; x.fillText('ORGANIZADO CON NEXO', W / 2, H - 90);
+  }
+  function sheetShirt(t) {
+    let dark = true;
+    openSheet(`<p class="sh-k">Camiseta del viaje</p><h2 class="sh-h">${esc(t.title)}</h2>
+      <div class="seg"><button type="button" data-c="1" aria-pressed="true">Camiseta oscura</button><button type="button" data-c="0" aria-pressed="false">Camiseta clara</button></div>
+      <div class="shirt-big" id="sb"><canvas id="scv" width="900" height="1000"></canvas></div>
+      <p class="hint" style="margin:0 0 14px">Se actualiza sola con quien se apunta. Descargadla cuando el grupo esté cerrado.</p>
+      ${CFG.SHIRTS_URL ? `<a class="btn block" href="${esc(CFG.SHIRTS_URL)}" target="_blank" rel="noopener sponsored">${I.shirt}Pedir las camisetas</a>` : ''}
+      <button class="btn ${CFG.SHIRTS_URL ? 'ghost ' : ''}block" id="sdl" style="margin-top:10px">Descargar el diseño (PNG)</button>`, b => {
+      const cv = $('#scv', b), draw = () => { $('#sb', b).classList.toggle('light', !dark); drawShirt(cv, t, dark); };
+      draw(); if (document.fonts) document.fonts.ready.then(draw);
+      $$('[data-c]', b).forEach(e => e.onclick = () => { dark = e.dataset.c === '1'; $$('[data-c]', b).forEach(o => o.setAttribute('aria-pressed', o === e)); draw(); });
+      $('#sdl', b).onclick = () => {
+        const big = document.createElement('canvas'); big.width = 1800; big.height = 2000; drawShirt(big, t, dark);
+        big.toBlob(bl => {
+          if (!bl) return toast('No se ha podido descargar.', true);
+          const a = document.createElement('a'); a.href = URL.createObjectURL(bl);
+          a.download = 'camiseta-' + t.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') + (dark ? '-oscura' : '-clara') + '.png';
+          document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Diseño descargado.');
+        }, 'image/png');
+      };
+    });
+  }
+
   function logisticsTab(t, open, regd, nRun) {
     const going = t.people.filter(p => p.status === 'going');
     const drivers = going.filter(p => p.seats > 0), seeking = going.filter(p => p.need_ride && !p.ride_with), beds = going.filter(p => p.room);
@@ -471,8 +532,11 @@
       ${seeking.length ? `<div class="notice">${I.info}<span><b>Buscan plaza:</b> ${seeking.map(p => esc(p.name)).join(', ')}.</span></div>` : ''}
       ${open && t.my ? `<button class="link" id="rq" style="margin-top:12px">${my.seats ? 'Cambiar las plazas de mi coche' : 'Llevo coche / busco plaza'}</button>` : ''}</section>`;
     const stay = `<section class="sec"><div class="sec-h"><h3>Dónde dormís</h3><span>${plural(beds.length, 'necesita cama', 'necesitan cama')}</span></div>
-      <div class="lcard">${I.bed}<div><b>${t.stay_note ? esc(t.stay_note) : 'Aún sin alojamiento decidido'}</b><small>${beds.length ? beds.map(p => esc(p.name)).join(', ') : 'Nadie ha pedido cama todavía.'}</small></div></div></section>`;
-    return (t.distances.length ? signup : '') + cars + stay;
+      <div class="lcard">${I.bed}<div><b>${t.stay_note ? esc(t.stay_note) : 'Aún sin alojamiento decidido'}</b><small>${beds.length ? beds.map(p => esc(p.name)).join(', ') : 'Nadie ha pedido cama todavía.'}</small>
+        ${open ? `<a class="btn ghost sm" href="${esc(stayUrl(t, Math.max(beds.length, 1)))}" target="_blank" rel="noopener sponsored">Buscar alojamiento en ${esc(t.city)}</a>${CFG.BOOKING_AID ? '<small class="aff">Enlace a Booking. Si reserváis desde aquí, Nexo recibe una pequeña comisión y a vosotros os cuesta lo mismo.</small>' : ''}` : ''}</div></div></section>`;
+    const shirt = `<section class="sec"><div class="sec-h"><h3>Camiseta del viaje</h3><span>con los nombres</span></div>
+      <button class="shirt-c" id="shirt"><canvas width="360" height="400" aria-hidden="true"></canvas><span><b>La camiseta de ${esc(t.title)}</b><small>La carrera, la fecha y los nombres de los ${going.length} que vais. Descargadla o pedidla para todo el grupo.</small></span>${I.chev}</button></section>`;
+    return (t.distances.length ? signup : '') + cars + stay + shirt;
   }
 
   // tu parte del viaje
