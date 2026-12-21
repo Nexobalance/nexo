@@ -799,3 +799,55 @@ button.seat { cursor: pointer; }
 .input.big { font-size: 26px; font-weight: 600; }
 .fsplit { margin: 0; font-size: 14px; color: var(--ink2); min-height: 20px; }
 .fsplit b { color: var(--acc); }
+
+/* =============================================================
+   ESTILO «MEDITERRÁNEO» (definitivo): blanco azulado, azul cobalto
+   profundo, toque amarillo sol y letra Unbounded para títulos.
+   Manda sobre todos los estilos anteriores.
+   ============================================================= */
+/* común a las tres propuestas */
+.title, .auth h1, .invite .title, .trip-h .title, .tcard h3, .empty h4, .day-h h3, .sec-h h3,
+.tc-count b, .th-count b, .facts3 b, .stats b, .pl-t, .plan.racep .pl-b > b, .topbar h2, .btn, .pl-j, .aside h1, .aside-brand {
+  font-family: var(--disp); text-transform: none; letter-spacing: -.025em; }
+.btn, .pl-j { letter-spacing: -.01em; font-weight: 600; }
+.title { font-size: 40px; line-height: 1; font-weight: 700; }
+.trip-h .title, .invite .title { font-size: 36px; }
+.tcard h3 { font-size: 24px; font-weight: 700; }
+.tcard.big h3 { font-size: 32px; }
+.day-h h3, .sec-h h3 { font-weight: 700; font-size: 22px; }
+.tc-count b { font-size: 52px; font-weight: 700; letter-spacing: -.04em; }
+.th-count b { font-size: 30px; }
+.topbar h2 { font-size: 17px; font-weight: 600; }
+.btn { border-radius: 999px; font-size: 16px; min-height: 52px; }
+.btn.sm, .btn.small { font-size: 14px; min-height: 38px; }
+.pl-j { border-radius: 999px; font-size: 14px; }
+.chip { border-radius: 999px; }
+.tcard { border-radius: 24px; border: 0; }
+.tcard.big, .plan.racep { background-image: var(--hero); background-color: transparent; border-radius: 26px; position: relative; overflow: hidden; }
+.plan.racep { border-radius: 20px; }
+.tcard.big::after, .plan.racep::after { content: ""; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.28), transparent 65%); pointer-events: none; }
+.tcard.big { padding: 24px; box-shadow: 0 24px 50px -24px var(--glow); }
+.th-count { background-image: var(--hero); border-radius: 18px; box-shadow: 0 14px 30px -16px var(--glow); }
+.mine { border-radius: 18px; border: 0; border-left: 0; box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 14px 30px -22px var(--glow); }
+.tcard:not(.big), .invite { box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 18px 40px -28px var(--glow); }
+.tabs { border-top: 0; box-shadow: 0 -10px 30px -20px var(--glow); }
+/* B · MEDITERRÁNEO: blanco azulado, azul cobalto profundo y un toque de sol */
+:root { --paper:#f3f6fb; --card:#ffffff; --ink:#0f1f45; --ink2:#384667; --mute:#7380a0; --line:#e1e7f2; --line2:#eaeff7;
+  --acc:#1f4fe0; --accs:#e5ecff; --acci:#ffffff; --ok:#13795b; --hot:#c2410c;
+  --hero: linear-gradient(140deg, #2b6bff 0%, #1f3fc7 60%, #14256e 110%); --glow: rgba(31,79,224,.45);
+  --disp: "Unbounded", sans-serif; --sans: "Plus Jakarta Sans", sans-serif; }
+.title { font-size: 32px; letter-spacing: -.03em; } .trip-h .title, .invite .title { font-size: 28px; } .tcard h3 { font-size: 20px; } .tcard.big h3 { font-size: 25px; }
+.tc-count b { font-size: 42px; } .day-h h3, .sec-h h3 { font-size: 18px; } .btn { font-size: 15px; }
+.title i, .auth h1 i { color: #f5b800; }
+.tcard.big .tc-count b { color: #ffd23f; }
+.shirt-c canvas, .shirt-big { background: #0f1f45; }
+.shirt-big.light { background: #ffffff; }
+.sheet { background: var(--paper); }
+@media (min-width: 980px) {
+  body, body { background: #e6ecf7; }
+  .aside h1 { font-size: 50px; line-height: 1; letter-spacing: -.035em; font-weight: 700; }
+  .aside h1 i, .aside li::before { color: var(--acc); }
+  .aside ol { border-color: var(--ink); }
+  .phone { box-shadow: 0 0 0 10px #ffffff, 0 0 0 11px #d5deee, 0 40px 80px -30px rgba(15, 31, 69, .35); }
+}

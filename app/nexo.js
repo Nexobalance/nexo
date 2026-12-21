@@ -471,7 +471,7 @@
   // camiseta del viaje: se dibuja en un lienzo (vista previa y archivo para la imprenta, fondo transparente)
   function drawShirt(cv, t, dark) {
     const W = 1800, H = 2000, x = cv.getContext('2d'), k = cv.width / W;
-    const ink = dark ? '#f6f3ec' : '#17142b', acc = dark ? '#b4a2ff' : '#6a4fe0', soft = dark ? 'rgba(246,243,236,.65)' : 'rgba(23,20,43,.65)';
+    const ink = dark ? '#ffffff' : '#0f1f45', acc = dark ? '#ffd23f' : '#1f4fe0', soft = dark ? 'rgba(255,255,255,.7)' : 'rgba(15,31,69,.65)';
     const F = '"Barlow Condensed", "Arial Narrow", sans-serif';
     x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.textAlign = 'center';
     const size = (txt, w, max, wt) => { let s = max; x.font = `${wt} ${s}px ${F}`; while (x.measureText(txt).width > w && s > 40) { s -= 4; x.font = `${wt} ${s}px ${F}`; } return s; };
